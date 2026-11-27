@@ -309,9 +309,6 @@
       <button type="button" data-tab="wxmap" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
         <span>🗾</span><span>天気図</span>
       </button>
-      <button type="button" data-tab="site" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
-        <span>🏗️</span><span>現場</span>
-      </button>
       <button type="button" data-tab="observations" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
         <span>📊</span><span>今日・昨日の値</span>
       </button>
@@ -321,8 +318,11 @@
       <button type="button" data-tab="quake" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
         <span>🌋</span><span>地震情報</span>
       </button>
-      <button type="button" data-tab="road" class="tab-btn col-span-2 sm:col-span-1 px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
+      <button type="button" data-tab="road" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
         <span>🚗</span><span>道路・ライブ</span>
+      </button>
+      <button type="button" data-tab="site" class="tab-btn col-span-2 sm:col-span-1 px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
+        <span>🏗️</span><span>現場</span>
       </button>
     </nav>
 
@@ -2838,7 +2838,7 @@
       }
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         const isOn = btn.dataset.tab === tabName;
-        const spanCls = btn.dataset.tab === 'road' ? 'col-span-2 sm:col-span-1 ' : '';
+        const spanCls = btn.dataset.tab === 'site' ? 'col-span-2 sm:col-span-1 ' : ''; // 7個目（最後）のボタンはスマホ2列表示で横幅いっぱい
         btn.className = isOn
           ? `tab-btn ${spanCls}px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-sky-600 text-white shadow-sm`
           : `tab-btn ${spanCls}px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800`;
