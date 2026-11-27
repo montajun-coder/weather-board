@@ -561,7 +561,7 @@
       <section class="card p-4 sm:p-5 space-y-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">🕐 これから24時間の1時間ごと予報</h3>
-          <span class="text-[11px] text-slate-400 dark:text-slate-500">氷点下＝水色 ／ 降水確率50%以上 または 降水量0.2mm以上の予想＝枠強調</span>
+          <span class="text-[11px] text-slate-400 dark:text-slate-500">氷点下＝水色 ／ 降水確率50%以上 または 降水量0.2mm以上の予想＝枠強調 ／ 風：矢印は風下方向、橙・赤は現場タブの「注意・中止検討」の風速</span>
         </div>
         <div id="dryWindowBanner" class="simple-hide hidden rounded-xl px-3 py-2 text-xs leading-relaxed"></div>
         <div id="hourlyStripContainer" class="flex items-stretch gap-1.5 overflow-x-auto pb-1.5"></div>
@@ -4304,6 +4304,25 @@
           ? 'text-[11px] font-bold text-sky-700 dark:text-sky-300 tabular-nums'
           : 'text-[11px] font-medium text-sky-600 dark:text-sky-400 tabular-nums';
 
+        // 風：矢印は風が吹いていく向き（風下）。色分けは「現場」タブの判定基準（平均風速の注意・中止検討）に連動
+        const rawWs = Number(hourly.wind_speed_10m?.[i]);
+        const rawWd = Number(hourly.wind_direction_10m?.[i]);
+        const rawGust = Number(hourly.wind_gusts_10m?.[i]);
+        let windHtml = '';
+        if (Number.isFinite(rawWs)) {
+          const wsCls = rawWs >= workThresholds.windStop
+            ? 'text-rose-600 dark:text-rose-400 font-bold'
+            : rawWs >= workThresholds.windCaution
+              ? 'text-amber-600 dark:text-amber-300 font-bold'
+              : 'text-slate-500 dark:text-slate-400 font-medium';
+          const arrow = Number.isFinite(rawWd)
+            ? `<svg class="w-2.5 h-2.5 shrink-0" style="transform: rotate(${((rawWd + 180) % 360).toFixed(0)}deg);" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L19 21L12 16.5L5 21L12 2Z"/></svg>`
+            : '';
+          const dirTxt = Number.isFinite(rawWd) ? degToCompass(rawWd) : '';
+          const gustTxt = Number.isFinite(rawGust) ? ` / 瞬間 ${rawGust.toFixed(1)}m/s` : '';
+          windHtml = `<span class="inline-flex items-center gap-0.5 text-[10px] tabular-nums leading-none ${wsCls}" title="${dirTxt}の風 ${rawWs.toFixed(1)}m/s${gustTxt}">${arrow}${Math.round(rawWs)}m/s</span>`;
+        }
+
         // 枠強調の理由が確率でなく降水量の場合も分かるよう、予想降水量（雪は降雪量）を表示
         const rawPr = Number(hourly.precipitation?.[i] ?? 0);
         const rawSn = Number(hourly.snowfall?.[i] ?? 0);
@@ -4320,7 +4339,7 @@
           <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">${hourNum}時${isOnset ? '<span class="block text-[9px] font-bold text-sky-600 dark:text-sky-300">降り出し</span>' : ''}</span>
           <span class="text-xl leading-none">${wInfo.icon}</span>
           <span class="${tempCls}">${temp}℃</span>
-          <span class="${popCls}">${isWet ? '💧' : ''}${pop}%</span>${amountHtml}
+          <span class="${popCls}">${isWet ? '💧' : ''}${pop}%</span>${amountHtml}${windHtml}
         `;
         container.appendChild(col);
 
