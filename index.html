@@ -345,12 +345,12 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 id="currentCityName" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">札幌市</h2>
                 <span id="currentRegionBadge" class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">北海道・石狩</span>
-                <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer"
+                <a id="currentJmaWarningLink" href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer"
                   class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-900/50 text-rose-700 dark:text-rose-200 font-semibold text-xs border border-rose-200/70 dark:border-rose-700/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 transition">
                   <span>⚠️</span>
                   <span>気象庁 警報・注意報 ↗</span>
                 </a>
-                <a href="https://www.jma.go.jp/bosai/risk/" target="_blank" rel="noopener noreferrer"
+                <a id="currentKikikuruLink" href="https://www.jma.go.jp/bosai/risk/" target="_blank" rel="noopener noreferrer"
                   class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-cyan-50 dark:bg-cyan-900/50 text-cyan-700 dark:text-cyan-200 font-semibold text-xs border border-cyan-200/70 dark:border-cyan-700/60 hover:bg-cyan-100 dark:hover:bg-cyan-900/70 transition">
                   <span>🌊</span>
                   <span>キキクル ↗</span>
@@ -986,7 +986,7 @@
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
           </a>
 
-          <a href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer"
+          <a id="roadJmaWarningLink" href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
               <p class="font-bold text-sm text-slate-900 dark:text-white">⚠️ 気象庁 気象警報・注意報</p>
@@ -995,7 +995,7 @@
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
           </a>
 
-          <a href="https://www.jma.go.jp/bosai/risk/" target="_blank" rel="noopener noreferrer"
+          <a id="roadKikikuruLink" href="https://www.jma.go.jp/bosai/risk/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
               <p class="font-bold text-sm text-slate-900 dark:text-white">🌊 気象庁 キキクル（危険度分布）</p>
@@ -3181,6 +3181,45 @@
       return { active, latestReportDt };
     }
 
+    /* ===== 気象庁ページへのリンクを選択中の地点に合わせる =====
+       警報・注意報：市町村（class20s）が特定できればその区域、できなければ府県予報区（offices）、どちらも不明なら全国
+       キキクル：選択地点の緯度経度を中心に表示（国外は全国表示） */
+    const JMA_WARNING_TOP = 'https://www.jma.go.jp/bosai/warning/';
+    const JMA_RISK_TOP = 'https://www.jma.go.jp/bosai/risk/';
+
+    function setJmaWarningLinks(target) {
+      let url = JMA_WARNING_TOP;
+      let label = '全国';
+      if (target && target.status === 'ok') {
+        if (target.itemKey === 'class20Items' && /^\d{7}$/.test(String(target.areaCode))) {
+          url = `${JMA_WARNING_TOP}#area_type=class20s&area_code=${target.areaCode}&lang=ja`;
+          label = target.areaLabel || '';
+        } else if (target.officeCode) {
+          url = `${JMA_WARNING_TOP}#area_type=offices&area_code=${target.officeCode}&lang=ja`;
+          label = target.officeName || target.areaLabel || '';
+        }
+      }
+      ['currentJmaWarningLink', 'roadJmaWarningLink'].forEach((id) => {
+        const a = document.getElementById(id);
+        if (!a) return;
+        a.href = url;
+        a.title = `気象庁 警報・注意報（${label}）を開く`;
+      });
+    }
+
+    function setKikikuruLinks(city) {
+      const inJapan = city && isInJapanBounds(city.lat, city.lon);
+      const url = inJapan
+        ? `${JMA_RISK_TOP}#elements:land/lat:${Number(city.lat).toFixed(6)}/lon:${Number(city.lon).toFixed(6)}/zoom:11`
+        : JMA_RISK_TOP;
+      ['currentKikikuruLink', 'roadKikikuruLink'].forEach((id) => {
+        const a = document.getElementById(id);
+        if (!a) return;
+        a.href = url;
+        a.title = inJapan ? `キキクル（${city.name}周辺の土砂災害危険度）を開く` : 'キキクル（全国）を開く';
+      });
+    }
+
     async function updateJmaWarningBox(city) {
       const seq = ++jmaWarningRenderSeq;
       const areaEl = document.getElementById('jmaWarningAreaBadge');
@@ -3196,12 +3235,15 @@
 
       areaEl.textContent = `対象：${city.name}（確認中...）`;
       timeEl.textContent = '';
+      setKikikuruLinks(city);
+      setJmaWarningLinks(null);
       badgesEl.innerHTML = '<span class="text-slate-400">気象庁データを確認しています...</span>';
 
       try {
         const areaData = await fetchJmaAreaTable();
         if (seq !== jmaWarningRenderSeq) return;
         const target = resolveJmaWarningTarget(city, areaData);
+        setJmaWarningLinks(target);
 
         if (target.status !== 'ok') {
           areaEl.textContent = `対象：${city.name}`;
