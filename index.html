@@ -250,7 +250,7 @@
             <span id="themeLabel">ライト</span>
           </button>
           <button id="autoRefreshToggleBtn" type="button" aria-pressed="false"
-            title="15分ごとに気象・レーダー・地震情報を自動更新します"
+            title="15分ごとに気象・レーダー・地震情報を自動更新します（画面を見ていない間は停止し、戻ったときに15分以上たっていればすぐ更新）"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
             <span id="autoRefreshDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
             <span id="autoRefreshLabel">自動更新: OFF</span>
@@ -1909,27 +1909,41 @@
       updateLastUpdatedText();
     }
 
+    /* 自動更新：画面を見ていない間（別タブ・別アプリ・画面オフ）はタイマーを止めて通信しない。
+       画面に戻ったとき、予定時刻を過ぎていればすぐ更新し、過ぎていなければ残り時間で再開する */
+    function clearAutoRefreshTimer() {
+      if (autoRefreshTimer) {
+        clearTimeout(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+    }
+
+    function scheduleAutoRefresh(delayMs) {
+      clearAutoRefreshTimer();
+      if (!autoRefreshEnabled) {
+        nextAutoRefreshAt = null;
+        return;
+      }
+      nextAutoRefreshAt = new Date(Date.now() + Math.max(0, delayMs));
+      if (!document.hidden) {
+        autoRefreshTimer = setTimeout(runAutoRefreshCycle, Math.max(0, delayMs));
+      }
+      updateLastUpdatedText();
+    }
+
     function runAutoRefreshCycle() {
+      autoRefreshTimer = null;
       if (!autoRefreshEnabled) return;
-      nextAutoRefreshAt = new Date(Date.now() + AUTO_REFRESH_MS);
+      if (document.hidden) return; // 見ていない間は取得しない（戻ったときに visibilitychange で実行）
       jmaWarningCache = {};
       loadAllWeather(true);
       if (radarMap) loadRadarFrames(radarUseGsi);
       if (quakeLoaded) loadQuakes();
-      updateLastUpdatedText();
+      scheduleAutoRefresh(AUTO_REFRESH_MS);
     }
 
     function resetAutoRefreshTimer() {
-      if (autoRefreshTimer) {
-        clearInterval(autoRefreshTimer);
-        autoRefreshTimer = null;
-      }
-      if (autoRefreshEnabled) {
-        nextAutoRefreshAt = new Date(Date.now() + AUTO_REFRESH_MS);
-        autoRefreshTimer = setInterval(runAutoRefreshCycle, AUTO_REFRESH_MS);
-      } else {
-        nextAutoRefreshAt = null;
-      }
+      scheduleAutoRefresh(AUTO_REFRESH_MS);
       updateAutoRefreshButtonUI();
     }
 
@@ -8004,10 +8018,14 @@
       if (autoRefreshEnabled) resetAutoRefreshTimer();
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && autoRefreshEnabled && nextAutoRefreshAt && Date.now() >= nextAutoRefreshAt.getTime()) {
-        resetAutoRefreshTimer();
-        runAutoRefreshCycle();
+      if (!autoRefreshEnabled) return;
+      if (document.hidden) {
+        clearAutoRefreshTimer(); // 予定時刻（nextAutoRefreshAt）は保持
+        return;
       }
+      const remain = nextAutoRefreshAt ? nextAutoRefreshAt.getTime() - Date.now() : 0;
+      if (remain <= 0) runAutoRefreshCycle();
+      else scheduleAutoRefresh(remain);
     });
     document.getElementById('retryBtn').addEventListener('click', () => loadAllWeather(true));
 
