@@ -561,7 +561,7 @@
       <section class="card p-4 sm:p-5 space-y-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">🕐 これから24時間の1時間ごと予報</h3>
-          <span class="text-[11px] text-slate-400 dark:text-slate-500">氷点下＝水色 ／ 降水50%以上＝枠強調</span>
+          <span class="text-[11px] text-slate-400 dark:text-slate-500">氷点下＝水色 ／ 降水確率50%以上 または 降水量0.2mm以上の予想＝枠強調</span>
         </div>
         <div id="dryWindowBanner" class="simple-hide hidden rounded-xl px-3 py-2 text-xs leading-relaxed"></div>
         <div id="hourlyStripContainer" class="flex items-stretch gap-1.5 overflow-x-auto pb-1.5"></div>
@@ -4304,13 +4304,23 @@
           ? 'text-[11px] font-bold text-sky-700 dark:text-sky-300 tabular-nums'
           : 'text-[11px] font-medium text-sky-600 dark:text-sky-400 tabular-nums';
 
+        // 枠強調の理由が確率でなく降水量の場合も分かるよう、予想降水量（雪は降雪量）を表示
+        const rawPr = Number(hourly.precipitation?.[i] ?? 0);
+        const rawSn = Number(hourly.snowfall?.[i] ?? 0);
+        let amountHtml = '';
+        if (isWet && Number.isFinite(rawSn) && rawSn >= 0.2) {
+          amountHtml = `<span class="text-[9px] font-semibold text-sky-700 dark:text-sky-300 tabular-nums leading-none">❄${rawSn.toFixed(1)}cm</span>`;
+        } else if (isWet && Number.isFinite(rawPr) && rawPr >= 0.1) {
+          amountHtml = `<span class="text-[9px] font-semibold text-sky-700 dark:text-sky-300 tabular-nums leading-none">${rawPr.toFixed(1)}mm</span>`;
+        }
+
         const col = document.createElement('div');
         col.className = cardCls;
         col.innerHTML = `
           <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight">${hourNum}時${isOnset ? '<span class="block text-[9px] font-bold text-sky-600 dark:text-sky-300">降り出し</span>' : ''}</span>
           <span class="text-xl leading-none">${wInfo.icon}</span>
           <span class="${tempCls}">${temp}℃</span>
-          <span class="${popCls}">${isWet ? '💧' : ''}${pop}%</span>
+          <span class="${popCls}">${isWet ? '💧' : ''}${pop}%</span>${amountHtml}
         `;
         container.appendChild(col);
 
