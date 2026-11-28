@@ -202,7 +202,8 @@
       padding-right: max(1rem, env(safe-area-inset-right));
     }
     #cityButtons { position: relative; }
-    @media (min-width: 640px) {
+    /* 下部タブ・横スクロール都市は「スマホ」と「縦向きタブレット（幅1024px以下）」で使う */
+    @media (min-width: 640px) and (orientation: landscape), (min-width: 1025px) {
       #mainTabsNav .tab-label-short { display: none; }
       html:not(.simple-mode) #mainTabsNav {
         position: sticky;
@@ -212,7 +213,10 @@
       }
       html.dark:not(.simple-mode) #mainTabsNav { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.40); }
     }
-    @media (max-width: 639px) {
+    @media (max-width: 639px), (max-width: 1024px) and (orientation: portrait) {
+      #toolbarMenuBtn { display: inline-flex; }
+      #toolbarExtras:not(.is-open) { display: none; }
+      #lastUpdated { flex-basis: 0%; }
       #toolbarExtras.is-open {
         display: flex;
         position: absolute;
@@ -236,6 +240,9 @@
       }
       #toolbarExtras.is-open > span[aria-hidden="true"] { display: none !important; }
       #toolbarExtras.is-open > button { justify-content: flex-start; padding: 0.6rem 0.75rem; font-size: 0.875rem; }
+    }
+    @media (max-width: 639px), (max-width: 1024px) and (orientation: portrait) {
+      #cityDragHint { display: none; }
       #cityButtons {
         display: flex;
         flex-wrap: nowrap;
@@ -373,7 +380,7 @@
           </button>
           </div>
           <button id="toolbarMenuBtn" type="button" aria-expanded="false" aria-controls="toolbarExtras" title="設定メニュー"
-            class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
             <span>⚙️</span>
             <span>設定</span>
           </button>
@@ -417,7 +424,7 @@
           </button>
           <span id="geoStatusMsg" class="hidden text-xs text-slate-500 dark:text-slate-400"></span>
         </div>
-        <p class="hidden sm:block text-[11px] text-slate-400 dark:text-slate-500">
+        <p id="cityDragHint" class="hidden sm:block text-[11px] text-slate-400 dark:text-slate-500">
           ※マウスでドラッグ（タブレットは長押しドラッグ）で表示順を並び替えできます
         </p>
       </div>
@@ -3007,7 +3014,7 @@
       const el = document.getElementById(`tab-${tabName}`);
       if (!el || el.classList.contains('hidden')) return;
       const nav = document.getElementById('mainTabsNav');
-      const isPhone = window.matchMedia('(max-width: 639px)').matches;
+      const isPhone = window.matchMedia('(max-width: 639px), (max-width: 1024px) and (orientation: portrait)').matches;
       const offset = isPhone ? 8 : ((nav ? nav.offsetHeight : 0) + 20);
       const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset);
       if (prevY > top + 4) {
@@ -8610,7 +8617,7 @@
         setOpen(false);
       });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
-      window.matchMedia('(min-width: 640px)').addEventListener('change', () => setOpen(false));
+      window.matchMedia('(max-width: 639px), (max-width: 1024px) and (orientation: portrait)').addEventListener('change', () => setOpen(false));
     })();
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
