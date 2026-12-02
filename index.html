@@ -167,7 +167,8 @@
       html.simple-mode #forecastRightCol {
         grid-column: span 6 / span 6;
       }
-      html.simple-mode #simpleFooterBar {
+      html.simple-mode #simpleFooterBar,
+      html.simple-mode #conditionDetailCard {
         grid-column: span 12 / span 12;
       }
       html.simple-mode #radarMap {
@@ -825,7 +826,7 @@
 
       <!-- 路面・気圧コンディション＋詳細指標（ページ下部） -->
       <section id="conditionDetailCard" class="card p-5 sm:p-6">
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">🧭 路面・気圧と詳細データ</h3>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">🧭 路面・気圧<span class="simple-hide">と詳細データ</span></h3>
         <!-- 冬期・路面・気圧コンディション判定パネル -->
         <div id="conditionAssessGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3">
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
@@ -1590,7 +1591,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v18.7 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v18.7.1 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -8627,7 +8628,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v18.7';
+    const BOARD_VERSION = 'v18.7.1';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
