@@ -1657,7 +1657,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v18.9 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v18.10 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -4278,6 +4278,9 @@
         document.getElementById('tomorrowMax').textContent = fmtNum(daily.temperature_2m_max[tomIdx], 1);
         document.getElementById('tomorrowMin').textContent = fmtNum(daily.temperature_2m_min[tomIdx], 1);
         document.getElementById('tomorrowPop').textContent = fmtNum(daily.precipitation_probability_max[tomIdx], 0);
+        const tomBox = document.getElementById('tomorrowMiniBox');
+        if (tomBox) tomBox.title = '最高・最低：Open-Meteo（モデル予報・0〜24時）';
+        applyJmaTomorrowTemps(getSelectedCity(), daily.time[tomIdx]);
       }
 
       // 右パネル：風速・回転風向矢印・本日最大風速
@@ -5551,6 +5554,85 @@
       const hh = String(dateObj.getHours()).padStart(2, '0');
       const mm = String(dateObj.getMinutes()).padStart(2, '0');
       return `${y}${m}${d}${hh}${mm}00`;
+    }
+
+    /* ===== 明日の最高・最低は気象庁の予報値を優先（v18.10） =====
+       Open-Meteo の日最高・最低は0〜24時の格子モデル値で、気象庁（天気予報アプリ）の
+       「朝の最低気温（0〜9時）・日中の最高気温（9〜18時）」と数℃ずれることがある。
+       日本国内では府県天気予報JSONの気温予想地点のうち最寄りの地点の値で置き換える。 */
+    const jmaForecastCache = {};
+    async function fetchJmaForecastJson(officeCode) {
+      const hit = jmaForecastCache[officeCode];
+      if (hit && Date.now() - hit.ts < 30 * 60 * 1000) return hit.data;
+      const res = await fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/${officeCode}.json`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('forecast ' + res.status);
+      const data = await res.json();
+      jmaForecastCache[officeCode] = { ts: Date.now(), data };
+      return data;
+    }
+    // 府県天気予報JSONから、地点コード→{name, min: {日付: 値}, max: {日付: 値}} を作る
+    function jmaTempPoints(fc) {
+      const pts = {};
+      const put = (code, name, kind, date, val) => {
+        if (val === '' || val == null || !Number.isFinite(Number(val))) return;
+        const p = pts[code] || (pts[code] = { name, min: {}, max: {}, src: {} });
+        // 短期予報（今日・明日）を週間予報より優先
+        if (p[kind][date] != null && p.src[kind + date] === 'short') return;
+        p[kind][date] = Number(val);
+      };
+      (Array.isArray(fc) ? fc : []).forEach((block, bi) => {
+        (block.timeSeries || []).forEach((ts) => {
+          const times = ts.timeDefines || [];
+          (ts.areas || []).forEach((a) => {
+            const code = a.area && a.area.code; const name = a.area && a.area.name;
+            if (!code) return;
+            if (Array.isArray(a.temps)) {
+              // 短期予報：00:00 は朝の最低、09:00 は日中の最高
+              a.temps.forEach((v, i) => {
+                const t = times[i] || ''; const date = t.slice(0, 10); const hh = t.slice(11, 13);
+                const kind = hh === '00' ? 'min' : hh === '09' ? 'max' : null;
+                if (!kind) return;
+                put(code, name, kind, date, v);
+                if (pts[code]) pts[code].src[kind + date] = 'short';
+              });
+            }
+            if (bi > 0 && (Array.isArray(a.tempsMin) || Array.isArray(a.tempsMax))) {
+              times.forEach((t, i) => {
+                const date = t.slice(0, 10);
+                put(code, name, 'min', date, a.tempsMin && a.tempsMin[i]);
+                put(code, name, 'max', date, a.tempsMax && a.tempsMax[i]);
+              });
+            }
+          });
+        });
+      });
+      return pts;
+    }
+    async function applyJmaTomorrowTemps(city, tomorrowDate) {
+      const box = document.getElementById('tomorrowMiniBox');
+      try {
+        if (!city || !tomorrowDate || !isInJapanBounds(city.lat, city.lon)) return;
+        const areaData = await fetchJmaAreaTable();
+        const target = resolveJmaWarningTarget(city, areaData);
+        if (target.status !== 'ok' || !target.officeCode) return;
+        const [fc, table] = await Promise.all([fetchJmaForecastJson(target.officeCode), ensureAmedasTable()]);
+        const pts = jmaTempPoints(fc);
+        let best = null; let bestD = Infinity;
+        Object.entries(pts).forEach(([code, p]) => {
+          const st = table[code];
+          if (!st || !st.lat || !st.lon) return;
+          if (p.min[tomorrowDate] == null && p.max[tomorrowDate] == null) return;
+          const d = amedasDistDeg(city.lat, city.lon, st);
+          if (d < bestD) { bestD = d; best = p; }
+        });
+        if (!best || getSelectedCity() !== city) return;
+        const mx = best.max[tomorrowDate]; const mn = best.min[tomorrowDate];
+        if (mx != null) document.getElementById('tomorrowMax').textContent = String(mx);
+        if (mn != null) document.getElementById('tomorrowMin').textContent = String(mn);
+        if (box) box.title = `最高・最低：気象庁の予報（${best.name}・最高は日中9〜18時、最低は朝0〜9時）`;
+      } catch (e) {
+        // 取得できなければ Open-Meteo の値のまま
+      }
     }
 
     async function ensureAmedasTable() {
@@ -8773,7 +8855,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v18.9';
+    const BOARD_VERSION = 'v18.10';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
