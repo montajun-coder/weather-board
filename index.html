@@ -847,7 +847,7 @@
           <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">🕐 これから24時間の1時間ごと予報</h3>
         </div>
         <details class="note-details simple-hide"><summary class="note-summary">ⓘ 見方・注意</summary>
-          <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">氷点下＝水色 ／ 降水確率50%以上 または 降水量0.2mm以上の予想＝枠強調 ／ 風の矢印は風下方向、橙・赤は現場タブの「注意・中止検討」の風速 ／ 降水量は雪の水換算を含む</p>
+          <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">氷点下＝水色 ／ 降水確率50%以上 または 降水量0.2mm以上の予想＝枠強調 ／ 風の矢印は風下方向、橙・赤は現場タブの「注意・中止検討」の風速 ／ 降水量は雪の水換算を含む。8時の欄の降水・降雪は8〜9時の合計。「欠」は欠測です。</p>
         </details>
         <div id="dryWindowBanner" class="simple-hide hidden rounded-xl px-3 py-2 text-xs leading-relaxed"></div>
         <div id="hourlyStripContainer" class="flex items-stretch gap-1.5 overflow-x-auto pb-1.5"></div>
@@ -2909,8 +2909,12 @@
 
       if (!forceRefresh) {
         const cached = readCache();
-        const hasAll = cached && cities.every((c) => Boolean(cached.data[c.id]));
+        const hasAll = cached && cities.every(c=>{
+          const d = cached.data[c.id];
+          return d && d.daily?.time?.[1] === wxClock(d,new Date()).day;
+        });
         if (hasAll) {
+          wxOffline = false;
           weatherDataByCity = cached.data;
           Promise.all([
             fetchAllAirQualityBatch(cities),
@@ -4100,7 +4104,7 @@
       if (startSlotIso && endSlotIso) {
         for (let i = 0; i < times.length; i++) {
           if (times[i] >= startSlotIso && times[i] <= endSlotIso) {
-            const sv = Number(snowfalls[i]);
+            const sv = wxValue(snowfalls[i],0);
             if (Number.isFinite(sv)) {
               nightSnowSum += sv;
               nightSnowCount++;
@@ -4114,14 +4118,14 @@
       }
 
       let nightSnow;
-      if (nightSnowCount === 0) {
+      if (nightSnowCount !== 10) {
         nightSnow = {
           title: `🌨️ ${windowLabel}`,
-          cm: 0,
-          level: 'none',
-          badge: '-- cm',
+          cm: null,
+          level: 'unknown',
+          badge: 'データ不足',
           badgeCls: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
-          text: '1時間ごとの降雪データを取得できませんでした（「更新」をお試しください）。'
+          text: `10時間中${nightSnowCount}時間分のみ取得できたため、夜間の合計は不明です。${nightSnowCount ? '取得分は計'+nightSnowSum.toFixed(1)+' cmです。':''}`
         };
       } else if (nightSnowSum >= 15) {
         nightSnow = {
@@ -4897,12 +4901,17 @@
       container.innerHTML = '';
       const hourly = data.hourly || {};
       const daily = data.daily || {};
-      if (!hourly.time || hourly.time.length === 0) return;
-
-      const curTime = data.current && data.current.time ? data.current.time : '';
-      const curPrefix = curTime ? curTime.slice(0, 13) : '';
-      let startIdx = curPrefix ? hourly.time.findIndex((t) => t.slice(0, 13) >= curPrefix) : 24;
-      if (startIdx < 0) startIdx = 24;
+      const clock = wxClock(data,new Date());
+      const index = wxIndex(data);
+      const startIdx = index.get(wxTime(clock.day,clock.hour));
+      if (startIdx === undefined) {
+        renderDryWindowBanner(data,0,0,[]);
+        return;
+      }
+      const slots = Array.from({length:24},(_,n)=>wxSlot(data,index,clock.day,clock.hour+n));
+      // 時刻が飛んでいるときは、後ろの値を前の時間帯に使わない。
+      let endIdx = startIdx;
+      while (endIdx-startIdx < 24 && hourly.time[endIdx] === wxTime(clock.day,clock.hour+endIdx-startIdx)) endIdx++;
 
       // 日の出・日の入りイベントと日別の昼夜判定用マップを収集
       const sunEvents = [];
@@ -4919,15 +4928,10 @@
         if (daily.sunset && daily.sunset[dIdx]) sunEvents.push({ time: daily.sunset[dIdx], label: '日の入', icon: '🌇' });
       });
 
-      const isWetAt = (idx) => {
-        if (idx < startIdx || idx >= hourly.time.length) return false;
-        const pVal = Number(hourly.precipitation_probability?.[idx] ?? 0);
-        const prVal = Number(hourly.precipitation?.[idx] ?? 0);
-        const snVal = Number(hourly.snowfall?.[idx] ?? 0);
-        return (Number.isFinite(pVal) && pVal >= 50) || (Number.isFinite(prVal) && prVal >= 0.2) || (Number.isFinite(snVal) && snVal >= 0.2);
+      const isWetAt = idx => {
+        const row = slots[idx-startIdx];
+        return !!row && (row.pop >= 50 || row.precip >= 0.2 || row.snow >= 0.2);
       };
-
-      const endIdx = Math.min(startIdx + 24, hourly.time.length);
 
       // 左端の項目名（横スクロールしても固定）
       const LROW = 'h-[15px] leading-[15px] text-[9px] whitespace-nowrap';
@@ -4953,10 +4957,11 @@
         const isDay = sunBound
           ? (tStr >= sunBound.sunrise && tStr < sunBound.sunset ? 1 : 0)
           : (hourNum >= 6 && hourNum < 17 ? 1 : 0);
-        const wInfo = decodeWeatherCode(hourly.weather_code ? hourly.weather_code[i] : 0, isDay);
-        const rawTemp = wxValue(hourly.temperature_2m?.[i]);
+        const slot = slots[i-startIdx];
+        const wInfo = decodeWeatherCode(hourly.weather_code?.[i], isDay);
+        const rawTemp = slot.temp;
         const temp = fmtNum(rawTemp, 0);
-        const rawPop = wxValue(hourly.precipitation_probability?.[i],0);
+        const rawPop = slot.pop;
         const pop = fmtNum(rawPop, 0);
 
         const isSubZero = Number.isFinite(rawTemp) && rawTemp < 0;
@@ -4977,17 +4982,17 @@
           : 'font-medium text-sky-600 dark:text-sky-400';
 
         // 降水量（mm・雪は水換算を含む）・降雪量（cm）：0は「–」
-        const rawPr = wxValue(hourly.precipitation?.[i],0);
-        const rawSn = wxValue(hourly.snowfall?.[i],0);
+        const rawPr = slot.precip;
+        const rawSn = slot.snow;
         const prTxt = rawPr === null ? '欠' : rawPr >= 0.05 ? rawPr.toFixed(1) : '–';
         const snTxt = rawSn === null ? '欠' : rawSn >= 0.05 ? rawSn.toFixed(1) : '–';
         const prCls = prTxt !== '–' ? 'font-semibold text-sky-700 dark:text-sky-300' : 'text-slate-400 dark:text-slate-600';
         const snCls = snTxt !== '–' ? 'font-semibold text-cyan-700 dark:text-cyan-300' : 'text-slate-400 dark:text-slate-600';
 
         // 風：矢印は風が吹いていく向き（風下）。色分けは「現場」タブの判定基準（平均風速の注意・中止検討）に連動
-        const rawWs = wxValue(hourly.wind_speed_10m?.[i],0);
+        const rawWs = slot.wind;
         const rawWd = wxValue(hourly.wind_direction_10m?.[i],0);
-        const rawGust = wxValue(hourly.wind_gusts_10m?.[i],0);
+        const rawGust = slot.gust;
         let windInner = '–';
         let wsCls = 'text-slate-400 dark:text-slate-600';
         let windTitle = '';
@@ -5004,7 +5009,7 @@
           windTitle = `${Number.isFinite(rawWd) ? degToCompass(rawWd) + 'の風 ' : ''}${rawWs.toFixed(1)}m/s${Number.isFinite(rawGust) ? ` / 瞬間 ${rawGust.toFixed(1)}m/s` : ''}`;
         }
 
-        const rawRh = Number(hourly.relative_humidity_2m?.[i]);
+        const rawRh = wxValue(hourly.relative_humidity_2m?.[i],0);
         const rhTxt = Number.isFinite(rawRh) ? String(Math.round(rawRh)) : '–';
 
         const ROW = 'h-[15px] leading-[15px] text-[10px] tabular-nums';
@@ -5020,6 +5025,7 @@
           <span class="${ROW} inline-flex items-center justify-center gap-0.5 ${wsCls}" title="${windTitle}">${windInner}</span>
           <span class="${ROW} text-slate-600 dark:text-slate-300">${rhTxt}</span>
         `;
+        col.dataset.forecastHour = String(hourNum);
         container.appendChild(col);
 
         // この1時間スロット内に日の出・日の入りがあれば直後に挿入
@@ -5039,10 +5045,10 @@
         });
       }
 
-      renderDryWindowBanner(data, startIdx, endIdx);
+      renderDryWindowBanner(data, startIdx, endIdx, slots);
     }
 
-    function renderDryWindowBanner(data, startIdx, endIdx) {
+    function renderDryWindowBanner(data, startIdx, endIdx, slots) {
       const banner = document.getElementById('dryWindowBanner');
       const simpleCard = document.getElementById('simpleDryWindowCard');
       if (!banner && !simpleCard) return;
@@ -5050,9 +5056,13 @@
       const dailyTimes = data?.daily?.time || [];
       const times = hourly.time || [];
       const totalSlots = endIdx - startIdx;
-      if (totalSlots <= 0) {
-        if (banner) banner.classList.add('hidden');
-        if (simpleCard) simpleCard.classList.add('hidden');
+      if (totalSlots !== 24 || wxOffline || slots.some((r,n) =>
+          [r.pop,r.precip,r.snow,wxValue(hourly.weather_code?.[startIdx+n],0)].includes(null))) {
+        for (const el of [banner,simpleCard]) {
+          if (!el) continue;
+          el.className = (el===banner?'simple-hide':'simple-only mt-3')+' wx-note';
+          el.textContent = '雨・雪の降らない時間帯は、24時間分のデータ不足または通信エラーのため判定できません。';
+        }
         return;
       }
 
@@ -5062,16 +5072,8 @@
       const segments = [];
       let curSeg = null;
       for (let i = startIdx; i < endIdx; i++) {
-        const popVal = hourly.precipitation_probability?.[i];
-        const precipVal = hourly.precipitation?.[i];
-        const snowVal = hourly.snowfall?.[i];
-        const wCode = hourly.weather_code?.[i];
-
-        const popOk = popVal == null || Number(popVal) <= 20;
-        const precipOk = precipVal == null || Number(precipVal) < 0.1;
-        const snowOk = snowVal == null || Number(snowVal) < 0.1;
-        const codeOk = wCode == null || Number(wCode) < 51;
-        const isDry = popOk && precipOk && snowOk && codeOk;
+        const slot = slots[i-startIdx];
+        const isDry = slot.pop <= 20 && slot.precip < 0.1 && slot.snow < 0.1 && hourly.weather_code[i] < 51;
 
         if (isDry) {
           if (!curSeg) curSeg = { start: i, end: i };
@@ -5112,11 +5114,11 @@
         const formatted = targetSegs.map((s) => {
           const hrs = s.end - s.start + 1;
           const dStart = (times[s.start] || '').slice(0, 10);
-          const dEnd = (times[s.end] || '').slice(0, 10);
+          const dEnd = (times[s.end+1] || '').slice(0, 10);
           if (hrs === 1) {
-            return `<strong>${fmtSlot(s.start, true)}頃</strong>`;
+            return `<strong>${fmtSlot(s.start, true)}台</strong>`;
           }
-          return `<strong>${fmtSlot(s.start, true)}〜${fmtSlot(s.end, dStart !== dEnd)}</strong>（${hrs}時間）`;
+          return `<strong>${fmtSlot(s.start, true)}〜${fmtSlot(s.end+1, dStart !== dEnd)}</strong>（${hrs}時間）`;
         }).join(' ／ ');
 
         const html = `☂️ <strong>雨・雪の降らない時間帯（降水確率20%以下）：</strong>${formatted}`;
@@ -8573,7 +8575,7 @@
     function evaluateWorkDay(data, dayIdx, th, now) {
       const d = data.daily || {}, dateStr = d.time?.[dayIdx];
       const clock = wxClock(data,now);
-      const valid = !wxOffline && dateStr === wxTime(clock.day,24*(dayIdx-1)).slice(0,10);
+      const valid = !wxOffline && d.time?.[1] === clock.day && dateStr === wxTime(clock.day,24*(dayIdx-1)).slice(0,10);
       const from = dayIdx === 1 ? Math.max(th.workStart,clock.hour) : th.workStart;
       const result = {dateStr:valid ? dateStr : wxTime(clock.day,24*(dayIdx-1)).slice(0,10), dayIdx,
         ended:from >= th.workEnd, fromHour:from, slots:[], status:'unknown', reasons:[],
@@ -8619,7 +8621,7 @@
       const first = wxPeak(r);
       const timing = first && first.status !== 'ok' && first.status === r.status
         ? `${first.hour}時台　${first.reasons[0]}` : '';
-      const text = timing || r.reasons[0] || '設定した気象条件の範囲内';
+      const text = timing || r.reasons[0] || `${r.fromHour}〜${workThresholds.workEnd}時の気象条件を確認`;
       wxEl('wxWorkPreview').innerHTML = `${wxDayNames[r.dayIdx]}の作業目安　${wxBadge(r.status)}<small>${escapeHtml(text)}${r.status!=='unknown' && r.reasons.some(x=>x.endsWith('欠測'))?'（一部欠測）':''}</small>`;
       wxEl('wxOpenSite').dataset.day = String(r.dayIdx);
     }
@@ -8649,7 +8651,7 @@
       if (snow > 0) notes.push(`降雪のピークは${time(peak('snow'))}（${peak('snow').snow.toFixed(1)} cm）`);
       else if (precip > 0) notes.push(`降水のピークは${time(peak('precip'))}（${peak('precip').precip.toFixed(1)} mm）`);
       else if (precip === 0 && snow === 0) notes.push('この6時間は降水量の予想が0 mmです');
-      if (wind > 0) notes.push(`風が最も強いのは${time(peak('wind'))}`);
+      if (wind > 0 && rows.some(r=>r.wind<wind)) notes.push(`風が最も強いのは${time(peak('wind'))}`);
       if ([precip,snow,wind].includes(null)) notes.push('— はデータ不足');
       wxEl('wxOutlook').textContent = wxOffline ? '最新予報を取得できません。再試行してください。' : notes.join('。');
       wxPreview(data);
@@ -8665,6 +8667,9 @@
       wxEl('wxDailyRisk').textContent = r.ended ? '本日の設定時間は終了しました。' :
         (r.slots.length ? `${wxDayNames[day]}の総合目安　${wxLevel[r.status][1]}　${r.dayReasons.join('・')}` : r.reasons.join('・'));
       const selected = r.slots.find(s=>s.hour===wxHour) || wxPeak(r);
+      if (r.slots.length && r.reasons.some(t=>t.endsWith('欠測')) && !r.dayReasons.some(t=>t.endsWith('欠測'))) {
+        wxEl('wxDailyRisk').textContent += '（時間別データに欠測あり）';
+      }
       track.innerHTML = '';
       detail.hidden = !selected;
       detail.innerHTML = '';
@@ -8717,6 +8722,7 @@
       if (!data) return;
       wxResetSelection();
       renderBrief(data);
+      renderHourlyStrip(data);
       if (activeTab==='site') renderWorkDays(getSelectedCity(),data);
     }
     setInterval(wxTick, 30000);
@@ -9013,6 +9019,7 @@
       if (!data) {
         wxEl('siteTimeline').hidden = true;
         wxEl('reportText').value = '';
+        wxEl('reportNote').replaceChildren();
         wxEl('siteWorkSub').textContent = '判定不能';
         document.getElementById('siteSunBox').textContent = '気象データを取得しています...';
         document.getElementById('siteWorkDays').innerHTML = '';
@@ -9727,6 +9734,7 @@
       btn.addEventListener('click', () => {
         const prevY = window.scrollY;
         if (btn.dataset.tab==='site') wxResetSelection();
+        if (btn.dataset.tab==='forecast' && weatherDataByCity[selectedCityId]) renderHourlyStrip(weatherDataByCity[selectedCityId]);
         setActiveTab(btn.dataset.tab);
         scrollToTabContentTop(btn.dataset.tab, prevY);
       });
