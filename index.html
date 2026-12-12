@@ -111,7 +111,7 @@
     #radarCard .r-viewport { position:relative; isolation:isolate; height:23.5rem; margin-top:4px; }
     @media(min-width:640px) { #radarCard .r-viewport { height:26rem; } }
     @media(min-width:1280px) { #radarCard .r-viewport { height:34rem; } }
-    #radarCard #radarMap { height:100%; background:#e9eaec; }
+    #radarCard #radarMap { height:100%; background:#e3e6e9; }
     #radarExpand[aria-expanded=true] svg { display:none; }
     #radarCard #radarMap[data-base="blank"], #radarCard #radarMap[data-base="detail"] { background:#fff; }
     #radarCard #radarMap[data-base="night"] { background:#17263a; }
@@ -126,7 +126,7 @@
     #radarClock:empty { display:none; }
     #radarClock strong { color:#8fe7ff; margin-right:6px; }
     #radarClock[data-prediction=true] strong, #radarClock[data-muted=true] { color:#ffd17a; }
-    #radarMap .r-place { color:#384657; font-size:12px; font-weight:600; white-space:nowrap; text-shadow:1px 1px 2px white,-1px -1px 2px white; }
+    #radarMap .r-place { color:#24344a; font-size:12px; font-weight:600; white-space:nowrap; text-shadow:1px 1px 2px white,-1px -1px 2px white; }
     #radarDialog { position:fixed; inset:0; padding:0; margin:0; border:0; max-width:none; max-height:none; width:100%; height:100%; height:100dvh; color:inherit; background:transparent; }
     #radarDialog::backdrop { background:#0c1b30; }
     html.radar-open, html.radar-open body { overflow:hidden; }
@@ -151,19 +151,53 @@
       #radarDialog #radarRefreshBtn { display:none; }
     }
     @media(max-height:540px) and (min-width:640px) {
-      #radarDialog #radarCard { display:grid; grid-template-columns: minmax(0,1fr) 255px; grid-template-rows:auto auto minmax(0,1fr) auto; gap:4px 10px; }
-      #radarDialog .r-viewport { grid-area:1/1/4/2; }
-      #radarDialog .r-timeline { grid-area:4/1/5/2; }
+      #radarDialog #radarCard { display:grid; grid-template-columns: minmax(0,1fr) 255px; grid-template-rows:auto auto auto minmax(0,1fr) auto; gap:4px 10px; }
+      #radarDialog .r-viewport { grid-area:1/1/5/2; }
+      #radarDialog .r-timeline { grid-area:5/1/6/2; }
       #radarDialog .r-tools { grid-area:1/2; flex-wrap:wrap-reverse; }
       #radarDialog .r-styles { flex-basis:100%; }
       #radarDialog #radarExpand { margin-left:auto; min-height:32px; }
       #radarDialog .r-header { grid-area:2/2; }
-      #radarDialog #radarSettings { grid-area:3/2; max-height:none; overflow:auto; }
+      #radarDialog #radarSettings { max-height:none; overflow:auto; }
       #radarDialog #radarRefreshBtn { display:none; }
-      #radarDialog .r-scale { grid-area:4/2; }
-      #radarDialog .r-scale > div:first-child { display:block; }
-      #radarDialog .r-scale > div:last-child > span { display:none; }
       #radarDialog #radarThunderLegend { grid-column:1/-1; }
+    }
+    #radarCard .r-palette { display:flex; align-items:center; gap:4px; margin-top:7px;
+      font-size:12px; color:var(--r-ink); font-weight:650; }
+    .r-palette > span { padding-right:4px; white-space:nowrap; }
+    .r-palette button, #radarRingsBtn {
+      white-space:nowrap; min-height:35px; padding:0 6px; border:1px solid var(--r-line);
+      border-radius:9px; flex:auto; font-weight:600; touch-action:manipulation;
+    }
+    .r-palette button[aria-pressed=true] { border-color:#0284c7; background:#e0f2fe; color:#075985; box-shadow:inset 0 0 0 1px #0284c7; }
+    html.dark .r-palette button[aria-pressed=true] { color:#a5f3fc; background:#0a3b56; border-color:#38bdf8; }
+    .r-palette button:disabled, .r-extra label:has(input:disabled) { opacity:.6; }
+    #radarRingsBtn { position:absolute; top:48px; right:10px; z-index:2;
+      display:flex; align-items:center; gap:4px; font-size:12px; background:#fffffff2; color:#223449; border-color:#8699ad; }
+    #radarRingsBtn[aria-pressed=true] { background:#075985; color:white; border-color:white; }
+    .r-km span { display:block; font:600 11px/16px system-ui,sans-serif; text-align:center; border-radius:4px; color:#1e3344; background:#ffffffdb; }
+    #radarMap[data-base=night] .r-km span { color:white; background:#14233ee8; }
+    #radarImageNote:not(:empty) { position:absolute; z-index:2; left:50%; bottom:36px; transform:translateX(-50%);
+      background:#16283de8; color:#fff; padding:5px 9px; font-size:11px; border-radius:6px; width:max-content; max-width:90%; pointer-events:none; }
+    #radarCard .r-scale { color:var(--r-ink); }
+    .r-key { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); font-size:11px; text-align:center; font-variant-numeric:tabular-nums; }
+    .r-key span::before { content:''; display:block; margin:4px 0; height:10px; background:var(--ink); }
+    .r-key span:first-child::before { border-radius:8px 0 0 8px; }
+    .r-key span:last-child::before { border-radius:0 8px 8px 0; }
+    .r-scale > div:first-child { font-size:11px; display:flex; align-items:center; justify-content:space-between; }
+    #radarKeyMode { font-weight:600; }
+    #radarDialog .r-palette { margin:0; }
+    @media(max-width:480px) {
+      #radarCard .r-palette { font-size:11px; gap:3px; }
+      .r-palette button { padding:0 4px; }
+    }
+    @media(max-height:540px) and (min-width:640px) {
+      #radarDialog .r-palette { grid-area:3/2; font-size:10px; gap:2px; }
+      #radarDialog .r-palette button { padding:0 2px; min-height:30px; }
+      #radarDialog .r-palette > span { display:none; }
+      #radarDialog #radarSettings { grid-area:4/2; }
+      #radarDialog .r-scale { grid-area:5/2; }
+      #radarDialog .r-key { font-size:10px; }
     }
     .obs-sticky-table tbody td {
       border-bottom: 1px solid #f1f5f9;
@@ -1010,13 +1044,21 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg><span>全画面</span>
           </button>
         </div>
+        <div class="r-palette" role="group" aria-label="雨雲の配色">
+          <span>雨雲</span>
+          <button type="button" data-radar-ink="original" aria-pressed="false">標準</button>
+          <button type="button" data-radar-ink="clear" aria-pressed="true">くっきり</button>
+          <button type="button" data-radar-ink="contrast" aria-pressed="false">高コントラスト</button>
+          <button type="button" data-radar-ink="night" aria-pressed="false">夜間</button>
+        </div>
         <details id="radarSettings" class="note-details">
-          <summary class="note-summary">表示設定（濃さ・地名・範囲・ピン・雷・速度）</summary>
+          <summary class="note-summary">表示設定（濃さ・輪郭線・地名・範囲・ピン・雷・速度）</summary>
           <div class="r-levels">
-            <label>背景地図<input id="radarBaseLevel" type="range" min="0" max="100" value="45" aria-label="背景地図の濃さ"><output for="radarBaseLevel" id="radarBaseValue">45%</output></label>
-            <label>雨雲<input id="radarRainLevel" type="range" min="0" max="100" value="95" aria-label="雨雲の濃さ"><output for="radarRainLevel" id="radarRainValue">95%</output></label>
+            <label>背景地図<input id="radarBaseLevel" type="range" min="0" max="100" value="35" aria-label="背景地図の濃さ"><output for="radarBaseLevel" id="radarBaseValue">35%</output></label>
+            <label>雨雲<input id="radarRainLevel" type="range" min="0" max="100" value="100" aria-label="雨雲の濃さ"><output for="radarRainLevel" id="radarRainValue">100%</output></label>
           </div>
           <div class="r-extra">
+            <label><input type="checkbox" id="radarOutline" checked>輪郭線</label>
             <label><input type="checkbox" id="radarLabels" checked><span id="radarLabelsText">地名を表示</span></label>
             <small id="radarLabelHelp">オフにすると道路も非表示になります。</small>
             <button type="button" id="radarDefault">おすすめに戻す</button>
@@ -1043,6 +1085,10 @@
         <div class="r-viewport">
           <div id="radarMap" aria-label="降水レーダー地図" class="w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 z-0"></div>
           <div id="radarClock"></div>
+          <button type="button" id="radarRingsBtn" aria-pressed="false" title="選択地点から5・10・20・50 kmの距離円">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8.5"/><circle cx="10" cy="10" r="5"/><circle cx="10" cy="10" r="1" fill="currentColor"/></svg>距離円
+          </button>
+          <div id="radarImageNote" role="status"></div>
         </div>
 
         <!-- タイムスライダー -->
@@ -1063,27 +1109,17 @@
         </div>
 
         <!-- 雨の強さ（mm/h）カラー凡例 -->
-        <div class="r-scale space-y-1">
-          <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-            <span class="font-semibold shrink-0">雨の強さ (mm/h)</span>
-            <div class="flex-1 grid grid-cols-8 h-2.5 rounded-full overflow-hidden border border-slate-300/60 dark:border-slate-600/60">
-              <span style="background:#d9f2ff;" title="1mm/h未満（ごく弱い）"></span>
-              <span style="background:#8cc8ff;" title="1〜5mm/h（弱い）"></span>
-              <span style="background:#218cff;" title="5〜10mm/h（やや強い）"></span>
-              <span style="background:#0041ff;" title="10〜20mm/h（強い）"></span>
-              <span style="background:#faf500;" title="20〜30mm/h（土砂降り）"></span>
-              <span style="background:#ff9900;" title="30〜50mm/h（激しい雨）"></span>
-              <span style="background:#ff2800;" title="50〜80mm/h（非常に激しい雨）"></span>
-              <span style="background:#b40068;" title="80mm/h以上（猛烈な雨）"></span>
-            </div>
-          </div>
-          <div class="grid grid-cols-8 text-[10px] text-slate-400 dark:text-slate-500 text-center pl-[96px] tabular-nums">
-            <span>&lt;1</span><span>1</span><span>5</span><span>10</span><span>20</span><span>30</span><span>50</span><span>80+</span>
+        <div class="r-scale">
+          <div><span>雨の強さ（mm/h）</span><span id="radarKeyMode"></span></div>
+          <div class="r-key" id="radarKey">
+            <span>&lt;1</span><span>1–5</span><span>5–10</span><span>10–20</span>
+            <span>20–30</span><span>30–50</span><span>50–80</span><span>80+</span>
           </div>
         </div>
 
         <details class="r-notes note-details simple-hide"><summary class="note-summary">ⓘ 見方・注意</summary>
           <p id="radarSourceNote" class="simple-hide text-[11px] text-slate-400 dark:text-slate-500">
+          「標準」は元の配色です。他の配色は20 mm/h未満の色を変更し、輪郭線は降水域の内側を強調します。範囲と強度の区分は同じです。色は雨と雪の種別を表しません。各区間は下限を含み、上限を含みません。距離円は選択した地点から5・10・20・50 kmの目安です。<br>
           ※日本国内は気象庁 高解像度降水ナウキャスト（実況＋1時間先予想・5分ごと）、海外や取得不可時は RainViewer を表示します。
         </p>
         </details>
@@ -1898,7 +1934,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v19.1 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v19.2 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -2076,8 +2112,145 @@
     const UI_STATE_KEY = 'hokkaido_tokyo_ui_state_v1';
     const CACHE_TTL_MS = 5 * 60 * 1000;
     const AUTO_REFRESH_MS = 15 * 60 * 1000;
-    const RADAR_LEVELS = Object.freeze({rain:0.45, night:0.60, blank:0.55, detail:1});
-    const RADAR_RAIN_DEFAULT = 0.95;
+    const RADAR_LEVELS = Object.freeze({rain:0.35, night:0.60, blank:0.55, detail:1});
+    const RADAR_RAIN_DEFAULT = 1;
+    // 気象庁の高解像度降水ナウキャスト。弱い4階級だけを完全一致で変換。
+    const RADAR_INKS = {
+      original: {name:'標準', colors:['#f2f2ff','#a0d2ff','#218cff','#0041ff']},
+      clear:    {name:'くっきり', colors:['#12cbea','#0094e1','#1655ed','#152b96']},
+      contrast: {name:'高コントラスト', colors:['#00adbc','#0077cc','#173bc5','#200b71']},
+      night:    {name:'夜間', colors:['#75f5fa','#27bfff','#507fff','#774aff']}
+    };
+    const RADAR_STRONG = ['#faf500','#ff9900','#ff2800','#b40068'];
+    const RADAR_BINS = new Map(RADAR_INKS.original.colors.map((c,i)=>[parseInt(c.slice(1),16),i]));
+    const radarSources = new WeakMap();
+
+    function tintRadarPixels(image, mode, outline) {
+      if (mode === 'original') return;
+      const colors = RADAR_INKS[mode].colors.map(c => parseInt(c.slice(1),16));
+      const {width,data:p} = image;
+      const stride = 4*width;
+      for (let i=0; i<p.length; i+=4) {
+        if (p[i+3] !== 255 || p[i+2] !== 255) continue;
+        const idx = RADAR_BINS.get((p[i]<<16) | (p[i+1]<<8) | p[i+2]);
+        if (idx === undefined) continue;
+        // 隣接する透明画素がある内側だけを縁取る。タイルの端は境界とみなさない。
+        const edge = outline && ((i%stride !== 0 && p[i-1] === 0) ||
+          ((i+4)%stride !== 0 && p[i+7] === 0) ||
+          (i>=stride && p[i-stride+3] === 0) || (i+stride<p.length && p[i+stride+3] === 0));
+        const color = colors[idx];
+        const strength = edge ? (mode === 'night' ? 1.12 : .78) : 1;
+        p[i] = (color >> 16)*strength;
+        p[i+1] = ((color >> 8)&255)*strength;
+        p[i+2] = (color&255)*strength;
+      }
+    }
+
+    function paintRadarTile(canvas, layer) {
+      const state = radarSources.get(canvas);
+      if (!state) return;
+      const mode = layer.originalOnly ? 'original' : radarInk;
+      const key = mode + radarOutline;
+      if (state.key === key) return;
+      const ctx = canvas.getContext('2d', {willReadFrequently:true});
+      if (!ctx) return;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(state.image,0,0);
+      if (mode !== 'original') {
+        try {
+          const pixels = ctx.getImageData(0,0,canvas.width,canvas.height);
+          tintRadarPixels(pixels,mode,radarOutline);
+          ctx.putImageData(pixels,0,0);
+        } catch {
+          useOriginalTiles(layer);
+          return;
+        }
+      }
+      state.key = key;
+    }
+
+    function useOriginalTiles(layer) {
+      if (layer.originalOnly) return;
+      layer.originalOnly = true;
+      if (layer === radarOverlayLayer) syncRadarInk();
+    }
+
+    function createRadarTile(coords, done) {
+      const canvas = document.createElement('canvas');
+      const img = new Image();
+      const url = this.getTileUrl(coords);
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (!this._map) return;
+        if (img.crossOrigin === null) useOriginalTiles(this);
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        radarSources.set(canvas,{image:img});
+        paintRadarTile(canvas,this);
+        done(null,canvas);
+      };
+      img.onerror = () => {
+        if (!this._map) return;
+        if (img.crossOrigin !== null) {
+          // 読み取り不可なら、元画像のままの表示を試す。
+          img.removeAttribute('crossorigin');
+          img.src = url;
+          return;
+        }
+        done(new Error('降水画像を取得できませんでした'),canvas);
+      };
+      img.src = url;
+      return canvas;
+    }
+
+    function syncRadarInk() {
+      const jma = radarProvider === 'jma';
+      const available = jma && !radarOverlayLayer?.originalOnly;
+      const mode = available ? radarInk : 'original';
+      const ink = RADAR_INKS[mode];
+      document.querySelectorAll('[data-radar-ink]').forEach(b => {
+        b.disabled = !available;
+        b.setAttribute('aria-pressed', String(b.dataset.radarInk === mode));
+      });
+      const outline = document.getElementById('radarOutline');
+      outline.disabled = mode === 'original';
+      outline.checked = !outline.disabled && radarOutline;
+      const note = document.getElementById('radarImageNote');
+      note.textContent = !jma ? 'RainViewer の標準色で表示中' :
+        !available ? '配色を変更できないため標準色で表示中' : '';
+      document.querySelector('#radarCard .r-scale').hidden = !jma;
+      document.getElementById('radarKeyMode').textContent = '気象庁データ ・ ' + ink.name + (mode === 'original' ? '' : '（加工）');
+      const colors = ink.colors.concat(RADAR_STRONG);
+      document.querySelectorAll('#radarKey span').forEach((el,i) => el.style.setProperty('--ink',colors[i]));
+      if (jma && radarOverlayLayer) {
+        radarOverlayLayer.getContainer()?.querySelectorAll('canvas').forEach(c => paintRadarTile(c,radarOverlayLayer));
+      }
+    }
+
+    function renderRadarRings() {
+      const button = document.getElementById('radarRingsBtn');
+      button.setAttribute('aria-pressed',String(radarRings));
+      if (!radarRingLayer) return;
+      radarRingLayer.clearLayers();
+      if (!radarRings || !radarCityMarker) return;
+      const center = radarCityMarker.getLatLng();
+      const night = radarStyle === 'night';
+      // 実距離は固定し、縮尺が小さくても距離の数字が重ならないよう間引く。
+      let previous = 0;
+      for (const km of [5,10,20,50]) {
+        const circle = L.circle(center,{radius:km*1000, pane:'radarRings', interactive:false,
+          color:night ? '#e5f4ff' : '#243650', weight:1.2, opacity:.68, dashArray:'4 5', fill:false});
+        circle.addTo(radarRingLayer);
+        const north = L.latLng(circle.getBounds().getNorth(),center.lng);
+        const size = radarMap.latLngToLayerPoint(north).distanceTo(radarMap.latLngToLayerPoint(center));
+        if (size-previous < 18) continue;
+        previous = size;
+        const icon = L.divIcon({className:'r-km',iconSize:[42,16],iconAnchor:[21,8],html:`<span>${km} km</span>`});
+        L.marker(north,{icon,interactive:false,keyboard:false,pane:'radarRings'}).addTo(radarRingLayer);
+      }
+    }
+
+
     function radarPreferences(data) {
       const valid = v => Number.isFinite(v) && v >= 0 && v <= 1;
       const styles = Object.keys(RADAR_LEVELS);
@@ -2087,10 +2260,14 @@
         const value = data.radarLevels?.[key];
         if (valid(value)) radarLevels[key] = value;
       }
-      // 旧版の標準値のみ移行。明示した非表示や独自の濃さは残す。
-      const legacyDefault = !data.radarStyle && data.radarOpacity === 0.65;
-      const radarOpacity = valid(data.radarOpacity) && !legacyDefault ? data.radarOpacity : RADAR_RAIN_DEFAULT;
-      return {radarStyle, radarLevels, radarOpacity, radarLabels:data.radarLabels !== false};
+      const radarInk = Object.keys(RADAR_INKS).includes(data.radarInk) ? data.radarInk : 'clear';
+      // 旧版の雨雲優先は新しい推奨値に移行。非表示、調整済み背景と各モードは維持。
+      const legacy = !('radarInk' in data);
+      if (legacy && radarLevels.rain === .45) radarLevels.rain = RADAR_LEVELS.rain;
+      const radarOpacity = valid(data.radarOpacity) && (!legacy || data.radarOpacity === 0 ||
+        ![.65,.85,.95].includes(data.radarOpacity)) ? data.radarOpacity : RADAR_RAIN_DEFAULT;
+      return {radarStyle, radarLevels, radarOpacity, radarLabels:data.radarLabels !== false,
+        radarInk, radarOutline:data.radarOutline !== false, radarRings:data.radarRings === true};
     }
     const VALID_RADAR_SPEEDS = [1200, 750, 400];
     const HOKKAIDO_MUNI_ENTRIES_SORTED = Object.entries(HOKKAIDO_MUNI_COORDS).sort((a, b) => b[0].length - a[0].length);
@@ -2158,10 +2335,11 @@
     let radarCityMarker = null;
     let radarCityPinsLayer = null;
     let radarPlaceLayer = null;
+    let radarRingLayer = null;
     let showRadarCityPins = initialUiState.showRadarCityPins === true;
     let radarFrames = [];
     let radarHost = '';
-    let {radarStyle, radarLevels, radarOpacity, radarLabels} = radarPreferences(initialUiState);
+    let {radarStyle, radarLevels, radarOpacity, radarLabels, radarInk, radarOutline, radarRings} = radarPreferences(initialUiState);
     let radarSpeedMs = VALID_RADAR_SPEEDS.includes(Number(initialUiState.radarSpeedMs))
       ? Number(initialUiState.radarSpeedMs)
       : 750;
@@ -2446,7 +2624,7 @@
       try {
         localStorage.setItem(UI_STATE_KEY, JSON.stringify({
           selectedCityId,
-          radarOpacity, radarStyle, radarLevels, radarLabels,
+          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings,
           radarSpeedMs,
           autoRefreshEnabled,
           showRadarCityPins,
@@ -7341,6 +7519,11 @@
         radarMap.createPane('radarThunder');
         radarMap.getPane('radarThunder').style.zIndex = 430;
         radarMap.getPane('radarThunder').style.pointerEvents = 'none';
+        const ringPane = radarMap.createPane('radarRings');
+        ringPane.style.zIndex = 435;
+        ringPane.style.pointerEvents = 'none';
+        radarRingLayer = L.layerGroup().addTo(radarMap);
+        radarMap.on('zoomend',renderRadarRings);
         radarMap.createPane('radarCityPins');
         radarMap.getPane('radarCityPins').style.zIndex = 620;
         radarPlaceLayer = L.layerGroup().addTo(radarMap);
@@ -7360,10 +7543,15 @@
       radarCityMarker = L.circleMarker([city.lat, city.lon], {
         pane:'radarCityPins', radius:5, color:'#ffffff', weight:2, fillColor:'#18283e', fillOpacity:1
       }).bindTooltip(escapeHtml(city.name)).addTo(radarMap);
+      renderRadarRings();
       radarViewMode = 'city';
       syncRadarViewButtons();
       renderRadarCityPins();
       setTimeout(() => { if (radarMap) radarMap.invalidateSize(); }, 80);
+    }
+
+    function radarLabelOpacity() {
+      return Math.min(1, radarLevels.blank * 2);
     }
 
     function renderRadarCityPins() {
@@ -7375,7 +7563,7 @@
           cities.forEach(c => {
             const icon = L.divIcon({className:'r-place', html:escapeHtml(c.name), iconSize:null, iconAnchor:[-8,9]});
             L.marker([c.lat,c.lon], {icon, pane:'overlayPane', interactive:false, keyboard:false,
-              opacity:radarLevels.blank}).addTo(radarPlaceLayer);
+              opacity:radarLabelOpacity()}).addTo(radarPlaceLayer);
           });
         }
         return;
@@ -7443,6 +7631,8 @@
 
     function updateRadarBaseLayer() {
       syncRadarDisplay();
+      syncRadarInk();
+      renderRadarRings();
       if (!radarMap) return;
       const plain = radarStyle === 'blank' || (!radarLabels && radarStyle !== 'detail');
       const source = radarUseGsi ? (plain ? 'blank' : 'pale') : 'esri';
@@ -7547,6 +7737,7 @@
         const rvPast = (json.radar && Array.isArray(json.radar.past)) ? json.radar.past : [];
         clearRadarFrameLayers();
         radarProvider = 'rainviewer';
+        syncRadarInk();
         radarFrames = rvPast.map((f) => ({
           kind: '実況',
           date: new Date(f.time * 1000),
@@ -7697,6 +7888,7 @@
       if (!JmaEvenZoomTileLayerClass) {
         // 気象庁ナウキャストのタイルは偶数ズーム（4〜10）のみ提供
         JmaEvenZoomTileLayerClass = L.TileLayer.extend({
+          createTile: createRadarTile,
           _clampZoom: function (zoom) {
             const z = Math.floor(zoom);
             if (z <= 4) return 4;
@@ -7757,7 +7949,18 @@
       if (radarOverlayLayer && radarOverlayLayer !== layer) radarOverlayLayer.setOpacity(0);
       if (layer) layer.setOpacity(radarOpacity);
       radarOverlayLayer = layer;
+      syncRadarInk();
 
+      // 高解像度画像と描画用キャンバスを全時刻分保持しない。
+      if (isJma) {
+        radarFrameLayers.forEach((cached,i) => {
+          const ahead = (i-idx+radarFrames.length) % radarFrames.length;
+          if (cached && ahead>2 && ahead<radarFrames.length-3) {
+            radarMap.removeLayer(cached);
+            radarFrameLayers[i] = null;
+          }
+        });
+      }
       // 次の2フレームを不透明度0で先読み（再生・送り操作で即座に表示できるように）
       for (let k = 1; k <= 2 && k < radarFrames.length; k++) {
         ensureRadarFrameLayer((idx + k) % radarFrames.length);
@@ -7822,7 +8025,7 @@
         exportedAt: new Date().toISOString(),
         theme: isDark ? 'dark' : 'light',
         selectedCityId,
-        radarOpacity, radarStyle, radarLevels, radarLabels,
+        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings,
         radarSpeedMs,
         autoRefreshEnabled,
         showRadarCityPins,
@@ -7909,7 +8112,7 @@
           : cities[0].id;
 
         if ('radarOpacity' in parsed || 'radarStyle' in parsed) {
-          ({radarStyle, radarLevels, radarOpacity, radarLabels} = radarPreferences(parsed));
+          ({radarStyle, radarLevels, radarOpacity, radarLabels, radarInk, radarOutline, radarRings} = radarPreferences(parsed));
           updateRadarBaseLayer();
           renderRadarCityPins();
           if (radarOverlayLayer) radarOverlayLayer.setOpacity(radarOpacity);
@@ -9491,7 +9694,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v19.1';
+    const BOARD_VERSION = 'v19.2';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -9597,7 +9800,7 @@
       document.getElementById('radarLabelHelp').textContent = !radarUseGsi ? '海外はグレーの地図を使用します。'
         : limited ? '詳細地図では地名と道路を常に表示します。'
         : radarStyle === 'blank' ? '気温ピン表示中はピンの地名を使います。'
-        : 'オフにすると道路も非表示になります。';
+        : 'オフで道路も非表示。登録地点名だけを見るには白地図へ。';
       syncRadarClock();
     }
 
@@ -9613,6 +9816,25 @@
         applyRadarDisplay();
       });
     });
+    document.querySelectorAll('[data-radar-ink]').forEach(b => {
+      b.addEventListener('click', () => {
+        const leaveNight = radarInk === 'night' && radarStyle === 'night';
+        radarInk = b.dataset.radarInk;
+        if (radarInk === 'night') radarStyle = 'night';
+        else if (leaveNight) radarStyle = 'rain';
+        applyRadarDisplay();
+      });
+    });
+    document.getElementById('radarRingsBtn').addEventListener('click', () => {
+      radarRings = !radarRings;
+      renderRadarRings();
+      saveUiState();
+    });
+    document.getElementById('radarOutline').addEventListener('change', e => {
+      radarOutline = e.target.checked;
+      syncRadarInk();
+      saveUiState();
+    });
     document.getElementById('radarLabels').addEventListener('change', e => {
       radarLabels = e.target.checked;
       applyRadarDisplay();
@@ -9620,6 +9842,9 @@
     document.getElementById('radarDefault').addEventListener('click', () => {
       radarStyle = 'rain';
       radarLevels = {...RADAR_LEVELS};
+      radarInk = 'clear';
+      radarOutline = true;
+      radarRings = false;
       radarLabels = true;
       radarOpacity = RADAR_RAIN_DEFAULT;
       applyRadarDisplay();
@@ -9631,7 +9856,7 @@
         if (id === 'Base') {
           radarLevels[radarStyle] = value;
           if (radarBaseLayer) radarBaseLayer.setOpacity(value);
-          if (radarPlaceLayer) radarPlaceLayer.eachLayer(marker => marker.setOpacity(value));
+          if (radarPlaceLayer) radarPlaceLayer.eachLayer(marker => marker.setOpacity(radarLabelOpacity()));
         } else {
           radarOpacity = value;
           if (radarOverlayLayer) radarOverlayLayer.setOpacity(value);
@@ -10101,6 +10326,8 @@
       initTheme();
       applySimpleMode(simpleMode, false);
       syncRadarDisplay();
+      syncRadarInk();
+      renderRadarRings();
       syncRadarSpeedButtons();
       syncRadarViewButtons();
       syncRadarPinsToggleBtn();
