@@ -106,6 +106,20 @@ def test_forecast(page, width):
     }""")
     expect(page.locator('#wxSky')).to_have_attribute('data-sky','snow')
     expect(page.locator('#wxSnow')).to_contain_text('2.5')
+    expect(page.locator('[data-forecast-hour="9"]')).to_contain_text('2.5')
+    expect(page.locator('#dryWindowBanner')).to_contain_text('データ不足')
+    expect(page.locator('#condNightSnowBadge')).to_contain_text('データ不足')
+    page.evaluate("""() => {
+      const base=weatherDataByCity[selectedCityId];
+      const sample=structuredClone(base);
+      sample.hourly.snowfall[34]=null;
+      renderBrief(sample);
+      if (wxEl('wxSnow').textContent !== '—') throw Error('missing cannot be a zero sum');
+      const late=new Date('2026-01-15T14:00:00Z');
+      const c=wxClock(base,late);
+      if (c.hour!==23 || wxTime(c.day,c.hour+1)!=='2026-01-16T00:00') throw Error('day crossing');
+      renderBrief(base);
+    }""")
     expect(page.locator('#wxWorkPreview')).to_contain_text('11時台')
     def check_size():
         check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{width}px forecast overflow')
