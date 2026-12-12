@@ -246,12 +246,41 @@ def test_radar(page, width, assets):
     print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
 
 
+def sample_radar(browser):
+    # Verify actual source colors before choosing low-intensity replacements.
+    from urllib.request import Request
+    import base64
+    url='https://www.jma.go.jp/bosai/jmatile/data/nowc/'
+    def fetch(path):
+        return urlopen(Request(url+path,headers={'Origin':'https://montajun-coder.github.io'}),timeout=8)
+    try:
+        t=max(json.load(fetch('targetTimes_N1.json')),key=lambda d:d['validtime'])
+        page=browser.new_page()
+        for tile in ('8/228/94','6/57/23','4/14/6'):
+            with fetch(f"{t['basetime']}/none/{t['validtime']}/surf/hrpns/{tile}.png") as r:
+                data=base64.b64encode(r.read()).decode()
+                print('Radar sample',tile,r.headers.get('Access-Control-Allow-Origin'),page.evaluate("""async s=>{
+                  const img=new Image();img.src='data:image/png;base64,'+s;await img.decode();
+                  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');
+                  g.drawImage(img,0,0);const px=g.getImageData(0,0,c.width,c.height).data;
+                  const bins={};for(let i=0;i<px.length;i+=4) {
+                    const color=Array.from(px.slice(i,i+4)).join(',');
+                    bins[color]=(bins[color]||0)+1;
+                  }
+                  return Object.entries(bins).sort((a,b)=>b[1]-a[1]).slice(0,14)
+                }""",data),flush=True)
+        page.close()
+    except Exception as e:
+        print('Radar sample unavailable',str(e)[:155],flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     assets=leaflet_assets()
     with sync_playwright() as runtime:
         chromium = os.getenv('BOARD_CHROME_PATH')
         browser = runtime.chromium.launch(executable_path=chromium)
+        sample_radar(browser)
         for w,h in [(390,844),(820,1180),(1440,900)]:
             ctx = browser.new_context(viewport={'width':w,'height':h},
                                       service_workers='block', timezone_id='Asia/Tokyo')
