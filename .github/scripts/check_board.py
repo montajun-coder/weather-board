@@ -156,6 +156,80 @@ def leaflet_assets():
         return [(dist / ('leaflet.'+ext)).read_text(encoding='utf-8') for ext in ('css','js')]
 
 
+def test_point(page,width):
+    """A single known pixel in Sapporo, independent of the map zoom and display palette."""
+    from playwright.sync_api import expect
+    import base64
+    from datetime import datetime,timedelta
+    base=datetime(2026,1,14,22,20)
+    root='https://www.jma.go.jp/bosai/jmatile/data/nowc/'
+    headers={'Access-Control-Allow-Origin':'*'}
+    times=[(base+timedelta(minutes=5*i)).strftime('%Y%m%d%H%M%S') for i in range(13)]
+    frames=[dict(basetime=times[0],validtime=t,elements=['hrpns','hrpns_nd']) for t in times]
+    wet,dry=[base64.b64decode(s) for s in page.evaluate("""() => {
+      const c=document.createElement('canvas');
+      c.width=c.height=256;
+      const g=c.getContext('2d');
+      const png=()=>c.toDataURL().split(',')[1];
+      const dry=png();
+      g.fillStyle='#f2f2ff';g.fillRect(15,8,1,1);
+      return [png(),dry];
+    }""")]
+    mode='onset'
+    def respond(route):
+        path=route.request.url[len(root):]
+        if path.startswith('targetTimes'):
+            return route.fulfill(json=frames[:1] if 'N1' in path else frames[:0:-1],headers=headers)
+        parts=path.split('/')
+        idx=times.index(parts[2])
+        if parts[4]=='hrpns_nd':
+            if mode=='missing' and idx==1:
+                return route.fulfill(body=wet,content_type='image/png',headers=headers)
+            return route.fulfill(status=404,headers=headers)
+        if mode=='missing' and idx==2:
+            return route.fulfill(status=404,headers=headers)
+        rain=(mode=='onset' and idx>=3) or (mode=='ending' and idx<4)
+        body=wet if rain and path.endswith('/10/914/376.png') else dry
+        return route.fulfill(body=body,content_type='image/png',headers=headers)
+    page.route(root+'**',respond)
+    page.evaluate("loadRadarFrames(true)")
+    loc=page.locator
+    expect(loc('#prSummary')).to_contain_text('07:35ごろから降水')
+    expect(loc('#prTrack button')).to_have_count(13)
+    loc('#prJump').click()
+    expect(loc('#radarClock')).to_contain_text('予想07:35')
+    expect(loc('#prDetail')).to_contain_text('1 mm/h未満')
+    loc('#prTrack button').nth(12).click()
+    expect(loc('#radarClock')).to_contain_text('予想08:20')
+    loc('#radarNowBtn').click()
+    expect(loc('#prDetail')).to_contain_text('実況 07:20')
+    mode='ending'
+    page.evaluate("loadRadarFrames(true)")
+    expect(loc('#prSummary')).to_contain_text('07:40ごろにいったんやむ')
+    mode='missing'
+    page.evaluate("loadRadarFrames(true)")
+    expect(loc('#prSummary')).to_contain_text('不明')
+    expect(loc('#prTrack .pr-missing')).to_have_count(2)
+    mode='dry'
+    page.evaluate("loadRadarFrames(true)")
+    expect(loc('#prSummary')).to_contain_text('08:20まで降水の表示なし')
+    check(page.evaluate("""() => {
+      const unknown=pointClass([123,123,123,255])===null && pointClass([0,0,0,0])===0;
+      const stale=pointIsOld(new Date(Date.now()-16*60*1000));
+      const slots=prState.slots.map(s=>({...s,value:2}));
+      const continuous=pointMessage(slots,Date.now()).text.includes('続く');
+      slots[0].value=null;
+      const uncertain=!pointMessage(slots,Date.now()).text.includes('ごろから');
+      prState.base=new Date(Date.now()-16*60*1000);
+      tickPointForecast();
+      return unknown && stale && continuous && uncertain;
+    }"""),'unknown colors, stale or missing observation')
+    expect(loc('#prSummary')).to_contain_text('更新')
+    expect(loc('#prChart')).to_be_hidden()
+    print(f'{width}px point nowcast, jump, gap, dry, stale and masked pixel OK',flush=True)
+
+
+
 def test_radar(page, width, assets):
     """Exercise real Leaflet with synthetic frames and no weather API dependency."""
     from playwright.sync_api import expect
@@ -283,6 +357,7 @@ def test_radar(page, width, assets):
     loc('#radarExpand').click()
     expect(loc('#radarDialog')).to_be_hidden()
     expect(loc('#forecastRightCol #radarClock')).to_contain_text('予想07:25')
+    test_point(page,width)
     fixture = page.evaluate("weatherDataByCity[selectedCityId]")
     page.reload()
     check(page.evaluate('radarLevels.rain===.2 && radarOpacity===.88 && !radarLabels && radarRings && !radarOutline && radarInk==="contrast"'),'saved radar preferences')
@@ -298,50 +373,12 @@ def test_radar(page, width, assets):
     print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
 
 
-# Integration check for the public JMA time lists and tile format before UI testing.
-def inspect_point_tiles(browser):
-    from urllib.request import Request
-    from urllib.error import HTTPError
-    import math,base64
-    root='https://www.jma.go.jp/bosai/jmatile/data/nowc/'
-    def fetch(resource):
-        return urlopen(Request(root+resource,headers={'Origin':'https://montajun-coder.github.io'}),timeout=7)
-    try:
-        obs=max(json.load(fetch('targetTimes_N1.json')),key=lambda d:d['validtime'])
-        forecasts=sorted(json.load(fetch('targetTimes_N2.json')),key=lambda d:d['validtime'])
-        page=browser.new_page()
-        for frame in [obs,forecasts[0],forecasts[-1]]:
-            print('JMA sample',frame,flush=True)
-            for key in ['hrpns','hrpns_nd']:
-                z=10
-                x=(141.35+180)/360*2**z
-                y=(1-math.asinh(math.tan(math.radians(43.06)))/math.pi)/2*2**z
-                try:
-                    with fetch(f"{frame['basetime']}/none/{frame['validtime']}/surf/{key}/{z}/{int(x)}/{int(y)}.png") as r:
-                        data=base64.b64encode(r.read()).decode()
-                        print('JMA sample',key,r.status,r.headers.get('Access-Control-Allow-Origin'),page.evaluate("""async s=>{
-                          const img=new Image();img.src='data:image/png;base64,'+s;await img.decode();
-                          const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');
-                          g.drawImage(img,0,0);const px=g.getImageData(0,0,c.width,c.height).data;
-                          const bins={};for(let i=0;i<px.length;i+=4) {
-                            const color=Array.from(px.slice(i,i+4)).join(',');
-                            bins[color]=(bins[color]||0)+1;
-                          }
-                          return [img.width,Object.entries(bins).sort((a,b)=>b[1]-a[1]).slice(0,8)]
-                        }""",data),flush=True)
-                except HTTPError as e: print('JMA sample',key,e.code,e.headers.get('Access-Control-Allow-Origin'),flush=True)
-        page.close()
-    except Exception as exc:
-        print('JMA sample',str(exc)[:120],flush=True)
-
-
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     assets=leaflet_assets()
     with sync_playwright() as runtime:
         chromium = os.getenv('BOARD_CHROME_PATH')
         browser = runtime.chromium.launch(executable_path=chromium)
-        inspect_point_tiles(browser)
         for w,h in [(390,844),(820,1180),(1440,900)]:
             ctx = browser.new_context(viewport={'width':w,'height':h},
                                       service_workers='block', timezone_id='Asia/Tokyo')
