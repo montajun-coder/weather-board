@@ -238,6 +238,132 @@ def test_point(page,width):
 
 
 
+def test_charts(page, width):
+    """Test the six shared charts without timing or external data dependencies."""
+    from playwright.sync_api import expect
+    loc=page.locator
+    auto=2 if width<700 else 1
+
+    def inspect(selector, panels):
+        root=loc(selector)
+        expect(root.locator('.met-graph')).to_have_count(panels)
+        expect(root.locator('.met-stat')).to_have_count(2)
+        problems=root.evaluate("""el => {
+          const bad=[];
+          for(const row of el.querySelectorAll('.met-toolbar,.met-stat,.met-axis,.met-foot,.met-plots')) {
+            if(row.scrollWidth>row.clientWidth+2) bad.push([row.className,row.clientWidth,row.scrollWidth]);
+          }
+          for(const svg of el.querySelectorAll('svg.met-graph')) {
+            const w=svg.viewBox.baseVal.width;
+            if(Math.abs(svg.getBoundingClientRect().width-w)>2) bad.push(['width',w]);
+            if(/NaN|Infinity|undefined/.test(svg.innerHTML)) bad.push(['invalid number']);
+            for(const t of svg.querySelectorAll('text')) {
+              const box=t.getBBox();
+              if(box.x < -2 || box.x+box.width>w+2) bad.push([t.textContent,box.x,box.width,w]);
+            }
+          }
+          return bad;
+        }""")
+        check(not problems, f'{width}px {selector} labels and width {problems[:6]}')
+
+    hour='#hourlyChartBox'
+    obs='#obsChartBox'
+    frost='#frostChartBox'
+    inspect(hour,auto)
+    expect(loc(hour+' .met-stat').nth(1)).to_contain_text('降水確率')
+    loc('#chartModePressureBtn').click()
+    expect(loc(hour+' .met-stat').first).to_contain_text('海面気圧')
+    inspect(hour,auto)
+    loc(hour+' [data-layout="split"]').click()
+    inspect(hour,2)
+    loc(hour+' .met-graph').first.press('Home')
+    expect(loc(hour+' .met-label')).to_have_text('昨日 00:00')
+    loc(hour+' .met-graph').last.press('ArrowRight')
+    for g in loc(hour+' .met-graph').all():
+        expect(g).to_have_attribute('aria-valuenow','1')
+    loc(hour+' .met-return').click()
+    loc('#chartModeTempBtn').click()
+    inspect(hour,auto)
+    page.evaluate("""async () => {
+      document.getElementById('tab-observations').classList.remove('hidden');
+      document.getElementById('tab-site').classList.remove('hidden');
+      const rows=Array.from({length:9},(_,i)=>({
+        time:String(i).padStart(2,'0')+':00',temp:i-8,precip:i===2?null:i%3,wind:[.6,1.9,5.5,3,3.8,1.5,3.1,1.6,1][i],
+        snowCm:[38,38,37,37,36,36,36,36,36][i]
+      })).reverse();
+      lastObsCompareData={todayRows:rows,yesterdayRows:[{time:'09:00',temp:2},...rows.map(r=>({...r,temp:r.temp-2}))]};
+      lastObsRows=rows;
+      renderObsChart(rows);
+      const city=getSelectedCity(),key=city.id+'_'+toIsoLocalDay(new Date());
+      frostCache[key]={dates:['2026-01-10','2026-01-11','2026-01-12','2026-01-14'],means:[-10,0,4,-5],expected:5};
+      await loadAndRenderFrost(city);
+    }""")
+    inspect(frost,auto)
+    expect(loc(frost+' .met-stat').first).to_contain_text('15℃・日')
+    loc(frost+' .met-graph').first.press('End')
+    loc(frost+' .met-graph').first.press('ArrowLeft')
+    expect(loc(frost+' .met-num').first).to_have_text('—')
+    inspect(obs,auto)
+    loc(obs+' .met-graph').first.press('Home')
+    loc(obs+' .met-graph').first.press('ArrowRight')
+    loc(obs+' .met-graph').first.press('ArrowRight')
+    expect(loc(obs+' .met-num').last).to_have_text('—')
+    loc('[data-obschart="compare"]').click()
+    inspect(obs,auto)
+    expect(loc(obs+' .met-label')).to_have_text('08:00')
+    expect(loc(obs+' .met-comment')).to_contain_text('2℃')
+    check(loc(obs+' .met-graph [stroke-dasharray="6 5"]').count()==1,'yesterday dashed')
+    loc('[data-obschart="snow"]').click()
+    inspect(obs,auto)
+    expect(loc(obs+' .met-num').first).to_have_text('36cm')
+    expect(loc(obs+' .met-num').last).to_have_text('1m/s')
+    expect(loc(obs+' .met-comment')).to_contain_text('2cm減りました')
+    expect(loc(obs+' .met-comment')).to_contain_text('5.5m/s')
+    loc(obs+' .met-stat').last.click()
+    inspect(obs,1)
+    expect(loc(obs+' .met-axis')).to_contain_text('風速')
+    loc(obs+' .met-both').click()
+    loc(obs+' [data-layout="overlay"]').click()
+    inspect(obs,1)
+    expect(loc(obs+' .met-hint').first).to_contain_text('左目盛')
+    expect(loc(obs+' .met-hint').last).to_contain_text('右目盛')
+    loc(obs+' [data-layout="split"]').click()
+    inspect(obs,2)
+    graph=loc(obs+' .met-graph').last
+    graph.click()
+    check(len(set(loc(obs+' .met-graph').evaluate_all("els=>els.map(e=>e.getAttribute('aria-valuenow'))")))==1,'time alignment')
+    loc(obs+' .met-expand').click()
+    expect(loc('#metDialog')).to_be_visible()
+    inspect('#metDialog',2)
+    if width==390:
+        page.set_viewport_size({'width':844,'height':390})
+        page.wait_for_function("document.querySelector('#metDialog .met-graph').viewBox.baseVal.width>700")
+        inspect('#metDialog',2)
+        page.set_viewport_size({'width':390,'height':844})
+        page.wait_for_function("document.querySelector('#metDialog .met-graph').viewBox.baseVal.width<400")
+    page.keyboard.press('Escape')
+    expect(loc('#obsChartWrap .met-expand')).to_be_visible()
+    loc('[data-obschart="hide"]').click()
+    expect(loc(obs)).to_be_hidden()
+    loc('[data-obschart="snow"]').click()
+    page.evaluate("""() => {
+      const mixed=lastObsRows.map((r,i)=>({...r,snowCm:i===0?null:r.snowCm}));
+      renderObsChart(mixed);
+    }""")
+    expect(loc(obs+' .met-delta').first).to_contain_text('07:00')
+    page.evaluate("renderObsChart(lastObsRows.map(r=>({...r,snowCm:null})))")
+    inspect(obs,1)
+    expect(loc(obs+' .met-num').first).to_have_text('—')
+    expect(loc(obs+' .met-axis')).to_contain_text('風速')
+    page.evaluate("""() => {
+      document.getElementById('tab-observations').classList.add('hidden');
+      document.getElementById('tab-site').classList.add('hidden');
+      if(buildSettingsPayload().metPrefs.snow.layout!=='split') throw Error('chart export');
+    }""")
+    print(f'{width}px six charts, selection, axes, missing readings, comparison, landscape OK',flush=True)
+
+
+
 def test_radar(page, width, assets):
     """Exercise real Leaflet with synthetic frames and no weather API dependency."""
     from playwright.sync_api import expect
@@ -369,6 +495,7 @@ def test_radar(page, width, assets):
     fixture = page.evaluate("weatherDataByCity[selectedCityId]")
     page.reload()
     check(page.evaluate('radarLevels.rain===.2 && radarOpacity===.88 && !radarLabels && radarRings && !radarOutline && radarInk==="contrast"'),'saved radar preferences')
+    check(page.evaluate("metPrefs.snow.layout==='split' && metPrefs.pressure.layout==='split' && metPrefs.forecast.layout==='auto'"),'chart persistence')
     # Network is blocked, so restore the forecast fixture after navigation.
     page.evaluate('''data => {
       weatherDataByCity[selectedCityId]=data;
@@ -413,6 +540,7 @@ def smoke(version):
             page.reload()
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
+            test_charts(page,w)
             test_radar(page,w,assets)
             check(not errors, str(errors))
             print(f'{w}x{h} OK', flush=True)
