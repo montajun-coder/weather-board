@@ -231,8 +231,15 @@ def test_radar(page, width, assets):
     loc('#radarExpand').click()
     expect(loc('#radarDialog')).to_be_hidden()
     expect(loc('#forecastRightCol #radarClock')).to_contain_text('予想07:25')
+    fixture = page.evaluate("weatherDataByCity[selectedCityId]")
     page.reload()
     check(page.evaluate('radarLevels.rain===.2 && radarOpacity===.88 && !radarLabels'),'saved radar preferences')
+    # Network is blocked, so restore the forecast fixture after navigation.
+    page.evaluate('''data => {
+      weatherDataByCity[selectedCityId]=data;
+      wxOffline=false;
+      renderAll();
+    }''',fixture)
     loc('#radarSettings summary').click()
     loc('#radarDefault').click()
     check(page.evaluate('radarLevels.rain===.45 && radarOpacity===.95 && radarLabels'),'reset radar preferences')
