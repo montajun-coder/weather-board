@@ -161,10 +161,28 @@ def test_radar(page, width, assets):
     from playwright.sync_api import expect
     page.add_style_tag(content=assets[0])
     page.add_script_tag(content=assets[1])
+    # Native JMA colors sampled around Sapporo, plus a strong and a transparent area.
+    fixture_png = page.evaluate("""() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const g = c.getContext('2d');
+      ['#f2f2ff','#a0d2ff','#218cff','#0041ff','#faf500','#ff9900','#ff2800','#b40068'].forEach((color,i) => {
+        g.fillStyle=color;
+        g.fillRect(i*32,10,32,200);
+      });
+      return c.toDataURL().split(',')[1];
+    }""")
+    import base64
+    page.route('https://example.invalid/radar/**',lambda route:route.fulfill(
+        body=base64.b64decode(fixture_png),content_type='image/png',
+        headers={'Access-Control-Allow-Origin':'*'}))
+
     page.evaluate("""() => {
-      if (radarPreferences({radarOpacity:.65}).radarOpacity!==.95 ||
+      if (radarPreferences({radarOpacity:.65}).radarOpacity!==1 ||
+          radarPreferences({radarStyle:'rain',radarOpacity:.85,radarLevels:{rain:.45}}).radarLevels.rain!==.35 ||
+          radarPreferences({radarStyle:'rain',radarOpacity:.85}).radarOpacity!==1 ||
           radarPreferences({radarOpacity:0}).radarOpacity!==0 ||
-          radarPreferences({radarStyle:'night',radarOpacity:.65}).radarOpacity!==.65)
+          radarPreferences({radarStyle:'night',radarInk:'night',radarOpacity:.65}).radarOpacity!==.65)
         throw Error('opacity migration');
       initRadarMap({lat:43.06,lon:141.35,name:'札幌'});
       ++radarLoadSeq;
@@ -197,13 +215,45 @@ def test_radar(page, width, assets):
             document.getElementById('radarSlider').getBoundingClientRect().bottom<=innerHeight+1;
         }""")
     expect(loc('#radarClock')).to_contain_text('07:20')
-    check(page.evaluate("""radarBaseLayer.options.opacity===.45 && radarOverlayLayer.options.opacity===.95 &&
+    check(page.evaluate("""radarBaseLayer.options.opacity===.35 && radarOverlayLayer.options.opacity===1 &&
         getComputedStyle(radarMap.getPane('tilePane')).filter.includes('grayscale') &&
         getComputedStyle(radarMap.getPane('radarPrecip')).mixBlendMode==='normal'"""),'rain contrast')
     loc('#radarExpand').click()
     fullscreen()
     loc('#radarNextBtn').click()
     expect(loc('#radarClock')).to_contain_text('予想07:25')
+    def palette(key):
+        loc('[data-radar-ink="'+key+'"]').click()
+        page.wait_for_function("""k => {
+          const c=radarOverlayLayer.getContainer().querySelector('canvas.leaflet-tile-loaded');
+          if (!c || !radarSources.has(c)) return false;
+          const g=c.getContext('2d');
+          const expected = RADAR_INKS[k].colors.concat(RADAR_STRONG);
+          const pixel = (x,y) => Array.from(g.getImageData(x,y,1,1).data);
+          const rgb=(x,y) => pixel(x,y).slice(0,3).reduce((n,v)=>n*256+v,0);
+          return expected.every((hex,i)=>rgb(i*32+10,20)===parseInt(hex.slice(1),16)
+            && document.querySelectorAll('#radarKey span')[i].style.getPropertyValue('--ink')===hex)
+            && pixel(10,9)[3]===0 && pixel(10,10)[3]===255 && rgb(0,20)===rgb(10,20)
+            && (rgb(10,10)!==rgb(10,20))===(k!=='original' && radarOutline)
+            && rgb(138,10)===0xfaf500;
+        }""",arg=key)
+    palette('clear')
+    palette('original')
+    palette('contrast')
+    palette('night')
+    check(page.evaluate("radarStyle==='night'"),'night base')
+    palette('clear')
+    loc('#radarRingsBtn').click()
+    check(page.evaluate("""() => {
+      const circles=radarRingLayer.getLayers().filter(l=>l instanceof L.Circle);
+      return circles.length===4 && circles.every((c,i)=>c.getRadius()===[5000,10000,20000,50000][i]
+        && c.getLatLng().equals(radarCityMarker.getLatLng()));
+    }"""),'distances and center')
+    loc('#radarRingsBtn').click()
+    check(page.evaluate('radarRingLayer.getLayers().length===0'),'rings off')
+    loc('#radarRingsBtn').click()
+    print(f'{width}px radar pixel colors, legend, boundary mask and distances OK',flush=True)
+
     style('night')
     style('blank')
     check(page.evaluate("radarBaseLayer.options.source==='blank' && radarPlaceLayer.getLayers().length>0"), 'blank')
@@ -211,6 +261,8 @@ def test_radar(page, width, assets):
     check(page.evaluate("radarBaseLayer.options.source==='pale' && radarBaseLayer.options.opacity===1"),'detail')
     style('rain')
     loc('#radarSettings summary').click()
+    loc('#radarOutline').uncheck()
+    palette('contrast')
     loc('#radarLabels').uncheck()
     check(page.evaluate("radarBaseLayer.options.source==='blank'"),'labels off')
     level('Base',20)
@@ -233,7 +285,7 @@ def test_radar(page, width, assets):
     expect(loc('#forecastRightCol #radarClock')).to_contain_text('予想07:25')
     fixture = page.evaluate("weatherDataByCity[selectedCityId]")
     page.reload()
-    check(page.evaluate('radarLevels.rain===.2 && radarOpacity===.88 && !radarLabels'),'saved radar preferences')
+    check(page.evaluate('radarLevels.rain===.2 && radarOpacity===.88 && !radarLabels && radarRings && !radarOutline && radarInk==="contrast"'),'saved radar preferences')
     # Network is blocked, so restore the forecast fixture after navigation.
     page.evaluate('''data => {
       weatherDataByCity[selectedCityId]=data;
@@ -242,36 +294,8 @@ def test_radar(page, width, assets):
     }''',fixture)
     loc('#radarSettings summary').click()
     loc('#radarDefault').click()
-    check(page.evaluate('radarLevels.rain===.45 && radarOpacity===.95 && radarLabels'),'reset radar preferences')
+    check(page.evaluate('radarLevels.rain===.35 && radarOpacity===1 && radarLabels && !radarRings && radarOutline && radarInk==="clear"'),'reset radar preferences')
     print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
-
-
-def sample_radar(browser):
-    # Verify actual source colors before choosing low-intensity replacements.
-    from urllib.request import Request
-    import base64
-    url='https://www.jma.go.jp/bosai/jmatile/data/nowc/'
-    def fetch(path):
-        return urlopen(Request(url+path,headers={'Origin':'https://montajun-coder.github.io'}),timeout=8)
-    try:
-        t=max(json.load(fetch('targetTimes_N1.json')),key=lambda d:d['validtime'])
-        page=browser.new_page()
-        for tile in ('8/228/94','6/57/23','4/14/6'):
-            with fetch(f"{t['basetime']}/none/{t['validtime']}/surf/hrpns/{tile}.png") as r:
-                data=base64.b64encode(r.read()).decode()
-                print('Radar sample',tile,r.headers.get('Access-Control-Allow-Origin'),page.evaluate("""async s=>{
-                  const img=new Image();img.src='data:image/png;base64,'+s;await img.decode();
-                  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');
-                  g.drawImage(img,0,0);const px=g.getImageData(0,0,c.width,c.height).data;
-                  const bins={};for(let i=0;i<px.length;i+=4) {
-                    const color=Array.from(px.slice(i,i+4)).join(',');
-                    bins[color]=(bins[color]||0)+1;
-                  }
-                  return Object.entries(bins).sort((a,b)=>b[1]-a[1]).slice(0,14)
-                }""",data),flush=True)
-        page.close()
-    except Exception as e:
-        print('Radar sample unavailable',str(e)[:155],flush=True)
 
 
 def smoke(version):
@@ -280,7 +304,6 @@ def smoke(version):
     with sync_playwright() as runtime:
         chromium = os.getenv('BOARD_CHROME_PATH')
         browser = runtime.chromium.launch(executable_path=chromium)
-        sample_radar(browser)
         for w,h in [(390,844),(820,1180),(1440,900)]:
             ctx = browser.new_context(viewport={'width':w,'height':h},
                                       service_workers='block', timezone_id='Asia/Tokyo')
