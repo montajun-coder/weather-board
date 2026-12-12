@@ -1,0 +1,36 @@
+name: Weather board checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: weather-board-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: HTML・JavaScript・PWA の確認
+        run: python3 .github/scripts/check_board.py --static-only
+      - name: ブラウザテストの準備
+        run: |
+          python3 -m venv "$RUNNER_TEMP/board"
+          source "$RUNNER_TEMP/board/bin/activate"
+          python -m pip install 'playwright>=1.51,<2'
+          python -m playwright install --with-deps chromium
+      - name: 画面操作の確認と main 公開後のファイル照合
+        run: |
+          source "$RUNNER_TEMP/board/bin/activate"
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            flags+=(--published)
+          fi
+          python .github/scripts/check_board.py "${flags[@]}"
