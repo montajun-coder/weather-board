@@ -298,12 +298,50 @@ def test_radar(page, width, assets):
     print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
 
 
+# Integration check for the public JMA time lists and tile format before UI testing.
+def inspect_point_tiles(browser):
+    from urllib.request import Request
+    from urllib.error import HTTPError
+    import math,base64
+    root='https://www.jma.go.jp/bosai/jmatile/data/nowc/'
+    def fetch(resource):
+        return urlopen(Request(root+resource,headers={'Origin':'https://montajun-coder.github.io'}),timeout=7)
+    try:
+        obs=max(json.load(fetch('targetTimes_N1.json')),key=lambda d:d['validtime'])
+        forecasts=sorted(json.load(fetch('targetTimes_N2.json')),key=lambda d:d['validtime'])
+        page=browser.new_page()
+        for frame in [obs,forecasts[0],forecasts[-1]]:
+            print('JMA sample',frame,flush=True)
+            for key in ['hrpns','hrpns_nd']:
+                z=10
+                x=(141.35+180)/360*2**z
+                y=(1-math.asinh(math.tan(math.radians(43.06)))/math.pi)/2*2**z
+                try:
+                    with fetch(f"{frame['basetime']}/none/{frame['validtime']}/surf/{key}/{z}/{int(x)}/{int(y)}.png") as r:
+                        data=base64.b64encode(r.read()).decode()
+                        print('JMA sample',key,r.status,r.headers.get('Access-Control-Allow-Origin'),page.evaluate("""async s=>{
+                          const img=new Image();img.src='data:image/png;base64,'+s;await img.decode();
+                          const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');
+                          g.drawImage(img,0,0);const px=g.getImageData(0,0,c.width,c.height).data;
+                          const bins={};for(let i=0;i<px.length;i+=4) {
+                            const color=Array.from(px.slice(i,i+4)).join(',');
+                            bins[color]=(bins[color]||0)+1;
+                          }
+                          return [img.width,Object.entries(bins).sort((a,b)=>b[1]-a[1]).slice(0,8)]
+                        }""",data),flush=True)
+                except HTTPError as e: print('JMA sample',key,e.code,e.headers.get('Access-Control-Allow-Origin'),flush=True)
+        page.close()
+    except Exception as exc:
+        print('JMA sample',str(exc)[:120],flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     assets=leaflet_assets()
     with sync_playwright() as runtime:
         chromium = os.getenv('BOARD_CHROME_PATH')
         browser = runtime.chromium.launch(executable_path=chromium)
+        inspect_point_tiles(browser)
         for w,h in [(390,844),(820,1180),(1440,900)]:
             ctx = browser.new_context(viewport={'width':w,'height':h},
                                       service_workers='block', timezone_id='Asia/Tokyo')
