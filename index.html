@@ -7554,7 +7554,8 @@
     function pointMessage(slots,now) {
       const end = fmtClock(slots[12].time);
       const wet = slots.findIndex(s=>s.value>0);
-      const missing = slots.some(s=>s.value == null);
+      const gap = slots.findIndex(s=>s.value==null);
+      const missing = gap>=0;
       const result = (text,jump=-1) => ({text,jump});
       if (slots.every(s=>s.value==null)) return result('地点の降水データを取得できません');
       // 更新の境目では末尾の予想だけが未配信の場合がある。欠測をまたいで補完しない。
