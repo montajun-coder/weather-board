@@ -199,6 +199,44 @@
       #radarDialog .r-scale { grid-area:5/2; }
       #radarDialog .r-key { font-size:10px; }
     }
+    #pointRain {
+      --pr-surface:#f2f7fa; --pr-note:#42566c; --pr-text:#102d47; --pr-dry:#cbd8e2; --pr-accent:#046998;
+      padding:11px 13px; border:1px solid var(--r-line); border-radius:14px;
+      color:var(--pr-text); background:var(--pr-surface); font-variant-numeric:tabular-nums;
+    }
+    html.dark #pointRain { --pr-surface:#0b1a2d; --pr-note:#afc7db; --pr-text:#f1f7ff; --pr-dry:#334961; --pr-accent:#80e0ff; }
+    #pointRain [hidden] { display:none; }
+    .pr-head,.pr-main,#prTicks { display:flex; align-items:center; justify-content:space-between; gap:4px 8px; flex-wrap:wrap; }
+    .pr-head,#prTicks,#prDetail { font-size:11px; color:var(--pr-note); }
+    #prCity { color:var(--pr-accent); font-weight:700; font-size:12px; overflow-wrap:anywhere; }
+    #prCity:not(:empty)::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; margin:0 6px 1px 0; }
+    .pr-main { margin-top:4px; font-size:14px; line-height:1.45; }
+    #prSummary { flex:1 1 180px; }
+    #prJump { font-size:11px; color:var(--pr-accent); font-weight:700; min-height:32px; border-radius:8px; padding:4px 9px; border:1px solid currentColor; }
+    #prTrack { display:grid; grid-template-columns:repeat(13,minmax(0,1fr)); gap:3px; margin-top:5px; }
+    #prTrack button {
+      height:32px; min-width:0; border-radius:5px; background:var(--r-tint);
+      color:var(--pr-note); display:flex; align-items:end; justify-content:center; padding:2px; touch-action:manipulation;
+    }
+    #prTrack button::after { content:""; width:100%; border-radius:3px; background:var(--band,var(--pr-dry)); height:var(--level,5px); }
+    #prTrack button[aria-current=true] { outline:2px solid var(--pr-accent); outline-offset:0; }
+    #prTrack button.pr-missing { font-weight:bold; font-size:13px; align-items:center; }
+    #prTrack button.pr-missing::after { display:none; }
+    #prTicks { margin-top:3px; }
+    #prDetail { margin-top:3px; min-height:16px; }
+    #radarDialog #pointRain { padding:6px 10px; }
+    #radarDialog #prDetail { display:none; }
+    @media(max-width:480px) {
+      #pointRain { padding:9px; }
+      #prTrack { gap:2px; }
+      .pr-main { font-size:13px; }
+    }
+    @media(max-height:900px) {
+      #radarDialog #prChart { display:none; }
+    }
+    @media(max-height:740px) {
+      #radarDialog #pointRain { display:none; }
+    }
     .obs-sticky-table tbody td {
       border-bottom: 1px solid #f1f5f9;
     }
@@ -1010,7 +1048,6 @@
             <div class="flex items-center gap-2 flex-wrap">
               <h3 class="text-base font-bold text-slate-900 dark:text-white">🌧️ 雨雲・雪雲レーダー</h3>
               <span id="radarKindBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold">実況</span>
-              <span id="radarPrecipSummaryBadge" class="hidden px-2.5 py-0.5 rounded-md text-[11px] font-semibold"></span>
             </div>
             <p id="radarStatusText" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">高解像度降水ナウキャストを読み込んでいます...</p>
           </div>
@@ -1030,6 +1067,22 @@
               class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-50 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-200 border border-cyan-200/70 dark:border-cyan-700/60 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 transition">
               気象庁 ナウキャスト ↗
             </a>
+          </div>
+        </div>
+
+        <div id="pointRain" aria-label="選択地点の降水見通し" role="region">
+          <div class="pr-head">
+            <span id="prCity"></span>
+            <span id="prRange">地点の降水</span>
+          </div>
+          <div class="pr-main">
+            <strong id="prSummary" role="status">レーダーの時刻を確認中…</strong>
+            <button type="button" id="prJump" hidden>地図で見る</button>
+          </div>
+          <div id="prChart" hidden>
+            <div id="prTrack" role="group" aria-label="5分ごとの時刻を選んでレーダーを表示"></div>
+            <div id="prTicks" aria-hidden="true"></div>
+            <div id="prDetail"></div>
           </div>
         </div>
 
@@ -1119,6 +1172,7 @@
 
         <details class="r-notes note-details simple-hide"><summary class="note-summary">ⓘ 見方・注意</summary>
           <p id="radarSourceNote" class="simple-hide text-[11px] text-slate-400 dark:text-slate-500">
+          地点の見通しは、選択地点に重なる気象庁の降水画像を5分ごとに読み取った目安です。地図を動かしても判定地点は変わりません。縮尺により地図と見え方が異なる場合があります。灰色の短い棒は降水の表示なし、？は欠測・未取得です。実況が15分より古い場合は見通しを非表示にします。時刻は端末の現地時間です。<br>
           「標準」は元の配色です。他の配色は20 mm/h未満の色を変更し、輪郭線は降水域の内側を強調します。範囲と強度の区分は同じです。色は雨と雪の種別を表しません。各区間は下限を含み、上限を含みません。距離円は選択した地点から5・10・20・50 kmの目安です。<br>
           ※日本国内は気象庁 高解像度降水ナウキャスト（実況＋1時間先予想・5分ごと）、海外や取得不可時は RainViewer を表示します。
         </p>
@@ -1934,7 +1988,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v19.2 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v19.3 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -2204,6 +2258,7 @@
     }
 
     function syncRadarInk() {
+      updatePointCursor();
       const jma = radarProvider === 'jma';
       const available = jma && !radarOverlayLayer?.originalOnly;
       const mode = available ? radarInk : 'original';
@@ -3670,10 +3725,11 @@
         }
       } else if (tabName === 'forecast' && weatherDataByCity[selectedCityId]) {
         renderHourlyChart(weatherDataByCity[selectedCityId]);
-        if (radarMap) {
-          setTimeout(() => { if (radarMap) radarMap.invalidateSize(); }, 80);
+        const city = getSelectedCity();
+        if (!radarMap || !prTarget || prTarget.lat!==city.lat || prTarget.lon!==city.lon || prTarget.name!==city.name) {
+          initRadarMap(city);
         } else {
-          initRadarMap(getSelectedCity());
+          setTimeout(() => { if (radarMap) radarMap.invalidateSize(); }, 80);
         }
       } else if (tabName === 'observations' && weatherDataByCity[selectedCityId]) {
         renderObservations(cities.find((c) => c.id === selectedCityId), weatherDataByCity[selectedCityId]);
@@ -4994,7 +5050,6 @@
 
       const rawApparent = cur.apparent_temperature != null ? Number(cur.apparent_temperature) : NaN;
       updateActionOneLineMemo(effToday, effectiveTemp, rawApparent, effectiveWind, assess);
-      updateRadarPrecipSummaryBadge(city, data, am, effectiveTemp);
 
       if (assess.ice.level === 'high') {
         badges.push({ text: '🧊 ブラックアイスバーン警戒', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200' });
@@ -5106,69 +5161,6 @@
       } else {
         boxEl.className = 'mt-3 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/80 dark:border-slate-700/70 px-3.5 py-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 flex items-center gap-2 leading-snug';
       }
-    }
-
-    function updateRadarPrecipSummaryBadge(city, data, am, effectiveTemp) {
-      const badgeEl = document.getElementById('radarPrecipSummaryBadge');
-      if (!badgeEl || !data) return;
-
-      const cur = data.current || {};
-      const hourly = data.hourly || {};
-      const times = hourly.time || [];
-      const pops = hourly.precipitation_probability || [];
-      const precips = hourly.precipitation || [];
-      const snows = hourly.snowfall || [];
-      const codes = hourly.weather_code || [];
-
-      const curPrecip = (am && am.precip1h != null && Number.isFinite(Number(am.precip1h)))
-        ? Number(am.precip1h)
-        : Number(cur.precipitation ?? 0);
-      const curCode = Number(cur.weather_code ?? 0);
-      const isSnowCode = (c) => (c >= 71 && c <= 77) || c === 85 || c === 86;
-      const isPrecipCode = (c) => c >= 51 && c <= 99;
-
-      const curIso = cur.time || '';
-      const curPrefix = curIso ? curIso.slice(0, 13) : '';
-      let startIdx = curPrefix ? times.findIndex((t) => t.slice(0, 13) >= curPrefix) : 24;
-      if (startIdx < 0) startIdx = 24;
-
-      let nextPopMax = 0;
-      let nextPrecipMax = 0;
-      let nextSnowMax = 0;
-      let hasNextSnowCode = false;
-      for (let i = startIdx; i < Math.min(startIdx + 2, times.length); i++) {
-        const pv = Number(pops[i] ?? 0);
-        const pr = Number(precips[i] ?? 0);
-        const sn = Number(snows[i] ?? 0);
-        const cd = Number(codes[i] ?? 0);
-        if (Number.isFinite(pv) && pv > nextPopMax) nextPopMax = pv;
-        if (Number.isFinite(pr) && pr > nextPrecipMax) nextPrecipMax = pr;
-        if (Number.isFinite(sn) && sn > nextSnowMax) nextSnowMax = sn;
-        if (isSnowCode(cd)) hasNextSnowCode = true;
-      }
-
-      if (curPrecip >= 0.5 || isPrecipCode(curCode)) {
-        const snowNow = isSnowCode(curCode) || (Number.isFinite(effectiveTemp) && effectiveTemp <= 0);
-        if (snowNow) {
-          badgeEl.textContent = '🌨️ 現在、周辺で降雪・みぞれあり';
-          badgeEl.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200';
-        } else {
-          const amt = curPrecip >= 0.5 ? `（${curPrecip.toFixed(1)}mm/h）` : '';
-          badgeEl.textContent = `☔ 現在、周辺で降水あり${amt}`;
-          badgeEl.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200';
-        }
-      } else if (nextPrecipMax >= 0.2 || nextSnowMax >= 0.2 || nextPopMax >= 50) {
-        const kindTxt = (hasNextSnowCode || nextSnowMax >= 0.2 || (Number.isFinite(effectiveTemp) && effectiveTemp <= 0)) ? '雪・雨' : '雨・雪';
-        badgeEl.textContent = `🌦️ 今後1〜2h内に${kindTxt}の可能性（${Math.round(nextPopMax)}%）`;
-        badgeEl.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200';
-      } else if (nextPopMax >= 30) {
-        badgeEl.textContent = `☁️ 今後1時間は大きな崩れなし（降水確率${Math.round(nextPopMax)}%）`;
-        badgeEl.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
-      } else {
-        badgeEl.textContent = '☀️ 今後1時間は雨・雪の予想なし';
-        badgeEl.className = 'px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
-      }
-      badgeEl.classList.remove('hidden');
     }
 
     function renderHourlyStrip(data) {
@@ -7503,8 +7495,221 @@
       return new Date(Date.UTC(y, mo, d, h, mi, 0));
     }
 
+    // 気象庁の原画像で地点を判定する。地図の拡大率や表示用の色変換には依存しない。
+    const PR_STEP = 5*60*1000;
+    const PR_SCALE = ['降水の表示なし','1 mm/h未満','1～5 mm/h','5～10 mm/h','10～20 mm/h',
+      '20～30 mm/h','30～50 mm/h','50～80 mm/h','80 mm/h以上'];
+    const PR_COLORS = RADAR_INKS.original.colors.concat(RADAR_STRONG).map(hex=>parseInt(hex.slice(1),16));
+    const prEl = id => document.getElementById(id);
+    let prState = null;
+    let prTarget = null;
+    let prLoading = false;
+    let prFailed = false;
+
+    function pointClass(rgba) {
+      if (!rgba) return null;
+      const [r,g,b,a] = rgba;
+      if (a === 0) return 0;
+      if (a !== 255) return null;
+      const bin = PR_COLORS.indexOf((r<<16) | (g<<8) | b);
+      return bin < 0 ? null : bin+1;
+    }
+
+    async function pointPixel(url,x,y,signal,mask) {
+      const res = await fetch(url,{signal,credentials:'omit'});
+      // 欠測領域のないタイルではマスクだけが404。降水画像の404は常に不明。
+      if (mask && res.status === 404) return [0,0,0,0];
+      if (!res.ok) throw new Error('tile unavailable');
+      const blob = await res.blob();
+      const src = URL.createObjectURL(blob);
+      try {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        if (img.naturalWidth !== 256 || img.naturalHeight !== 256 || signal.aborted) throw new Error('invalid tile');
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const ctx = canvas.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(img,x,y,1,1,0,0,1,1);
+        return ctx.getImageData(0,0,1,1).data;
+      } finally { URL.revokeObjectURL(src); }
+    }
+
+    async function readPointFrame(frame, px, signal) {
+      const x = Math.floor(px.x), y = Math.floor(px.y);
+      const url = frame.tileUrl.replace('{z}','10').replace('{x}',String(Math.floor(x/256))).replace('{y}',String(Math.floor(y/256)));
+      const maskUrl = url.replace('/surf/hrpns/','/surf/hrpns_nd/');
+      if (url === maskUrl || signal.aborted) return null;
+      try {
+        const [rgb,mask] = await Promise.all([
+          pointPixel(url,x%256,y%256,signal,false), pointPixel(maskUrl,x%256,y%256,signal,true)
+        ]);
+        return mask[3] ? null : pointClass(rgb);
+      } catch { return null; }
+    }
+
+    function pointMessage(slots,now) {
+      const end = fmtClock(slots[12].time);
+      const wet = slots.findIndex(s=>s.value>0);
+      const missing = slots.some(s=>s.value == null);
+      const result = (text,jump=-1) => ({text,jump});
+      if (slots.every(s=>s.value==null)) return result('地点の降水データを取得できません');
+      if (wet === 0) {
+        const gap = slots.findIndex(s=>s.value==null);
+        const dry = slots.findIndex(s=>s.value===0);
+        if (dry>0 && (gap<0 || gap>dry) && slots[dry].time>now) {
+          return result(`実況は降水あり。${fmtClock(slots[dry].time)}ごろにいったんやむ予想`,dry);
+        }
+        if (dry<0 && !missing) return result(`${end}まで降水が続く予想`,12);
+        return result(missing ? '実況は降水あり。予想は一部不明' : '実況時点で降水あり',0);
+      }
+      if (wet>0) {
+        const time = fmtClock(slots[wet].time);
+        if (slots.slice(0,wet).some(s=>s.value==null) || slots[wet].time<=now) {
+          return result(`${time}の予想に降水あり${missing?'（一部不明）':''}`,wet);
+        }
+        return result(`${time}ごろから降水の予想`,wet);
+      }
+      if (missing) return result('欠測または未取得のため、降り始めは不明です');
+      return result(`${end}まで降水の表示なし`);
+    }
+
+    // 15分を過ぎた実況は新しい予想として扱わない。端末時計のずれにも対応。
+    function pointIsOld(base) {
+      const age = Date.now()-base;
+      return age > 15*60*1000 || age < -2*60*1000;
+    }
+
+    function pointNotice(text,caption='地点の降水') {
+      if (prState) prState.controller.abort();
+      prState = null;
+      prEl('prCity').textContent = prTarget?.name || '';
+      prEl('prRange').textContent = caption;
+      prEl('prSummary').textContent = text;
+      prEl('prChart').hidden = true;
+      prEl('prJump').hidden = true;
+      prEl('prTrack').replaceChildren();
+    }
+
+    function updatePointCursor() {
+      if (!prState?.ready) return;
+      const colors = RADAR_INKS[radarOverlayLayer?.originalOnly ? 'original' : radarInk].colors.concat(RADAR_STRONG);
+      const slot = prState.slots.find(s=>s.idx===radarFrameIdx);
+      prState.slots.forEach(s=>{
+        s.button.setAttribute('aria-current', String(s===slot));
+        if (s.value>0) s.button.style.setProperty('--band',colors[s.value-1]);
+      });
+      const unknown = prState.slots.some(s=>s.value===null);
+      prEl('prDetail').textContent = (slot ? slot.label : '過去の実況を表示中') +
+        (unknown ? '　？は欠測・未取得' : '　タップで時刻を選択');
+    }
+
+    function jumpToPointTime(i) {
+      const slot = prState?.slots[i];
+      if (!slot || slot.idx<0 || radarFrames[slot.idx]!==slot.frame) return;
+      stopRadarPlay();
+      radarFrameIdx = slot.idx;
+      showRadarFrame(slot.idx);
+    }
+
+    function paintPointForecast(state) {
+      if (state!==prState) return;
+      const {slots,base} = state;
+      if (pointIsOld(base)) {
+        pointNotice('最新の見通しは「更新」で確認してください', `${base.getMonth()+1}/${base.getDate()} ${fmtClock(base)} 時点`);
+        return;
+      }
+      const info = pointMessage(slots,Date.now());
+      prEl('prSummary').textContent = info.text;
+      const jump = prEl('prJump');
+      jump.hidden = info.jump < 0;
+      jump.onclick = () => {
+        jumpToPointTime(info.jump);
+        if (!radarDialog.open) prEl('radarMap').scrollIntoView({block:'center'});
+      };
+      if (state.ready) return;
+      const track = prEl('prTrack');
+      track.replaceChildren();
+      slots.forEach((s,i)=>{
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.disabled = s.idx<0;
+        const label = (i===0?'実況':'予想')+' '+fmtClock(s.time)+'　'+(PR_SCALE[s.value] || '不明');
+        s.label = label;
+        button.title = label;
+        button.setAttribute('aria-label',label);
+        if (s.value==null) {
+          button.className = 'pr-missing';
+          button.textContent = '？';
+        } else if (s.value>0) {
+          button.style.setProperty('--level',(11+2*s.value)+'px');
+        }
+        button.onclick = () => jumpToPointTime(i);
+        s.button = button;
+        track.append(button);
+      });
+      const ticks = prEl('prTicks');
+      ticks.replaceChildren();
+      for (const i of [0,3,6,9,12]) {
+        const el = document.createElement('span');
+        el.textContent = fmtClock(slots[i].time);
+        ticks.append(el);
+      }
+      state.ready = true;
+      prEl('prChart').hidden = false;
+      updatePointCursor();
+    }
+
+    async function startPointForecast() {
+      if (!prTarget) return;
+      if (prLoading) return pointNotice('最新のレーダーを確認中…');
+      if (prFailed) return pointNotice('更新できませんでした。地点の予想は不明です');
+      if (!radarUseGsi || radarProvider!=='jma') return pointNotice('地点の予想は気象庁レーダーのみ対応しています');
+      const obs = radarFrames[radarLatestObsIdx];
+      if (obs?.kind!=='実況' || !Number.isFinite(obs.date.getTime())) return pointNotice('基準となる実況を取得できません');
+      const base = obs.date;
+      if (pointIsOld(base)) return pointNotice('最新の見通しは「更新」で確認してください',`${base.getMonth()+1}/${base.getDate()} ${fmtClock(base)} 時点`);
+      if (prState?.target===prTarget && prState.frames===radarFrames) return;
+      const target = prTarget;
+      const px = radarMap.project([target.lat,target.lon],10);
+      const slots = Array.from({length:13},(_,i)=>{
+        const time = new Date(+base+i*PR_STEP);
+        const idx = i===0 ? radarLatestObsIdx : radarFrames.findIndex(f => f.kind==='予想' && +f.date===+time);
+        return {time,idx,frame:radarFrames[idx],value:null};
+      });
+      pointNotice('降水の見通しを確認中…',`${fmtClock(base)} 実況から60分間 ・ 5分ごと`);
+      const controller = new AbortController();
+      const state = {target,base,slots,frames:radarFrames,controller,ready:false};
+      prState = state;
+      let next = 0;
+      const timer = setTimeout(()=>controller.abort(),12000);
+      async function worker() {
+        while (next<slots.length && !controller.signal.aborted) {
+          const s = slots[next++];
+          if (s.frame) s.value = await readPointFrame(s.frame,px,controller.signal);
+        }
+      }
+      try {
+        await Promise.all([worker(),worker(),worker()]);
+        paintPointForecast(state);
+      } finally { clearTimeout(timer); }
+    }
+
+    function tickPointForecast() {
+      if (!document.hidden && prState?.ready) paintPointForecast(prState);
+    }
+    setInterval(tickPointForecast,30000);
+    document.addEventListener('visibilitychange',tickPointForecast);
+
+
     function initRadarMap(city) {
-      if (typeof L === 'undefined') return;
+      if (!prTarget || city.lat!==prTarget.lat || city.lon!==prTarget.lon || city.name!==prTarget.name) {
+        prTarget = {name:city.name,lat:city.lat,lon:city.lon};
+      }
+      if (typeof L === 'undefined') {
+        pointNotice('レーダーを読み込めないため判定できません');
+        return;
+      }
       const useJma = isInJapanBounds(city.lat, city.lon);
       const targetZoom = useJma ? 8 : 7;
       const prevUseGsi = radarUseGsi;
@@ -7535,10 +7740,13 @@
         if (prevUseGsi !== radarUseGsi) {
           updateRadarBaseLayer();
         }
-        if ((useJma && radarProvider !== 'jma') || (!useJma && radarProvider !== 'rainviewer') || radarFrames.length === 0) {
+        if (prevUseGsi !== useJma || (!prLoading && ((useJma && radarProvider !== 'jma') ||
+            (!useJma && radarProvider !== 'rainviewer') || radarFrames.length === 0))) {
           loadRadarFrames(useJma);
         }
       }
+      if (prLoading) pointNotice('最新のレーダーを確認中…');
+      else startPointForecast();
       if (radarCityMarker) radarMap.removeLayer(radarCityMarker);
       radarCityMarker = L.circleMarker([city.lat, city.lon], {
         pane:'radarCityPins', radius:5, color:'#ffffff', weight:2, fillColor:'#18283e', fillOpacity:1
@@ -7666,6 +7874,9 @@
 
     async function loadRadarFrames(preferJma = true) {
       const seq = ++radarLoadSeq;
+      prLoading = true;
+      prFailed = false;
+      pointNotice('最新のレーダーを確認中…');
       const statusEl = document.getElementById('radarStatusText');
       const refreshBtn = document.getElementById('radarRefreshBtn');
       const refreshIcon = document.getElementById('radarRefreshIcon');
@@ -7679,16 +7890,16 @@
         try {
           const [n1Res, n2Res] = await Promise.all([
             fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json', { cache: 'no-store' }),
-            fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N2.json', { cache: 'no-store' })
+            fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N2.json', { cache: 'no-store' }).catch(()=>null)
           ]);
           if (seq !== radarLoadSeq) return;
           if (!n1Res.ok) throw new Error(`JMA N1 HTTP ${n1Res.status}`);
           const n1List = await n1Res.json();
-          const n2List = n2Res.ok ? await n2Res.json() : [];
+          const n2List = n2Res?.ok ? await n2Res.json().catch(()=>[]) : [];
           if (seq !== radarLoadSeq) return;
 
           const pastFrames = (Array.isArray(n1List) ? n1List : [])
-            .filter((x) => x.basetime && x.validtime)
+            .filter(x=>x.basetime && x.validtime && (!x.elements || x.elements.includes('hrpns')))
             .sort((a, b) => a.validtime.localeCompare(b.validtime))
             .slice(-12)
             .map((x) => ({
@@ -7697,8 +7908,11 @@
               tileUrl: `https://www.jma.go.jp/bosai/jmatile/data/nowc/${x.basetime}/none/${x.validtime}/surf/hrpns/{z}/{x}/{y}.png`
             }));
 
+          if (!pastFrames.length) throw new Error('実況なし');
+          const obsTime = pastFrames[pastFrames.length-1].date.getTime();
           const forecastFrames = (Array.isArray(n2List) ? n2List : [])
-            .filter((x) => x.basetime && x.validtime)
+            .filter(x=>x.basetime && x.validtime && (!x.elements || x.elements.includes('hrpns')) &&
+              parseJmaUtcStamp(x.validtime)>obsTime && parseJmaUtcStamp(x.validtime)<=obsTime+12*PR_STEP)
             .sort((a, b) => a.validtime.localeCompare(b.validtime))
             .map((x) => ({
               kind: '予想',
@@ -7754,11 +7968,14 @@
         }
       } catch (e) {
         if (seq !== radarLoadSeq) return;
+        prFailed = true;
         syncRadarNowBtn();
         statusEl.textContent = 'レーダー画像の取得に失敗しました（「気象庁 ナウキャスト ↗」をご利用ください）。';
       }
       } finally {
         if (seq === radarLoadSeq) {
+          prLoading = false;
+          startPointForecast();
           if (refreshBtn) refreshBtn.disabled = false;
           if (refreshIcon) refreshIcon.classList.remove('animate-spin');
         }
@@ -9694,7 +9911,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v19.2';
+    const BOARD_VERSION = 'v19.3';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
