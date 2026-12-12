@@ -146,8 +146,109 @@ def test_forecast(page, width):
     print(f'{width}px forecast, missing values and work hours OK',flush=True)
 
 
+def leaflet_assets():
+    """Load the same pinned Leaflet distribution as the board, never a live forecast."""
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as tmp:
+        subprocess.run(['npm','install','--ignore-scripts','--no-audit','--no-fund',
+                        '--prefix',tmp,'leaflet@1.9.4'],check=True,timeout=90)
+        dist = Path(tmp) / 'node_modules/leaflet/dist'
+        return [(dist / ('leaflet.'+ext)).read_text(encoding='utf-8') for ext in ('css','js')]
+
+
+def test_radar(page, width, assets):
+    """Exercise real Leaflet with synthetic frames and no weather API dependency."""
+    from playwright.sync_api import expect
+    page.add_style_tag(content=assets[0])
+    page.add_script_tag(content=assets[1])
+    page.evaluate("""() => {
+      if (radarPreferences({radarOpacity:.65}).radarOpacity!==.95 ||
+          radarPreferences({radarOpacity:0}).radarOpacity!==0 ||
+          radarPreferences({radarStyle:'night',radarOpacity:.65}).radarOpacity!==.65)
+        throw Error('opacity migration');
+      initRadarMap({lat:43.06,lon:141.35,name:'札幌'});
+      ++radarLoadSeq;
+      clearRadarFrameLayers();
+      radarProvider='jma';
+      radarFrames=['実況','予想'].map((kind,i)=>({kind,date:new Date(2026,0,15,7,20+5*i),
+        tileUrl:'https://example.invalid/radar/{z}/{x}/{y}.png'}));
+      radarFrameIdx=radarLatestObsIdx=0;
+      syncRadarSliderBounds();
+      showRadarFrame(0);
+    }""")
+    loc=page.locator
+    def style(key):
+        sel='[data-radar-base="'+key+'"]'
+        loc(sel).click()
+        expect(loc(sel)).to_have_attribute('aria-pressed','true')
+    def level(name,value):
+        loc('#radar'+name+'Level').evaluate("""(el,value)=>{
+          el.value=value;
+          for(const event of ['input','change']) el.dispatchEvent(new Event(event,{bubbles:true}));
+        }""",value)
+    def fullscreen():
+        expect(loc('#radarDialog')).to_be_visible()
+        page.wait_for_function("""() => {
+          const r=document.getElementById('radarCard');
+          const m=document.getElementById('radarMap').getBoundingClientRect();
+          return r.scrollWidth<=innerWidth+1 && r.scrollHeight<=innerHeight+2 &&
+            m.height>innerHeight*.50 && m.width>innerWidth*.52 &&
+            Math.abs(radarMap.getSize().y - m.height)<4 &&
+            document.getElementById('radarSlider').getBoundingClientRect().bottom<=innerHeight+1;
+        }""")
+    expect(loc('#radarClock')).to_contain_text('07:20')
+    check(page.evaluate("""radarBaseLayer.options.opacity===.45 && radarOverlayLayer.options.opacity===.95 &&
+        getComputedStyle(radarMap.getPane('tilePane')).filter.includes('grayscale') &&
+        getComputedStyle(radarMap.getPane('radarPrecip')).mixBlendMode==='normal'"""),'rain contrast')
+    loc('#radarExpand').click()
+    fullscreen()
+    loc('#radarNextBtn').click()
+    expect(loc('#radarClock')).to_contain_text('予想07:25')
+    style('night')
+    style('blank')
+    check(page.evaluate("radarBaseLayer.options.source==='blank' && radarPlaceLayer.getLayers().length>0"), 'blank')
+    style('detail')
+    check(page.evaluate("radarBaseLayer.options.source==='pale' && radarBaseLayer.options.opacity===1"),'detail')
+    style('rain')
+    loc('#radarSettings summary').click()
+    loc('#radarLabels').uncheck()
+    check(page.evaluate("radarBaseLayer.options.source==='blank'"),'labels off')
+    level('Base',20)
+    level('Rain',0)
+    expect(loc('#radarClock')).to_contain_text('非表示')
+    level('Rain',88)
+    check(page.evaluate("""radarBaseLayer.options.opacity===.2 && radarOverlayLayer.options.opacity===.88 &&
+          radarFrameLayers[0].options.opacity===0 && buildSettingsPayload().radarLevels.rain===.2"""),'independent layers')
+    loc('#radarSettings summary').click()
+    if width==390:
+        page.set_viewport_size({'width':844,'height':390})
+        fullscreen()
+        page.set_viewport_size({'width':390,'height':844})
+        fullscreen()
+    page.keyboard.press('Escape')
+    expect(loc('#forecastRightCol #radarCard')).to_be_visible()
+    loc('#radarExpand').click()
+    loc('#radarExpand').click()
+    expect(loc('#radarDialog')).to_be_hidden()
+    expect(loc('#forecastRightCol #radarClock')).to_contain_text('予想07:25')
+    fixture = page.evaluate("weatherDataByCity[selectedCityId]")
+    page.reload()
+    check(page.evaluate('radarLevels.rain===.2 && radarOpacity===.88 && !radarLabels'),'saved radar preferences')
+    # Network is blocked, so restore the forecast fixture after navigation.
+    page.evaluate('''data => {
+      weatherDataByCity[selectedCityId]=data;
+      wxOffline=false;
+      renderAll();
+    }''',fixture)
+    loc('#radarSettings summary').click()
+    loc('#radarDefault').click()
+    check(page.evaluate('radarLevels.rain===.45 && radarOpacity===.95 && radarLabels'),'reset radar preferences')
+    print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
+    assets=leaflet_assets()
     with sync_playwright() as runtime:
         chromium = os.getenv('BOARD_CHROME_PATH')
         browser = runtime.chromium.launch(executable_path=chromium)
@@ -177,6 +278,7 @@ def smoke(version):
             page.reload()
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
+            test_radar(page,w,assets)
             check(not errors, str(errors))
             print(f'{w}x{h} OK', flush=True)
             ctx.close()
