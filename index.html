@@ -222,7 +222,10 @@
     #prTrack button[aria-current=true] { outline:2px solid var(--pr-accent); outline-offset:0; }
     #prTrack button.pr-missing { font-weight:bold; font-size:13px; align-items:center; }
     #prTrack button.pr-missing::after { display:none; }
-    #prTicks { margin-top:3px; }
+    #prTicks { margin-top:3px; display:grid; grid-template-columns:repeat(13,minmax(0,1fr)); gap:3px; }
+    #prTicks span { grid-column:span 3; text-align:center; }
+    #prTicks span:first-child { grid-column:span 2; text-align:left; }
+    #prTicks span:last-child { grid-column:span 2; text-align:right; }
     #prDetail { margin-top:3px; min-height:16px; }
     #radarDialog #pointRain { padding:6px 10px; }
     #radarDialog #prDetail { display:none; }
@@ -1988,7 +1991,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v19.3 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v19.3.1 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -7554,8 +7557,15 @@
       const missing = slots.some(s=>s.value == null);
       const result = (text,jump=-1) => ({text,jump});
       if (slots.every(s=>s.value==null)) return result('地点の降水データを取得できません');
+      // 更新の境目では末尾の予想だけが未配信の場合がある。欠測をまたいで補完しない。
+      if (gap>1 && slots[gap-1].time>now) {
+        const until = fmtClock(slots[gap-1].time);
+        const rest = slots.slice(gap).every(s=>s.value==null) ? '以降は不明' : '以降は一部不明';
+        const known = slots.slice(0,gap);
+        if (wet<0) return result(`${until}まで降水の表示なし。${rest}`);
+        if (known.every(s=>s.value>0)) return result(`${until}まで降水が続く予想。${rest}`,gap-1);
+      }
       if (wet === 0) {
-        const gap = slots.findIndex(s=>s.value==null);
         const dry = slots.findIndex(s=>s.value===0);
         if (dry>0 && (gap<0 || gap>dry) && slots[dry].time>now) {
           return result(`実況は降水あり。${fmtClock(slots[dry].time)}ごろにいったんやむ予想`,dry);
@@ -7677,7 +7687,7 @@
         const idx = i===0 ? radarLatestObsIdx : radarFrames.findIndex(f => f.kind==='予想' && +f.date===+time);
         return {time,idx,frame:radarFrames[idx],value:null};
       });
-      pointNotice('降水の見通しを確認中…',`${fmtClock(base)} 実況から60分間 ・ 5分ごと`);
+      pointNotice('降水の見通しを確認中…',`${fmtClock(base)} 実況から最長60分 ・ 5分ごと`);
       const controller = new AbortController();
       const state = {target,base,slots,frames:radarFrames,controller,ready:false};
       prState = state;
@@ -9911,7 +9921,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v19.3';
+    const BOARD_VERSION = 'v19.3.1';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
