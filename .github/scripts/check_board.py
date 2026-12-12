@@ -53,6 +53,85 @@ def local_asset(route):
     path = ROOT / name
     route.fulfill(body=path.read_bytes(), content_type=TYPES[path.suffix])
 
+def test_forecast(page, width):
+    """Deterministic local forecast, no accounts, location or API traffic."""
+    from playwright.sync_api import expect
+    page.clock.set_fixed_time("2026-01-14T22:20:00Z")  # 15日 07:20 JST
+    page.evaluate("""() => {
+      const days = Array.from({length:11},(_,i)=>'2026-01-'+String(14+i));
+      const series = n => Array(264).fill(n);
+      const h = Object.fromEntries(OM_HOURLY_VARS.map(k=>[k,series(0)]));
+      h.time = days.flatMap(d=>Array.from({length:24},(_,i)=>d+'T'+String(i).padStart(2,'0')+':00'));
+      h.wind_speed_10m[35] = 11;
+      h.wind_gusts_10m[37] = 16;
+      h.snowfall[34] = 2.5;
+      h.precipitation[34] = 2;
+      h.rain[34] = 2;
+      for (const k of OM_HOURLY_VARS) h[k].fill(null,48,72);
+      const d = Object.fromEntries(OM_DAILY_VARS.map(k=>[k,Array(11).fill(0)]));
+      d.time = days;
+      d.sunrise = days.map(day=>day+'T06:20');
+      d.sunset = days.map(day=>day+'T16:45');
+      d.snowfall_sum[2]=null;
+      d.snowfall_sum[3]=26;
+      const cur = Object.fromEntries(OM_CURRENT_VARS.map(k=>[k,0]));
+      Object.assign(cur,{temperature_2m:-3,apparent_temperature:-6,time:days[1]+'T07:15',is_day:1,weather_code:71});
+      const data={hourly:h,current:cur,daily:d,utc_offset_seconds:32400};
+      const now=new Date();
+      const test=(value,msg)=>{if(!value)throw Error(msg)};
+      wxOffline=false;
+      const today=evaluateWorkDay(data,1,workThresholds,now);
+      test(today.status==='stop' && today.slots[1].rain===2 && today.slots[1].status==='caution','rain interval');
+      test(today.slots[0].status==='ok' && today.slots[4].gust===16,'zero and gust');
+      test(evaluateWorkDay(data,2,workThresholds,now).status==='unknown','missing');
+      const partial=structuredClone(data);
+      partial.hourly.wind_speed_10m[56]=12;
+      const warning=evaluateWorkDay(partial,2,workThresholds,now);
+      test(warning.status==='stop'&&warning.reasons.some(x=>x.includes('欠測')),'known warning and missing');
+      const normal=structuredClone(data);
+      normal.daily.snowfall_sum[3]=0;
+      normal.hourly.time.splice(80,1);
+      test(evaluateWorkDay(normal,3,workThresholds,now).status==='unknown','missing timestamp');
+      test(evaluateWorkDay(data,1,workThresholds,new Date('2026-01-15T09:00:00Z')).ended,'end of shift');
+      test(evaluateWorkDay(data,1,workThresholds,new Date('2026-01-16T00:00:00Z')).status==='unknown','old date');
+      wxOffline=true;
+      test(evaluateWorkDay(data,1,workThresholds,now).status==='unknown','connection error');
+      wxOffline=false;
+      weatherDataByCity=Object.fromEntries(cities.map(c=>[c.id,data]));
+      lastFetchedAt=now;
+      wxEl('errorBanner').classList.add('hidden');
+      wxEl('citySelectorSection').classList.remove('hidden');
+      wxEl('loadingState').classList.add('hidden');
+      renderAll();
+    }""")
+    expect(page.locator('#wxSky')).to_have_attribute('data-sky','snow')
+    expect(page.locator('#wxSnow')).to_contain_text('2.5')
+    expect(page.locator('#wxWorkPreview')).to_contain_text('11時台')
+    def check_size():
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{width}px forecast overflow')
+        if page.locator('#errorBanner').is_visible():
+            raise RuntimeError(page.locator('#errorMessage').inner_text())
+    check_size()
+    page.locator('#wxOpenSite').click()
+    expect(page.locator('#wxHourDetail')).to_contain_text('中止検討')
+    check_size()
+    page.locator('#wxTrack [data-hour="9"]').click()
+    expect(page.locator('#wxHourDetail')).to_contain_text('時間雨量')
+    page.locator('#wxDays [data-day="2"]').click()
+    expect(page.locator('#wxHourDetail')).to_contain_text('判定不能')
+    page.locator('#wxDays [data-day="3"]').click()
+    expect(page.locator('#wxDailyRisk')).to_contain_text('日降雪')
+    expect(page.locator('#wxHourDetail')).to_contain_text('基準内')
+    page.locator('[data-tab="forecast"]').click()
+    page.locator('#modeSimpleBtn').click()
+    expect(page.locator('#wxOpenSite')).to_be_hidden()
+    expect(page.locator('#wxSky')).to_be_visible()
+    check_size()
+    page.locator('#modeFullBtn').click()
+    expect(page.locator('#wxOpenSite')).to_be_visible()
+    print(f'{width}px forecast, missing values and work hours OK',flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     with sync_playwright() as runtime:
@@ -83,6 +162,7 @@ def smoke(version):
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ切替')
             page.reload()
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
+            test_forecast(page,w)
             check(not errors, str(errors))
             print(f'{w}x{h} OK', flush=True)
             ctx.close()
