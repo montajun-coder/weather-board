@@ -179,7 +179,8 @@ def test_point(page,width):
     def respond(route):
         path=route.request.url[len(root):]
         if path.startswith('targetTimes'):
-            return route.fulfill(json=frames[:1] if 'N1' in path else frames[:0:-1],headers=headers)
+            available = frames[:-1] if mode in ('short','short_wet') else frames
+            return route.fulfill(json=frames[:1] if 'N1' in path else available[:0:-1],headers=headers)
         parts=path.split('/')
         idx=times.index(parts[2])
         if parts[4]=='hrpns_nd':
@@ -188,7 +189,7 @@ def test_point(page,width):
             return route.fulfill(status=404,headers=headers)
         if mode=='missing' and idx==2:
             return route.fulfill(status=404,headers=headers)
-        rain=(mode=='onset' and idx>=3) or (mode=='ending' and idx<4)
+        rain=mode=='short_wet' or (mode=='onset' and idx>=3) or (mode=='ending' and idx<4)
         body=wet if rain and path.endswith('/10/914/376.png') else dry
         return route.fulfill(body=body,content_type='image/png',headers=headers)
     page.route(root+'**',respond)
@@ -210,6 +211,13 @@ def test_point(page,width):
     page.evaluate("loadRadarFrames(true)")
     expect(loc('#prSummary')).to_contain_text('不明')
     expect(loc('#prTrack .pr-missing')).to_have_count(2)
+    mode='short'
+    page.evaluate("loadRadarFrames(true)")
+    expect(loc('#prSummary')).to_have_text('08:15まで降水の表示なし。以降は不明')
+    expect(loc('#prTrack button').nth(12)).to_be_disabled()
+    mode='short_wet'
+    page.evaluate("loadRadarFrames(true)")
+    expect(loc('#prSummary')).to_have_text('08:15まで降水が続く予想。以降は不明')
     mode='dry'
     page.evaluate("loadRadarFrames(true)")
     expect(loc('#prSummary')).to_contain_text('08:20まで降水の表示なし')
@@ -226,7 +234,7 @@ def test_point(page,width):
     }"""),'unknown colors, stale or missing observation')
     expect(loc('#prSummary')).to_contain_text('更新')
     expect(loc('#prChart')).to_be_hidden()
-    print(f'{width}px point nowcast, jump, gap, dry, stale and masked pixel OK',flush=True)
+    print(f'{width}px point nowcast, jump, gap, 55min, dry, stale and masked pixel OK',flush=True)
 
 
 
