@@ -677,7 +677,7 @@
     #appContainer #siteTimeline[hidden], #wxHourDetail[hidden] {display:none}
     #wxDayHeading {margin-bottom:10px}
     #wxWorkPreview .wx-state {vertical-align:middle}
-    /* v19.6 天気の概要と、タップして開く補足情報 */
+    /* v19.6.1 天気の概要と、タップして開く補足情報 */
     #nowCard {padding-bottom:4px; container-type:inline-size}
     #wxSky {overflow-wrap:anywhere}
     #wxSky .wx-place {gap:6px 12px;margin-right:17%}
@@ -735,7 +735,7 @@
       .wx-now {gap:4px 16px}
     }
     @media(max-width:360px){.wx-links a{font-size:11px;padding:3px 6px}.wx-values{grid-template-columns:1fr}}
-    /* v19.6 予報表と積雪・降水の集計 */
+    /* v19.6.1 予報表と積雪・降水の集計 */
     #dayBoard {color:var(--ink);padding:14px;container-type:inline-size}
     #dayBoard .day-title {display:flex;justify-content:space-between;align-items:center;gap:6px}
     #dailyExtraToggle {color:var(--sea);font-size:13px;font-weight:600;padding:8px 12px;min-height:42px;background:var(--soft);border-radius:10px}
@@ -781,6 +781,8 @@
     .acc-grid b {display:block;font-size:clamp(17px,5.6cqw,24px);color:var(--ink);font-variant-numeric:tabular-nums}
     .acc-grid b.day-low {color:#0365a4}
     .acc-grid b.day-high {color:#b22543}
+    html.dark .acc-grid b.day-low {color:#62d1ff}
+    html.dark .acc-grid b.day-high {color:#ff8aa0}
     .acc-grid small {display:block;font-size:11px}
     .acc-grid b small {display:inline;font-size:13px;font-weight:500}
     #accDetails {font-size:13px;line-height:1.7}
@@ -2151,7 +2153,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v19.6 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v19.6.1 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5620,11 +5622,11 @@
 
       const todayIdx = 1;
       const effToday = getEffectiveTodayTemps(city, data);
-      const todayW = decodeWeatherCode(daily.weather_code[todayIdx], 1);
+      const todayW = decodeWeatherCode(daily.weather_code?.[todayIdx], 1);
       const tMax0 = fmtNum(effToday.max, 1);
       const tMin0 = fmtNum(effToday.min, 1);
-      const pop0 = fmtNum(daily.precipitation_probability_max[todayIdx], 0);
-      const snow0 = Number(daily.snowfall_sum[todayIdx] || 0);
+      const pop0 = fmtNum(daily.precipitation_probability_max?.[todayIdx], 0);
+      const snow0 = wxValue(daily.snowfall_sum?.[todayIdx],0);
       const adjNote = (effToday.maxAdjusted || effToday.minAdjusted) ? '（実測反映）' : '';
 
       let todayText = `${city.name}の今日は「${todayW.label}」の予報で、最高気温は${tMax0}℃、最低気温は${tMin0}℃${adjNote}、最大降水確率は${pop0}%です。`;
@@ -5635,30 +5637,20 @@
       }
       document.getElementById('summaryToday').textContent = todayText;
 
-      const effMaxAt = (idx) => (idx === todayIdx && effToday.max !== null) ? effToday.max : daily.temperature_2m_max[idx];
-      const effMinAt = (idx) => (idx === todayIdx && effToday.min !== null) ? effToday.min : daily.temperature_2m_min[idx];
+    }
 
-      let warmestIdx = todayIdx;
-      let coldestIdx = todayIdx;
-      let totalSnow = 0;
-      let rainySnowyDays = 0;
-
-      for (let idx = todayIdx; idx < daily.time.length; idx++) {
-        if (effMaxAt(idx) > effMaxAt(warmestIdx)) warmestIdx = idx;
-        if (effMinAt(idx) < effMinAt(coldestIdx)) coldestIdx = idx;
-        totalSnow += Number(daily.snowfall_sum[idx] || 0);
-        if ((daily.precipitation_probability_max[idx] || 0) >= 50) rainySnowyDays += 1;
-      }
-
-      const warmLabel = fmtShortDate(daily.time[warmestIdx], warmestIdx - todayIdx);
-      const coldLabel = fmtShortDate(daily.time[coldestIdx], coldestIdx - todayIdx);
-      let tenDayText = `向こう10日間で最も暖かいのは ${warmLabel}（最高 ${fmtNum(effMaxAt(warmestIdx), 1)}℃）、最も冷え込むのは ${coldLabel}（最低 ${fmtNum(effMinAt(coldestIdx), 1)}℃）の見込みです。`;
-      if (totalSnow >= 1) {
-        tenDayText += ` 期間中の合計降雪量は約 ${fmtNum(totalSnow, 1)}cm、降水確率50%以上の日は ${rainySnowyDays}日あります。`;
-      } else {
-        tenDayText += ` 期間中に降水確率50%以上の日は ${rainySnowyDays}日あります。`;
-      }
-      document.getElementById('summary10Days').textContent = tenDayText;
+    // 概要と表は同じ実測補正・気象庁予報を反映した行を使う。
+    function summarizeTenDays(rows,lo,hi,complete) {
+      const days=rows.length;
+      const label=(key,v)=>rows.filter(r=>r[key]===v).map(r=>r.short).join('・');
+      const parts=[];
+      if (hi!==null) parts.push(`最高 ${hi.toFixed(1)}℃（${label('max',hi)}）`);
+      if (lo!==null) parts.push(`最低 ${lo.toFixed(1)}℃（${label('min',lo)}）`);
+      if(!complete) parts.push('気温は取得できた範囲');
+      const snow=wxFullSum(rows.map(r=>r.snow));
+      if (snow>=1) parts.push(`${days}日間の予想降雪量は計${snow.toFixed(1)}cm`);
+      if(rows.every(r=>r.pop!==null)) parts.push(`降水確率50%以上は${rows.filter(r=>r.pop>=50).length}日`);
+      wxEl('summary10Days').textContent=parts.join(' ／ ');
     }
 
     function renderHourlyChart(data) {
@@ -5854,12 +5846,15 @@
       list.replaceChildren();
       trend.hidden=!dates.length;
       btn.hidden=!dates.length;
-      if (!dates.length) { list.textContent='予報データがありません'; return; }
+      if (!dates.length) { wxEl('summary10Days').textContent=list.textContent='予報データがありません'; return; }
       const eff=getEffectiveTodayTemps(city,data);
       const jmaEntry=cachedJmaTemps(city), jma=jmaEntry?.data;
       if (!jmaEntry && isInJapanBounds(city.lat,city.lon)) {
         loadJmaTemps(city).then(r=>{
-          if (r && getSelectedCity()===city && data===weatherDataByCity[city.id]) renderDailyList(city,data);
+          if (r && getSelectedCity()===city && data===weatherDataByCity[city.id]) {
+            renderDailyList(city,data);
+            if (activeTab==='forecast') updateHourlyChartComment(city,data);
+          }
         });
       }
       const snowy=wxSeason(data) || amedasLatestByCity[city.id]?.snow>0 || amedas10mCache[city.id+'_today']?.stats?.latestSnow>0;
@@ -5892,18 +5887,20 @@
       const lows=rows.filter(r=>r.min!==null&&r.min<0).length;
       const highs=rows.filter(r=>r.max!==null&&r.max<0).length;
       const complete=rows.every(r=>r.max!==null&&r.min!==null);
+      summarizeTenDays(rows,lo,hi,complete);
       const maxAmount=extreme(snowy?'snow':'precip',Math.max);
       let delta=null;
       for (let i=1;i<rows.length;i++){
         if (rows[i-1].max===null||rows[i].max===null) continue;
         const diff=rows[i].max-rows[i-1].max;
-        if (!delta||Math.abs(diff)>Math.abs(delta.diff)) delta={diff,date:rows[i].short};
+        if (!delta || (diff<=-3.5 && diff<delta.diff) ||
+            (delta.diff>-3.5 && Math.abs(diff)>Math.abs(delta.diff))) delta={diff,date:rows[i].short};
       }
       const amountName=snowy?'降雪':'降水', unit=snowy?'cm':'mm';
       const biggest=rows.find(r=>r[snowy?'snow':'precip']===maxAmount);
       const lead=delta&&Math.abs(delta.diff)>=3.5 ? `${delta.date}の最高気温は前日より${Math.abs(delta.diff).toFixed(1)}℃${delta.diff<0?'低い':'高い'}予想` :
         maxAmount>0 ? `${biggest.short}に${amountName} ${wxAmount(maxAmount)}${unit} の予想` :
-        complete ? `${dateFor('min',lo)}に最低 ${temp(lo)}℃ の予想` : '一部の気温データがありません';
+        complete ? `最低気温は ${temp(lo)}℃（${dateFor('min',lo)}）` : '一部の気温データがありません';
       const metric=(label,value,caption,cls='')=>`<span>${label}<b class="${cls}">${value}</b><small>${caption}</small></span>`;
       wxEl('dailyMetrics').innerHTML=metric('最低気温',temp(lo)+'℃',dateFor('min',lo),'day-low')+metric('最高気温',temp(hi)+'℃',dateFor('max',hi),'day-high')+
         (snowy?metric('真冬日',complete?highs+'日':'—','最高0℃未満'):metric('最大降水量',escapeHtml(wxAmount(maxAmount))+' mm',dateFor('precip',maxAmount)));
@@ -6035,7 +6032,15 @@
       const h = jmaTempsStore[jmaCityKey(city)];
       return h && Date.now() - h.ts < 30 * 60 * 1000 ? h : null;
     }
-    async function loadJmaTemps(city) {
+    const pendingJmaTemps = new Map();
+    function loadJmaTemps(city) {
+      const key = jmaCityKey(city);
+      if (!pendingJmaTemps.has(key)) {
+        pendingJmaTemps.set(key,readJmaTemps(city).finally(()=>pendingJmaTemps.delete(key)));
+      }
+      return pendingJmaTemps.get(key);
+    }
+    async function readJmaTemps(city) {
       const key = jmaCityKey(city);
       const hit = cachedJmaTemps(city);
       if (hit) return hit.data;
@@ -9926,7 +9931,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v19.6';
+    const BOARD_VERSION = 'v19.6.1';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
