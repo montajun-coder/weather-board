@@ -1117,6 +1117,108 @@
     #conditionDetailCard {container-type:inline-size}
     @container(max-width:540px){#conditionAssessGrid {grid-template-columns:minmax(0,1fr)}}
 
+    /* 時間帯・比較・更新状況には共通の色、数字と操作サイズを使用 */
+    :root {--wb-card:#fff;--wb-blue:#05699d;--wb-purple:#6941b1;--wb-warm:#ab3f27;--wb-tint:#e2f5ff;--wb-good:#057657;--wb-late:#8b5100}
+    html.dark {--wb-card:#11223a;--wb-blue:#72d3ff;--wb-purple:#c9b4ff;--wb-warm:#ff997d;--wb-tint:#163953;--wb-good:#5de3ba;--wb-late:#ffcc78}
+    :is(#nowCard,#dayPanel,#dayBoard,#conditionDetailCard,#cityCompareModal,#freshDialog,#cityButtons) {font-variant-numeric:tabular-nums}
+    #appContainer :is(#dayPanel,#dayBoard,#radarCard,#hourlyCard,#summaryCard,#conditionDetailCard) {padding:clamp(13px,3vw,22px)}
+    #appContainer :is(#dayPanel,#dayBoard,#radarCard,#hourlyCard,#summaryCard,#conditionDetailCard) h3,.cmp-head :is(h2,h3) {font-size:clamp(16px,2vw,18px);font-weight:700;line-height:1.4}
+    .wb-line {display:inline-block;flex:none;width:17px;height:17px;vertical-align:-3px}
+    #headerToolbarRow button,#citySelectorSection button:not(.city-pick,.city-pin),#dayPanel .dp-buttons button,#dayBoard #dailyExtraToggle {border-radius:11px;min-height:42px}
+    #headerToolbarRow #freshOpen {display:flex;align-items:center;text-align:left;flex:1 1 310px;min-width:0;flex-wrap:wrap;column-gap:9px;color:var(--mute);font-size:12px}
+    #freshOpen #lastUpdated {flex:0 1 auto;overflow-wrap:anywhere}
+    #freshOpen #freshLabel {display:inline-flex;align-items:center;font-weight:650;white-space:nowrap}
+    #freshLabel::after {content:'›';font-size:18px;margin-left:5px}
+    #headerToolbarRow>div.ml-auto {max-width:100%}
+    #citySelectorSection #cityActions {display:flex;gap:6px}
+    #cityActions button {justify-content:center;padding-inline:9px}
+    #citySelectorSection {container-type:inline-size}
+    @container(max-width:385px){
+      #cityActions {width:100%}
+      #cityActions button {flex:auto;padding-inline:5px;gap:4px;white-space:nowrap}
+      #cityActions .wb-line {width:15px}
+    }
+    @container(max-width:290px){#cityActions button .wb-line {display:none}}
+    #dayPanel #dayPlotTools button {padding:5px 9px}
+    #dayPanel #dayPlotTools button[aria-pressed=true] {background:#026d92}
+    #dayPanel .dp-header:first-child {gap:8px}
+    @container(max-width:365px){
+      #dayPlotTools {width:100%}
+      #dayPlotTools button {flex:1}
+    }
+    #periodGrid {display:grid;gap:clamp(3px,1cqw,9px)}
+    #dayPanel #periodGrid button {display:flex;flex-direction:column;align-items:center;min-width:0;padding:9px 0;gap:4px;font-size:clamp(11px,3.55cqw,15px);border-radius:12px;color:var(--ink);
+      line-height:1.4;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+    #dayPanel #periodGrid button[aria-expanded=true] {background:var(--wb-tint);box-shadow:inset 0 0 0 2px var(--sea)}
+    #periodGrid strong {font-size:1.05em;color:var(--sea)}
+    #periodGrid small {font-size:clamp(10px,3.1cqw,13px);color:var(--mute)}
+    .ph-label {font-size:.95em;line-height:1.4}
+    .ph-temp {font-weight:750;font-size:clamp(14px,4.4cqw,20px)}
+    .ph-temp[data-cold=true],.ph-pop {color:var(--wb-blue)}
+    .ph-amount {color:var(--wb-purple)}
+    [data-wet=true] .ph-pop {font-weight:800}
+    #periodKey,#periodHelp {font-size:12px;color:var(--mute);text-align:center;line-height:1.6}
+    #periodKey {margin-bottom:6px}
+    #periodHelp {margin-top:6px}
+    #periodDetail {margin-top:10px;background:var(--soft);border-radius:12px;padding:6px}
+    #periodDetail table {width:100%;font-size:clamp(11px,3.4cqw,14px);text-align:center}
+    #periodDetail caption {font-weight:700;padding:8px 0}
+    #periodDetail td,#periodDetail th {padding:6px 0;border-top:1px solid var(--line)}
+    #periodDetail th {color:var(--mute);font-weight:600}
+    #periodDetail td:last-child {color:var(--wb-purple)}
+    #cityCompareModal {padding:clamp(6px,2vw,20px)}
+    html:has(#freshDialog[open],#cityCompareModal:not(.hidden)) {overflow:hidden}
+    #cityCompareModal .cmp-window,#freshDialog {color:var(--ink);background:var(--wb-card);border-radius:20px;width:min(100%,920px);
+      max-height:92vh;max-height:92dvh;padding:12px clamp(10px,2vw,18px);margin:auto;overscroll-behavior:contain}
+    .cmp-window {display:flex;flex-direction:column;overflow:hidden}
+    .cmp-head,.cmp-tools,#cmpHighlights {display:flex;align-items:center;gap:8px;justify-content:space-between}
+    .cmp-tools {padding:6px 0 10px}
+    .cmp-scroll {min-height:0;overflow:auto;overscroll-behavior:contain}
+    .cmp-window :is(button,select),#freshDialog button {min-height:44px;border-radius:11px;cursor:pointer;font-weight:650}
+    .cmp-head button {width:44px;color:var(--sea)}
+    .cmp-tools :is(button,select) {border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 8px;font-size:14px}
+    #cmpSort {min-width:0;flex:1}
+    #cmpFavorites {white-space:nowrap}
+    #cmpFavorites[aria-pressed=true],#freshUpdate {background:#046990;color:white}
+    .cmp-note,#cmpBase,#cmpEmpty,#freshDialog p,#freshItems small {font-size:12px;line-height:1.65;color:var(--mute);margin:6px 0;overflow-wrap:anywhere}
+    #cmpEmpty {padding:18px 4px;text-align:center}
+    #cmpHighlights {flex-wrap:wrap;gap:5px;margin:7px 0}
+    #cmpHighlights span {flex:1 1 auto;border-radius:9px;padding:6px 8px;background:var(--soft);font-weight:650;font-size:12px;overflow-wrap:anywhere}
+    .cmp-window table {width:100%;table-layout:fixed;text-align:center;font-size:14px}
+    .cmp-window thead {position:sticky;top:0;background:var(--soft);color:var(--mute);font-size:12px}
+    .cmp-window :is(th,td) {padding:7px 2px;border-bottom:1px solid var(--line);font-weight:650}
+    .cmp-window th:first-child {text-align:left;width:18%;padding-left:6px}
+    .cmp-window small,.cmp-pick-btn span {display:block;font-size:11px;font-weight:500;color:var(--mute)}
+    .cmp-pick-btn {width:100%;text-align:left;color:var(--sea);overflow-wrap:anywhere}
+    .cmp-window tr[data-selected=true] {background:var(--wb-tint)}
+    .cmp-window [data-best=temp],.cmp-window [data-diff=down] {color:var(--wb-blue)}
+    .cmp-window [data-best=snow] {color:var(--wb-purple)}
+    .cmp-window [data-diff=up] {color:var(--wb-warm)}
+    @media(max-width:799px){
+      .cmp-window tr>:nth-child(n+5) {display:none}
+      .cmp-window th:first-child {width:30%}
+      .cmp-tools :is(button,select) {font-size:13px;padding-inline:5px}
+    }
+    @media(max-width:375px){.cmp-window table {font-size:13px}.cmp-window thead {font-size:11px}.cmp-window small {font-size:10px}}
+    #freshDialog {width:min(94vw,420px);padding:12px 18px 18px;border:1px solid var(--line)}
+    #freshDialog::backdrop {background:#031026bc}
+    #freshItems>div {display:grid;grid-template-columns:1fr auto;align-items:center;border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+    #freshItems small {grid-column:1/-1;margin:2px 0 0}
+    #freshItems span {font-weight:650;font-size:13px}
+    :is(#freshItems,#freshOpen) [data-state]::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
+    :is(#freshItems,#freshOpen) [data-state=ok] {color:var(--wb-good)}
+    :is(#freshItems,#freshOpen) [data-state=failed] {color:var(--wb-warm)}
+    :is(#freshItems,#freshOpen) [data-state=late] {color:var(--wb-late)}
+    #freshUpdate {width:100%;margin-top:7px}
+    :is(#freshDialog,#cityCompareModal,#headerToolbarRow,#cityActions) :focus-visible {outline:2px solid var(--sea);outline-offset:-2px}
+
+    @media(min-width:800px){.cmp-hint {display:none}}
+    #freshUpdate:disabled {opacity:.65}
+    #periodGrid button small {letter-spacing:-.035em;font-size:clamp(10px,3cqw,13px)}
+    @container(max-width:308px){
+      #periodGrid button small {font-size:10px;letter-spacing:-.05em;min-height:2.8em;display:grid;align-items:center}
+      #periodGrid .ph-label {font-size:11px}
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -1143,6 +1245,14 @@
       </div>
     </div>
   </dialog>
+  <dialog id="freshDialog" aria-labelledby="freshTitle">
+    <div class="cmp-head"><h2 id="freshTitle">データの更新状況</h2><button id="freshClose" type="button" aria-label="閉じる">✕</button></div>
+    <p><strong id="freshCity"></strong>　日本時間</p>
+    <div id="freshItems"></div>
+    <p>更新遅れの目安は、レーダーの実況が15分、時間別予報・アメダス気温・警報の確認が30分、週間予報の発表が24時間を超えたときです。</p>
+    <p>このボード独自の目安です。警報・注意報は配信データの取得時刻で判定します。発表内容は気象庁でご確認ください。</p>
+    <button id="freshUpdate" type="button">今すぐ更新</button>
+  </dialog>
   <div id="appContainer" class="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-5">
 
     <!-- ヘッダー -->
@@ -1166,13 +1276,13 @@
           <button id="modeFullBtn" type="button" aria-pressed="true"
             title="全機能を表示する通常版に切り替えます"
             class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow-sm transition">
-            <span>📋</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 10h16M10 10v10"/></svg></span>
             <span>通常版</span>
           </button>
           <button id="modeSimpleBtn" type="button" aria-pressed="false"
             title="現在天気と雨雲レーダーを並べて見る簡易版に切り替えます"
             class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-sky-900/80 dark:text-sky-200 hover:bg-white/70 dark:hover:bg-slate-800 transition">
-            <span>📱</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2"/></svg></span>
             <span>簡易版</span>
           </button>
         </div>
@@ -1180,32 +1290,34 @@
 
       <!-- 2段目：更新時刻 ＆ 管理・操作ツールバー -->
       <div id="headerToolbarRow" class="relative flex items-center justify-between gap-2 flex-wrap">
-        <p id="lastUpdated" class="flex-1 min-w-0 sm:basis-full xl:basis-0 text-xs sm:text-sm text-slate-500 dark:text-slate-400">最新データを取得しています...</p>
+        <button id="freshOpen" type="button" aria-haspopup="dialog" aria-controls="freshDialog">
+          <span id="lastUpdated">最新データを取得しています...</span><span id="freshLabel">更新状況</span>
+        </button>
         <div class="ml-auto flex items-center gap-1.5 flex-wrap justify-end">
           <button id="openLinksBtn" type="button" title="お天気・防災リンク集"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 shadow-sm hover:bg-sky-100 dark:hover:bg-sky-900/60 transition">
-            <span>🔗</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg></span>
             <span>リンク集</span>
           </button>
           <div id="toolbarExtras" class="hidden sm:flex items-center gap-1.5 flex-wrap">
-          <button id="boardSettings" type="button" aria-haspopup="dialog" class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">☷ 天気の表示設定</button>
+          <button id="boardSettings" type="button" aria-haspopup="dialog" class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h11M10 12h11M10 19h11M4 4v2M4 11v2M4 18v2"/></svg> 天気の表示設定</button>
           <button id="openCityManagerBtn" type="button"
             class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-            <span>⚙️</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 21H4V4h10v8M8 9h2M8 14h2M18 14v8m-4-4h8"/></svg></span>
             <span>都市の追加・削除</span>
           </button>
           <button id="openSettingsTransferBtn" type="button"
             class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-            <span>💾</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-5-5m5 15H3l5 5"/></svg></span>
             <span>設定の引継ぎ</span>
           </button>
           <button id="openDownloadBtn" type="button" class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-            <span>⬇️</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg></span>
             <span>ダウンロード</span>
           </button>
           <button id="themeToggleBtn" type="button"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-            <span id="themeIcon">☀️</span>
+            <span id="themeIcon"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></span>
             <span id="themeLabel">ライト</span>
           </button>
           <button id="sceneMotion" type="button" aria-pressed="true" title="雨・雪・霧の背景アニメーションを切替"
@@ -1222,7 +1334,7 @@
           </div>
           <button id="toolbarMenuBtn" type="button" aria-expanded="false" aria-controls="toolbarExtras" title="設定メニュー"
             class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-            <span>⚙️</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7m4 0h7M3 18h12m4 0h2M3 12h2m4 0h12M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></span>
             <span>設定</span>
           </button>
           <button id="refreshBtn" type="button"
@@ -1252,18 +1364,18 @@
     <section id="citySelectorSection" aria-label="都市選択" class="hidden card p-3 sm:p-4 space-y-2">
       <div id="cityButtons" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
       <div class="simple-hide flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
-        <div class="flex items-center gap-2 flex-wrap">
+        <div id="cityActions" class="flex items-center gap-2 flex-wrap">
           <button id="useCurrentLocationBtn" type="button"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">
-            <span>📍</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg></span>
             <span>現在地を取得</span>
           </button>
           <button id="openCompareModalBtn" type="button"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition">
-            <span>📋</span>
-            <span>全都市を一覧比較</span>
+            <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16V9m7 7V4m7 12v-5"/></svg></span>
+            <span>都市比較</span>
           </button>
-          <button id="openBoardMenu" type="button" aria-haspopup="dialog" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300">☰ 目次</button>
+          <button id="openBoardMenu" type="button" aria-haspopup="dialog" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h16M4 19h16"/></svg> 目次</button>
           <span id="geoStatusMsg" class="hidden text-xs text-slate-500 dark:text-slate-400"></span>
         </div>
         <p id="cityDragHint" class="hidden sm:block text-[11px] text-slate-400 dark:text-slate-500">
@@ -1512,11 +1624,18 @@
         <div class="dp-header">
           <h3>これから24時間</h3>
           <div class="dp-buttons" id="dayPlotTools" role="group" aria-label="24時間予報の表示">
-            <button type="button" id="dayGraphBtn" aria-pressed="true">グラフ</button>
+            <button type="button" id="dayPeriodBtn" aria-pressed="true">時間帯</button>
+            <button type="button" id="dayGraphBtn" aria-pressed="false">グラフ</button>
             <button type="button" id="dayListBtn" aria-pressed="false">一覧</button>
           </div>
         </div>
         <div id="dryWindowBanner" class="simple-hide hidden rounded-xl px-3 py-2 text-xs leading-relaxed"></div>
+        <div id="periodView" hidden>
+          <p id="periodKey"></p>
+          <div id="periodGrid" role="group" aria-label="時間帯ごとの予報"></div>
+          <p id="periodHelp"></p>
+          <div id="periodDetail" hidden></div>
+        </div>
         <div id="dayGraph">
           <div class="dp-header">
             <span class="dp-label">気温と1時間量</span>
@@ -1537,6 +1656,7 @@
         </div>
         <div id="hourlyStripContainer" class="flex items-stretch gap-1.5 overflow-x-auto pb-1.5"></div>
         <details class="note-details simple-hide"><summary class="note-summary">見方・予報の時刻</summary>
+          <p class="wx-note">時間帯は朝6〜12時、昼12〜17時、夕方17〜20時、夜20〜翌6時です。現在の正時から24時間に含まれる部分を表示します。天気は雷・着氷・強い降水などを優先し、同じ優先度では最も多い天気を示します。気温は開始時を整数に丸め、降水確率は最大、降雪・降水量は合計で表示します。— はデータ不足です。</p>
           <p class="wx-note">現地時刻の正時から24時間の予報です。グラフをなぞると時間帯ごとの値を確認できます。折れ線は正時の気温、棒はその後1時間の合計。降水量は雪の水換算を含みます。濃い紫の棒は1時間に1cm以上の降雪です。緑の帯は6〜9時と17〜20時。縦線「今」は現在時刻です。水色の時刻は翌日。予報はOpen-Meteoのモデル値で、実況やレーダーと異なることがあります。</p>
           <p class="wx-note">一覧では氷点下の気温は水色、降水確率50%以上または降水量0.2mm以上などは枠を強調。矢印は風下方向、橙・赤は現場タブの風速基準です。</p>
         </details>
@@ -1582,7 +1702,7 @@
         <div class="r-header flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="r-heading">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">🌧️ 雨雲・雪雲レーダー</h3>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 1 1 0 6ZM8 18l-1 3m6-3-1 3m6-3-1 3"/></svg> 雨雲・雪雲レーダー</h3>
               <span id="radarKindBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold">実況</span>
             </div>
             <p id="radarStatusText" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">高解像度降水ナウキャストを読み込んでいます...</p>
@@ -1750,7 +1870,7 @@
 
       <!-- 路面・気圧コンディション＋詳細指標（ページ下部） -->
       <section id="conditionDetailCard" class="card p-5 sm:p-6">
-        <h3 class="text-base font-bold text-slate-900 dark:text-white">🧭 路面・気圧<span class="simple-hide">と詳細データ</span></h3>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> 路面・気圧<span class="simple-hide">と詳細データ</span></h3>
         <!-- 冬期・路面・気圧コンディション判定パネル -->
         <div id="conditionAssessGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3">
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
@@ -2329,36 +2449,39 @@
     </section>
 
     <!-- 全都市横並び比較モーダル -->
-    <div id="cityCompareModal" role="dialog" aria-modal="true" aria-labelledby="cityCompareTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="card w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
-        <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
-          <div>
-            <h3 id="cityCompareTitle" class="text-base font-bold text-slate-900 dark:text-white">📋 登録都市の天気一覧比較</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">列見出しをクリックで「高い順↓ → 低い順↑ → 登録順」に切替。都市名クリックで詳細へ移動します。</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" id="cityCompareResetBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">登録順に戻す</button>
-            <button type="button" id="cityCompareClose" aria-label="閉じる（Escキー）" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
-          </div>
+    <div id="cityCompareModal" role="dialog" aria-modal="true" aria-labelledby="cityCompareTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center">
+      <div class="card cmp-window">
+        <div class="cmp-head"><h3 id="cityCompareTitle">都市の天気を比較</h3>
+          <button type="button" id="cityCompareClose" aria-label="閉じる">✕</button>
         </div>
-        <div class="p-4 sm:p-5 overflow-auto">
-          <table class="w-full text-xs sm:text-sm text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
-                <th class="py-2 pr-3 font-semibold whitespace-nowrap"><button type="button" id="cityCompareColReset" class="hover:text-sky-500">都市 (登録順↺)</button></th>
-                <th class="py-2 px-2 font-semibold whitespace-nowrap">天気</th>
-                <th class="py-2 px-2 font-semibold text-right whitespace-nowrap"><button type="button" data-csort="temp" data-label="現在(℃)" class="csort-btn hover:text-sky-500">現在(℃) ↕</button></th>
-                <th class="py-2 px-2 font-semibold text-right whitespace-nowrap"><button type="button" data-csort="max" data-label="最高/最低" class="csort-btn hover:text-sky-500">最高/最低 ↕</button></th>
-                <th class="py-2 px-2 font-semibold text-right whitespace-nowrap"><button type="button" data-csort="pop" data-label="降水確率" class="csort-btn hover:text-sky-500">降水確率 ↕</button></th>
-                <th class="py-2 px-2 font-semibold text-right whitespace-nowrap"><button type="button" data-csort="snow" data-label="降雪予報" class="csort-btn hover:text-sky-500">降雪予報 ↕</button></th>
-                <th class="py-2 pl-2 font-semibold text-right whitespace-nowrap"><button type="button" data-csort="wind" data-label="風速" class="csort-btn hover:text-sky-500">風速 ↕</button></th>
-              </tr>
-            </thead>
-            <tbody id="cityCompareTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 tabular-nums"></tbody>
+        <div class="cmp-tools">
+          <select id="cmpSort" aria-label="都市の並び順">
+            <option value="default">登録順</option>
+            <option value="temp-asc">気温が低い順</option><option value="temp-desc">気温が高い順</option>
+            <option value="snow-desc">降雪予報が多い順</option><option value="depth-desc">積雪が深い順</option>
+            <option value="wind-desc">風が強い順</option><option value="pop-desc">降水確率が高い順</option>
+            <option value="max-desc">最高気温が高い順</option><option value="min-asc">最低気温が低い順</option>
+            <option value="snow-asc">降雪予報が少ない順</option><option value="depth-asc">積雪が浅い順</option>
+            <option value="wind-asc">風が弱い順</option><option value="pop-asc">降水確率が低い順</option>
+            <option value="max-asc">最高気温が低い順</option><option value="min-desc">最低気温が高い順</option>
+          </select>
+          <button type="button" id="cmpFavorites" aria-pressed="false">☆ お気に入り</button>
+        </div>
+        <div class="cmp-scroll">
+          <p class="cmp-note cmp-hint">並び順を選ぶと、比較する項目が右端に表示されます。</p>
+          <p id="cmpBase"></p>
+          <div id="cmpHighlights"></div>
+          <table aria-label="都市ごとの天気と気温差">
+            <thead><tr id="cmpHead"></tr></thead>
+            <tbody id="cityCompareTableBody"></tbody>
           </table>
+          <p id="cmpEmpty" hidden>お気に入りがありません。都市カードの☆で登録できます。</p>
+          <p class="cmp-note">都市名をタップすると天気画面に移動します。気温差は選択都市が基準です。</p>
+          <p class="cmp-note">現在の気温と風速はアメダスを優先し、取得できないときはモデル値を使います。現在値は観測・モデル取得から30分以内のものを比較します。積雪深は近隣の観測地点の値です。降雪量・降水確率は今日のOpen-Meteo予報、最高・最低は予報と取得済み実測の範囲です。— は比較できるデータなし。</p>
         </div>
       </div>
     </div>
+
 
     <!-- 都市の追加・削除モーダル -->
     <!-- 🔗 お天気・防災リンク集（全画面） -->
@@ -2569,7 +2692,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v21.2 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v21.3 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -2933,6 +3056,7 @@
     }
     const wxLimitValue=value=>[1,3,5,10,15,20].includes(value)?value:5;
     let snowLimit=wxLimitValue(initialUiState.snowLimit);
+    let periodView=initialUiState.periodView!==false;
     let hourList=initialUiState.hourList===true;
     let sceneMotion=initialUiState.sceneMotion!==false;
     let tenTrendOpen=initialUiState.tenTrendOpen===true;
@@ -2947,8 +3071,6 @@
     let weatherDataByCity = {};
     let airQualityByCity = {};
     let amedasLatestByCity = {};
-    let compareSortKey = 'default';
-    let compareSortDir = 'desc';
     let amedasTableCache = null;
     let amedas10mCache = {};
     let amedas10mInFlight = {};
@@ -3281,13 +3403,100 @@
       try {
         localStorage.setItem(UI_STATE_KEY, JSON.stringify({
           selectedCityId,
-          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen, sceneMotion, boardPrefs,
+          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, periodView, tenTrendOpen, sceneMotion, boardPrefs,
           radarSpeedMs,
           autoRefreshEnabled,
           showRadarCityPins,
           simpleMode
         }));
       } catch (e) {}
+    }
+
+    // 表示上の目安。日付のない時刻だけでは鮮度を判定しない。
+    const amFailedCities=new Set();
+    let warningCheck=null;
+    function amTime(am){
+      if(Number.isFinite(am?.at))return am.at;
+      if(!/^\d{8}$/.test(am?.ymd)||!/^\d\d:\d\d$/.test(am?.timeStr))return null;
+      const d=am.ymd;
+      return Date.parse(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6)+'T'+am.timeStr+':00+09:00');
+    }
+    function ageState(at,limit,now=Date.now()){
+      if(!Number.isFinite(at)||at<=0||at>now+60000)return 'missing';
+      return now-at>limit*60000?'late':'ok';
+    }
+    function freshItems(city,now=Date.now()){
+      const data=weatherDataByCity[city.id],am=amedasLatestByCity[city.id];
+      const local=isInJapanBounds(city.lat,city.lon),key=jmaCityKey(city);
+      const entry=jmaTempsStore[key],week=entry?.week;
+      const frame=radarFrames[radarLatestObsIdx],warn=warningCheck?.city===city.id?warningCheck:null;
+      const items=[];
+      const add=(id,name,what,at,minutes,state,extra='')=>{
+        items.push({id,name,what,at,state:state||ageState(at,minutes,now),extra});
+      };
+      const getting=wxEl('refreshBtn').disabled;
+      const clock=data&&wxClock(data,new Date(now));
+      const hasHours=clock&&data.hourly?.time?.includes(wxTime(clock.day,clock.hour));
+      add('forecast','時間別予報','取得',data?.boardFetchedAt,30,
+        getting?'busy':wxOffline?'failed':!hasHours?'missing':null,'Open-Meteo'+(wxOffline&&data?'・保存データ':''));
+      add('obs','アメダス気温','観測',amTime(am),30,!local?'outside':getting?'busy':
+        amFailedCities.has(city.id)?'failed':wxValue(am?.temp)===null?'missing':null,am?.stationName||'');
+      add('radar','雨雲レーダー','最新の実況',frame?.kind==='実況'?frame.date?.getTime():null,15,
+        prLoading?'busy':prFailed||typeof L==='undefined'?'failed':null,radarProvider==='jma'?'気象庁':'RainViewer');
+      add('warning','警報・注意報','確認',warn?.at,30,!local?'outside':warn?.state||null,'気象庁・河川氾濫を除く');
+      add('week','週間予報','発表',Date.parse(week?.clock),1440,!local?'outside':pendingJmaTemps.has(key)?'busy':
+        !entry?'missing':!week?.rows?.length?'failed':null,'気象庁');
+      return items;
+    }
+    function refreshFreshness(){
+      const city=getSelectedCity();
+      if(!city)return;
+      const items=freshItems(city);
+      const names={ok:'更新済み',late:'更新遅れ',failed:'取得失敗',missing:'データなし',outside:'対象外',busy:'確認中'};
+      const worst=['failed','late','busy','missing','ok'].find(k=>items.some(x=>x.state===k))||'missing';
+      const status=wxEl('freshLabel');
+      status.dataset.state=worst;
+      status.textContent='更新状況'+(worst==='failed'?'・取得失敗あり':worst==='late'?'・遅れあり':'');
+      if(!wxEl('freshDialog').open)return;
+      wxEl('freshUpdate').disabled=wxEl('refreshBtn').disabled;
+      wxEl('freshCity').textContent=city.name;
+      const list=wxEl('freshItems');
+      list.replaceChildren();
+      for(const item of items){
+        const row=document.createElement('div'),name=document.createElement('b'),badge=document.createElement('span'),note=document.createElement('small');
+        row.dataset.source=item.id;
+        name.textContent=item.name;
+        badge.dataset.state=item.state;
+        badge.textContent=names[item.state];
+        const stamp=Number.isFinite(item.at)&&item.at>0?
+          new Date(item.at+9*3600000).toISOString().slice(5,16).replace('-','/').replace('T',' ')+' '+item.what:'';
+        note.textContent=[item.extra,stamp].filter(Boolean).join('　');
+        row.append(name,badge,note);
+        list.append(row);
+      }
+    }
+    function setupFreshness(){
+      const modal=wxEl('freshDialog');
+      wxEl('freshOpen').onclick=()=>{modal.showModal();refreshFreshness()};
+      wxEl('freshClose').onclick=()=>modal.close();
+      wxEl('freshUpdate').onclick=()=>{modal.close();wxEl('refreshBtn').click()};
+      const tick=()=>{
+        refreshFreshness();
+        if(!wxEl('cityCompareModal').classList.contains('hidden'))renderCityCompareTable();
+      };
+      let queued=false;
+      const watch=new MutationObserver(()=>{
+        if(queued)return;
+        queued=true;
+        requestAnimationFrame(()=>{queued=false;tick()});
+      });
+      for(const id of ['wxStamp','weekSource','jmaWarningBadges','lastUpdated']){
+        watch.observe(wxEl(id),{childList:true,subtree:true,characterData:true});
+      }
+      for(const id of ['refreshBtn','radarRefreshBtn'])watch.observe(wxEl(id),{attributes:true,attributeFilter:['disabled']});
+      document.addEventListener('visibilitychange',tick);
+      setInterval(()=>{if(!document.hidden)tick()},30000);
+      tick();
     }
 
     function updateLastUpdatedText() {
@@ -3506,11 +3715,11 @@
       const labelEl = document.getElementById('themeLabel');
       if (mode === 'dark') {
         htmlEl.classList.add('dark');
-        iconEl.textContent = '☀️';
+        iconEl.innerHTML = '<svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>';
         labelEl.textContent = 'ライト';
       } else {
         htmlEl.classList.remove('dark');
-        iconEl.textContent = '🌙';
+        iconEl.innerHTML = '<svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 3a9.5 9.5 0 1 0 11 12Z"/></svg>';
         labelEl.textContent = 'ダーク';
       }
       try {
@@ -5034,6 +5243,7 @@
       timeEl.textContent = '';
       setKikikuruLinks(city);
       setJmaWarningLinks(null);
+      warningCheck={city:city.id,state:'busy'};
       wxShowWarnings('pending',['警報・注意報を確認中…']);
       try {
         const areaData = await fetchJmaAreaTable();
@@ -5041,6 +5251,7 @@
         const target = resolveJmaWarningTarget(city, areaData);
         setJmaWarningLinks(target);
         if (target.status !== 'ok') {
+          warningCheck={city:city.id,state:target.status==='overseas'?'outside':'missing'};
           wxShowWarnings('unknown',[target.status === 'overseas' ? '気象庁の警報・注意報 対象外' : '警報・注意報の地域を特定できません']);
           areaEl.textContent += '　' + (target.reason || '').replace('上の気象庁ページ', '気象庁のページ');
           return;
@@ -5048,6 +5259,7 @@
         areaEl.textContent = '対象：' + target.areaLabel;
         const reports = await fetchJmaWarningsForOffice(target.officeCode);
         if (seq !== jmaWarningRenderSeq) return;
+        warningCheck={city:city.id,at:jmaWarningCache[target.officeCode]?.fetchedAt};
         const { active, latestReportDt } = extractActiveJmaWarnings(reports, target);
         const dt = new Date(latestReportDt);
         if (Number.isFinite(dt.getTime())) {
@@ -5063,9 +5275,11 @@
         } else if (latestReportDt) {
           wxShowWarnings('none',['警報・注意報なし（河川氾濫を除く）']);
         } else {
+          warningCheck.state='missing';
           wxShowWarnings('unknown',['警報・注意報の発表状況を確認できません']);
         }
       } catch (err) {
+        if (seq === jmaWarningRenderSeq) warningCheck={city:city.id,state:'failed'};
         if (seq === jmaWarningRenderSeq) wxShowWarnings('unknown',['警報・注意報を取得できません']);
       }
     }
@@ -6093,6 +6307,7 @@
       const index = wxIndex(data);
       const startIdx = index.get(wxTime(clock.day,clock.hour));
       if (startIdx === undefined) {
+        wxEl('periodView').hidden=true;
         dayPlot=null;
         wxEl('dayGraph').hidden=true;
         wxEl('dayPlotTools').hidden=true;
@@ -7008,12 +7223,8 @@
 
     /* ===== 観測・解析値タブ（1時間ごと & 10分ごとアメダス/15分フォールバック） ===== */
     function formatAmedasStamp(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      const hh = String(dateObj.getHours()).padStart(2, '0');
-      const mm = String(dateObj.getMinutes()).padStart(2, '0');
-      return `${y}${m}${d}${hh}${mm}00`;
+      // 配信時刻に合わせ、端末のタイムゾーンにかかわらず日本時間でファイル名を作る。
+      return new Date(dateObj.getTime()+9*3600000).toISOString().slice(0,16).replace(/[^0-9]/g,'')+'00';
     }
 
     /* ===== 明日の最高・最低は気象庁の予報値を優先（v18.10） =====
@@ -7180,19 +7391,20 @@
     }
 
     async function fetchLatestAmedasForCities(cityList) {
+      const fail=()=>{for(const c of cityList)amFailedCities.add(c.id);return {}};
       try {
         const latestRes = await fetch('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt');
-        if (!latestRes.ok) return {};
+        if (!latestRes.ok) return fail();
         const latestDate = new Date((await latestRes.text()).trim());
-        if (isNaN(latestDate.getTime())) return {};
+        if (isNaN(latestDate.getTime())) return fail();
         const stamp = formatAmedasStamp(latestDate);
-        const timeStr = `${String(latestDate.getHours()).padStart(2, '0')}:${String(latestDate.getMinutes()).padStart(2, '0')}`;
+        const timeStr = stamp.slice(8,10)+':'+stamp.slice(10,12);
 
         const [mapRes] = await Promise.all([
           fetch(`https://www.jma.go.jp/bosai/amedas/data/map/${stamp}.json`),
           findNearestAmedasStation(cityList[0].lat, cityList[0].lon, true)
         ]);
-        if (!mapRes.ok) return {};
+        if (!mapRes.ok) return fail();
         const mapJson = await mapRes.json();
 
         const result = {};
@@ -7212,7 +7424,7 @@
           else delete snowStationByCity[city.id];
 
           result[city.id] = {
-            stationId:st.id, ymd:stamp.slice(0,8),
+            stationId:st.id, ymd:stamp.slice(0,8), at:latestDate.getTime(),
             stationName: st.name,
             stationDistKm: st.distKm,
             timeStr,
@@ -7228,9 +7440,10 @@
             pressure: obs.normalPressure?.[0] ?? obs.pressure?.[0] ?? null
           };
         }
+        for(const c of cityList)amFailedCities.delete(c.id);
         return result;
       } catch (e) {
-        return {};
+        return fail();
       }
     }
 
@@ -9310,7 +9523,7 @@
         exportedAt: new Date().toISOString(),
         theme: isDark ? 'dark' : 'light',
         selectedCityId,
-        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen, sceneMotion, boardPrefs,
+        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, periodView, tenTrendOpen, sceneMotion, boardPrefs,
         radarSpeedMs,
         autoRefreshEnabled,
         showRadarCityPins,
@@ -9402,6 +9615,7 @@
           for(const id of boardFolds)wxEl(id).open=boardPrefs.expanded.includes(id);
           boardLayout();
         }
+        if (typeof parsed.periodView==='boolean') periodView=parsed.periodView;
         if ('hourList' in parsed) hourList=parsed.hourList===true;
         if(typeof parsed.sceneMotion==='boolean'){sceneMotion=parsed.sceneMotion;syncSceneMotion();}
         if ('tenTrendOpen' in parsed) tenTrendOpen=parsed.tenTrendOpen===true;
@@ -9455,76 +9669,82 @@
     }
 
     /* ===== 全都市横並び比較モーダル ===== */
-    function renderCityCompareTable() {
-      const tbody = document.getElementById('cityCompareTableBody');
-      tbody.innerHTML = '';
-
-      const rows = cities.map((c, idx) => {
-        const d = weatherDataByCity[c.id];
-        const cur = d?.current || {};
-        const daily = d?.daily || {};
-        const ti = 1;
-        const am = amedasLatestByCity[c.id];
-        const eff = getEffectiveTodayTemps(c, d);
-        const liveTemp = eff.curTemp !== null ? eff.curTemp : -999;
-        const liveWind = (am && am.wind != null) ? Number(am.wind) : (cur.wind_speed_10m != null ? Number(cur.wind_speed_10m) : -1);
-        return {
-          idx,
-          city: c,
-          wInfo: cur.weather_code != null ? decodeWeatherCode(cur.weather_code, cur.is_day) : decodeWeatherCode(null),
-          temp: liveTemp,
-          max: eff.max !== null ? eff.max : -999,
-          min: eff.min !== null ? eff.min : -999,
-          eff,
-          pop: daily.precipitation_probability_max?.[ti] != null ? Number(daily.precipitation_probability_max[ti]) : -1,
-          snow: daily.snowfall_sum?.[ti] != null ? Number(daily.snowfall_sum[ti]) : 0,
-          wind: liveWind
-        };
+    const cmpFields={depth:['積雪深','cm'],snow:['降雪予報','cm'],wind:['風速','m/s'],pop:['降水確率','%'],max:['最高','℃'],min:['最低','℃']};
+    function comparisonRow(city,now){
+      const data=weatherDataByCity[city.id],am=amedasLatestByCity[city.id];
+      const freshData=data&&data.daily?.time?.[1]===wxClock(data,new Date(now)).day&&
+        ageState(data.boardFetchedAt,30,now)==='ok'&&!wxOffline;
+      const live=am&&ageState(amTime(am),30,now)==='ok';
+      const daily=freshData?data.daily:{},cur=freshData?data.current||{}:{};
+      const eff=freshData?getEffectiveTodayTemps(city,data):{};
+      const observed=live?wxValue(am.temp):null;
+      const temp=observed??wxValue(cur.temperature_2m);
+      const wind=live?wxValue(am.wind,0):null;
+      const pop=wxValue(daily.precipitation_probability_max?.[1],0);
+      return {city,temp,observed:observed!==null,modelWind:wind===null,
+        tempSource:observed!==null?'観測 '+am.timeStr:temp!==null?'モデル':'データなし',
+        weather:decodeWeatherCode(cur.weather_code,cur.is_day),
+        max:wxValue(eff.max),min:wxValue(eff.min),pop:pop<=100?pop:null,
+        wind:wind??wxValue(cur.wind_speed_10m,0),
+        depth:live?wxValue(am.snow,0):null,snow:wxValue(daily.snowfall_sum?.[1],0)};
+    }
+    function renderCityCompareTable(){
+      const tbody=wxEl('cityCompareTableBody'),now=Date.now(),all=cities.map(c=>comparisonRow(c,now));
+      const base=all.find(r=>r.city.id===selectedCityId);
+      const fav=wxEl('cmpFavorites').getAttribute('aria-pressed')==='true';
+      const rows=fav?all.filter(r=>boardPrefs.pinned.includes(r.city.id)):all;
+      const [sort,dir]=wxEl('cmpSort').value.split('-');
+      const metric=Object.hasOwn(cmpFields,sort)?sort:rows.some(r=>r.depth!==null)?'depth':'wind';
+      if(sort!=='default')rows.sort((a,b)=>{
+        if(a[sort]===null||b[sort]===null)return Number(a[sort]===null)-Number(b[sort]===null);
+        return (a[sort]-b[sort])*(dir==='asc'?1:-1);
       });
-
-      if (compareSortKey !== 'default') {
-        const mult = compareSortDir === 'asc' ? -1 : 1;
-        rows.sort((a, b) => mult * (b[compareSortKey] - a[compareSortKey]));
+      const fields=[metric,...Object.keys(cmpFields).filter(k=>k!==metric)];
+      const temp=t=>t===null?'—':t.toFixed(1)+'℃';
+      wxEl('cmpBase').textContent='基準　'+(base?base.city.name+'　'+temp(base.temp):'—')+'　／　'+rows.length+'都市';
+      wxEl('cmpEmpty').hidden=!!rows.length;
+      wxEl('cmpHead').innerHTML='<th>都市・天気</th><th>現在 ℃</th><th>気温差</th>'+fields.map(k=>`<th>${cmpFields[k][0]}<small>${cmpFields[k][1]}</small></th>`).join('');
+      tbody.replaceChildren();
+      const badges=wxEl('cmpHighlights');
+      badges.replaceChildren();
+      for(const [key,label] of [['temp','最も寒い'],['snow','降雪予報最多']]){
+        const valid=rows.filter(r=>r[key]!==null);
+        if(valid.length<2)continue;
+        const vals=valid.map(r=>r[key]);
+        const best=key==='temp'?Math.min(...vals):Math.max(...vals);
+        const ties=valid.filter(r=>r[key]===best);
+        if(ties.length===valid.length||key==='snow'&&best<=0)continue;
+        const badge=document.createElement('span');
+        badge.dataset.best=key;
+        badge.textContent=label+'　'+ties[0].city.name+(ties.length>1?' ほか'+(ties.length-1)+'都市':'')+
+          '　'+(key==='temp'?temp(best):wxAmount(best)+' cm');
+        badges.append(badge);
+        for(const r of ties)r[key+'Best']=true;
       }
-      document.querySelectorAll('.csort-btn').forEach((btn) => {
-        const key = btn.dataset.csort;
-        const label = btn.dataset.label || '';
-        if (key === compareSortKey) {
-          btn.textContent = `${label} ${compareSortDir === 'desc' ? '↓' : '↑'}`;
-          btn.classList.add('text-sky-600', 'dark:text-sky-400');
-        } else {
-          btn.textContent = `${label} ↕`;
-          btn.classList.remove('text-sky-600', 'dark:text-sky-400');
-        }
-      });
-
-      rows.forEach((r) => {
-        const isSel = r.city.id === selectedCityId;
-        const tr = document.createElement('tr');
-        tr.className = isSel ? 'bg-sky-50/70 dark:bg-sky-900/30' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50';
-        tr.innerHTML = `
-          <td class="py-2.5 pr-3 whitespace-nowrap">
-            <button type="button" class="cmp-pick-btn font-bold text-sky-700 dark:text-sky-300 hover:underline">${escapeHtml(r.city.name)}</button>
-          </td>
-          <td class="py-2.5 px-2 whitespace-nowrap text-slate-700 dark:text-slate-300">${weatherSymbol(r.wInfo,22)} <span class="hidden sm:inline text-xs">${escapeHtml(r.wInfo.label)}</span></td>
-          <td class="py-2.5 px-2 text-right font-bold text-slate-900 dark:text-white">${r.temp > -900 ? r.temp.toFixed(1) + '℃' : '--'}</td>
-          <td class="py-2.5 px-2 text-right whitespace-nowrap">
-            <span class="text-rose-600 dark:text-rose-400 font-semibold${r.eff.maxAdjusted ? ' cursor-help underline decoration-dotted underline-offset-2' : ''}" title="${escapeHtml(r.eff.maxTooltip)}">${r.max > -900 ? r.max.toFixed(1) : '--'}</span> /
-            <span class="text-sky-600 dark:text-sky-400 font-semibold${r.eff.minAdjusted ? ' cursor-help underline decoration-dotted underline-offset-2' : ''}" title="${escapeHtml(r.eff.minTooltip)}">${r.min > -900 ? r.min.toFixed(1) : '--'}</span>
-          </td>
-          <td class="py-2.5 px-2 text-right text-sky-700 dark:text-sky-300">${r.pop >= 0 ? Math.round(r.pop) + '%' : '--'}</td>
-          <td class="py-2.5 px-2 text-right text-indigo-700 dark:text-indigo-300">${r.snow >= 0.1 ? r.snow.toFixed(1) + 'cm' : '0.0cm'}</td>
-          <td class="py-2.5 pl-2 text-right text-slate-700 dark:text-slate-300">${r.wind >= 0 ? r.wind.toFixed(1) + 'm/s' : '--'}</td>
-        `;
-        tr.querySelector('.cmp-pick-btn').addEventListener('click', () => {
-          selectedCityId = r.city.id;
-          saveUiState();
+      rows.forEach(r=>{
+        const tr=document.createElement('tr'),sel=r===base;
+        tr.dataset.selected=String(sel);
+        const diff=r.temp===null||base?.temp==null?null:Math.round(10*(r.temp-base.temp))/10;
+        const compare=diff===null?'—':sel?'基準':(diff>0?'+':'')+diff.toFixed(1)+'°';
+        tr.innerHTML=`<th scope="row"><button type="button" class="cmp-pick-btn">${escapeHtml(r.city.name)}
+          <span>${weatherSymbol(r.weather,19)}${escapeHtml(weatherShort(r.weather))}</span></button></th>
+          <td data-best="${r.tempBest?'temp':''}">${r.temp===null?'—':r.temp.toFixed(1)}<small>${escapeHtml(r.tempSource)}</small></td>
+          <td data-diff="${diff>0?'up':diff<0?'down':'flat'}">${compare}</td>`+
+          fields.map(k=>{
+            const v=r[k],note=k==='wind'&&v!==null?(r.modelWind?'モデル':'観測'):'';
+            const num=v===null?'—':k==='pop'||k==='depth'?String(Math.round(v)):k==='snow'?wxAmount(v):v.toFixed(1);
+            return `<td data-metric="${k}" data-best="${k==='snow'&&r.snowBest?'snow':''}">${escapeHtml(num)}${note?'<small>'+note+'</small>':''}</td>`;
+          }).join('');
+        tr.querySelector('button').onclick=async()=>{
           closeModal('cityCompareModal');
-          renderAll();
-        });
-        tbody.appendChild(tr);
+          if(activeTab!=='forecast')setActiveTab('forecast');
+          await boardSwitch(r.city.id,false);
+          boardJump('nowCard');
+        };
+        tbody.append(tr);
       });
     }
+
 
     /* ===== 道路状況・ライブカメラ ===== */
     const ROAD_LIVE_KEY = 'hokkaido_tokyo_road_live_v1';
@@ -10325,13 +10545,90 @@
 
     // 24区間の左端を正時とする。折れ線は正時の気温、棒は区間の積算値。
     let dayPlot=null;
+    // 現地の正時から24区間。深夜0時で夜を分けず、同じ時間帯が翌日に再び現れたら別に扱う。
+    function groupHours(rows){
+      const groups=[];
+      for(const r of rows){
+        const h=r.hour%24;
+        const part=h<6||h>=20?'夜':h<12?'朝':h<17?'昼':'夕方';
+        let g=groups.at(-1);
+        if(!g||g.part!==part){
+          const title=h<6?'未明':part;
+          g={part,title:r.hour<24?title:({朝:'明朝',昼:'明日昼',夕方:'明日夕',夜:'明日夜',未明:'明日未明'})[title],from:r.hour,slots:[]};
+          groups.push(g);
+        }
+        g.slots.push(r);
+      }
+      return groups.map(g=>{
+        const a=g.slots,end=g.from+a.length;
+        const range=g.from%24+'〜'+(end>24&&g.from<24?'翌':'')+(end%24===0?24:end%24)+'時';
+        const pops=a.map(r=>r.pop);
+        const pop=pops.every(v=>Number.isFinite(v)&&v>=0&&v<=100)?Math.max(...pops):null;
+        const counts=new Map();
+        for(const r of a)counts.set(r.weather.code,(counts.get(r.weather.code)||0)+1);
+        const score=c=>c===null?-1:c>=95?8:[56,57,66,67].includes(c)?7:
+          [65,75,82,86].includes(c)?6:c>=51?5:c>=45?4:1;
+        const sample=a.reduce((best,r)=>{
+          const x=r.weather.code,y=best.weather.code;
+          return score(x)>score(y)||score(x)===score(y)&&counts.get(x)>counts.get(y)?r:best;
+        });
+        return {...g,range,pop,temp:a[0].temp,weather:sample.weather,
+          incomplete:a.some(r=>r.weather.code===null),
+          precip:wxFullSum(a.map(r=>r.precip)),snow:wxFullSum(a.map(r=>r.snow))};
+      });
+    }
+    function showPeriods(){
+      if(!dayPlot)return;
+      const groups=groupHours(dayPlot.rows);
+      const host=wxEl('periodGrid'),detail=wxEl('periodDetail');
+      const snowy=wxSeason(dayPlot.data)||dayPlot.rows.some(r=>r.snow>0);
+      const field=snowy?'snow':'precip',unit=snowy?'cm':'mm',kind=snowy?'降雪':'降水';
+      host.replaceChildren();
+      host.style.gridTemplateColumns='repeat('+groups.length+',minmax(0,1fr))';
+      detail.hidden=true;
+      const val=(v,u)=>v==null?'—':escapeHtml(wxAmount(v))+u;
+      const temp=t=>t==null?'—':(Object.is(Math.round(t),-0)?'0':Math.round(t))+'℃';
+      wxEl('periodKey').textContent=(wxOffline?'保存データ · ':'')+'開始時の気温 ／ 最大降水確率 ／ '+kind+'合計';
+      for(const g of groups){
+        const b=document.createElement('button');
+        b.type='button';
+        b.setAttribute('aria-controls','periodDetail');
+        b.setAttribute('aria-expanded','false');
+        b.dataset.from=g.from;
+        b.dataset.wet=String(g.pop>=50||g.snow>0||g.precip>0);
+        const label=escapeHtml(weatherShort(g.weather));
+        b.innerHTML=`<strong>${g.title}</strong><small>${g.range}</small>${weatherSymbol(g.weather,30)}
+          <span class="ph-label">${label}</span>
+          <b class="ph-temp" data-cold="${g.temp<0}">${temp(g.temp)}</b>
+          <span class="ph-pop">${val(g.pop,'%')}</span><span class="ph-amount">${val(g[field],unit)}</span>`;
+        const toggle=open=>{
+          for(const tile of host.children)tile.setAttribute('aria-expanded',String(tile===b&&open));
+          detail.hidden=!open;
+          dayPlot.period=open?g.from:null;
+          if(!open)return;
+          const lines=g.slots.map(r=>`<tr><th scope="row">${r.hour>=24?'翌':''}${r.hour%24}時</th>
+            <td>${escapeHtml(weatherShort(r.weather))}</td><td>${r.temp==null?'—':r.temp.toFixed(1)}</td>
+            <td>${val(r.pop,'')}</td><td>${val(r.precip,'')}</td><td>${val(r.snow,'')}</td></tr>`).join('');
+          detail.innerHTML=`<table><caption>${g.from>=24?'明日':'今日'} ${g.range}　1時間ごとの予報</caption>
+            <thead><tr><th>時刻</th><th>天気</th><th>気温<br>℃</th><th>降水<br>％</th><th>降水<br>mm</th><th>降雪<br>cm</th></tr></thead><tbody>${lines}</tbody></table>`;
+        };
+        b.onclick=()=>toggle(b.getAttribute('aria-expanded')!=='true');
+        host.append(b);
+        if(dayPlot.period===g.from)toggle(true);
+      }
+      wxEl('periodHelp').textContent='タップで1時間ごとの予報'+(groups.some(g=>g.incomplete)?'　天気に欠測あり':'');
+    }
+
     function wxPlotMode(){
-      const graph=!hourList;
+      const graph=!hourList&&!periodView,list=hourList&&!periodView;
       wxEl('dayGraph').hidden=!graph;
-      wxEl('hourlyStripContainer').hidden=graph;
-      wxEl('hourlyStripContainer').style.display=graph?'none':'';
+      wxEl('periodView').hidden=!periodView;
+      wxEl('hourlyStripContainer').hidden=!list;
+      wxEl('hourlyStripContainer').style.display=list?'':'none';
       wxEl('dayGraphBtn').setAttribute('aria-pressed',String(graph));
-      wxEl('dayListBtn').setAttribute('aria-pressed',String(!graph));
+      wxEl('dayPeriodBtn').setAttribute('aria-pressed',String(periodView));
+      wxEl('dayListBtn').setAttribute('aria-pressed',String(list));
+      if(periodView)showPeriods();
       if(graph) wxDrawDay();
     }
     function wxPlotInit(data,clock,slots,bounds){
@@ -10346,7 +10643,7 @@
         const code=data.hourly?.weather_code?.[index.get(iso)];
         return {...r,night,commute,weather:decodeWeatherCode(code,night?0:1)};
       });
-      dayPlot={key,rows,data,selected:old?.selected??0,field:old?.manual?old.field:
+      dayPlot={key,rows,data,period:old?.period,selected:old?.selected??0,field:old?.manual?old.field:
         rows.some(r=>r.snow>0)?'snow':'precip',manual:old?.manual??false};
       wxEl('dayPlotTools').hidden=false;
       wxPlotMode();
@@ -10370,7 +10667,7 @@
     }
     function wxDrawDay(){
       const box=wxEl('dayPlotArt');
-      if(!dayPlot||hourList||!box.clientWidth) return;
+      if(!dayPlot||periodView||hourList||!box.clientWidth) return;
       const {rows,field,selected,data}=dayPlot;
       const snow=field==='snow', unit=snow?'cm':'mm';
       wxEl('dayPlotSnow').setAttribute('aria-pressed',String(snow));
@@ -10449,8 +10746,8 @@
       dayPlot.selected=Math.max(0,Math.min(23,i));
       wxDrawDay();
     }
-    for(const [id,list] of [['dayGraphBtn',false],['dayListBtn',true]]){
-      wxEl(id).addEventListener('click',()=>{hourList=list;wxPlotMode();saveUiState()});
+    for(const [id,list] of [['dayGraphBtn',false],['dayListBtn',true],['dayPeriodBtn',false]]){
+      wxEl(id).addEventListener('click',()=>{periodView=id==='dayPeriodBtn';hourList=list;wxPlotMode();saveUiState()});
     }
     for(const [id,key] of [['dayPlotSnow','snow'],['dayPlotRain','precip']]){
       wxEl(id).addEventListener('click',()=>{
@@ -11482,7 +11779,7 @@
       );
     });
     document.getElementById('openCompareModalBtn').addEventListener('click', () => {
-      compareSortKey = 'default';
+      wxEl('cmpSort').value='default';
       renderCityCompareTable();
       openModal('cityCompareModal');
     });
@@ -11492,27 +11789,15 @@
     document.getElementById('cityCompareModal').addEventListener('click', (e) => {
       if (e.target.id === 'cityCompareModal') closeModal('cityCompareModal');
     });
-    function resetCompareSort() {
-      compareSortKey = 'default';
-      compareSortDir = 'desc';
+    wxEl('cmpSort').addEventListener('change',()=>{
       renderCityCompareTable();
-    }
-    document.getElementById('cityCompareResetBtn').addEventListener('click', resetCompareSort);
-    document.getElementById('cityCompareColReset').addEventListener('click', resetCompareSort);
-    document.querySelectorAll('.csort-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const k = btn.dataset.csort;
-        if (compareSortKey !== k) {
-          compareSortKey = k;
-          compareSortDir = 'desc';
-        } else if (compareSortDir === 'desc') {
-          compareSortDir = 'asc';
-        } else {
-          compareSortKey = 'default';
-          compareSortDir = 'desc';
-        }
-        renderCityCompareTable();
-      });
+      wxEl('cityCompareModal').querySelector('.cmp-scroll').scrollTop=0;
+    });
+    wxEl('cmpFavorites').addEventListener('click',e=>{
+      const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';
+      b.setAttribute('aria-pressed',String(on));
+      b.textContent=(on?'★':'☆')+' お気に入り';
+      wxEl('cmpSort').dispatchEvent(new Event('change'));
     });
     document.getElementById('cityManagerClose').addEventListener('click', () => {
       closeModal('cityManagerModal');
@@ -11633,7 +11918,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v21.2';
+    const BOARD_VERSION = 'v21.3';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -12240,6 +12525,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
+      setupFreshness();
       setupBoard();
       initTheme();
       applySimpleMode(simpleMode, false);

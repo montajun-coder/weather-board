@@ -571,6 +571,94 @@ def test_board_layout(page,width):
 
 
 
+def test_overview(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    check(page.evaluate("""() => {
+      for(let i=0;i<24;i++){
+        const slots=dayPlot.rows.map((r,j)=>({...r,hour:i+j}));
+        const groups=groupHours(slots);
+        if(groups.length<4||groups.length>5||groups.flatMap(g=>g.slots).some((r,j)=>r!==slots[j])||
+           groups.flatMap(g=>g.slots).length!==24) return false;
+      }
+      const stamp=Date.now();
+      return ageState(stamp-30*60000,30)==='ok' && ageState(stamp-31*60000,30)==='late'
+        && ageState(stamp-16*60000,15)==='late' && ageState(null,30)==='missing'
+        && ageState(stamp-25*3600000,1440)==='late'
+        && amTime({ymd:'20260115',timeStr:'07:20'})===stamp;
+    }"""),'period boundaries and source timestamps')
+    expect(q('#periodView')).to_be_visible()
+    expect(q('#periodGrid button')).to_have_count(5)
+    expect(q('#periodGrid button').first).to_contain_text('2.5cm')
+    expect(q('#periodGrid button').last.locator('.ph-amount')).to_have_text('—')
+    q('#periodGrid button').first.click()
+    expect(q('#periodDetail tbody tr')).to_have_count(5)
+    expect(q('#periodDetail')).to_contain_text('2.5')
+    q('#periodGrid button').nth(3).click()
+    expect(q('#periodDetail tbody tr')).to_have_count(10)
+    expect(q('#periodDetail')).to_contain_text('翌0時')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':700})
+        check(page.evaluate("wxEl('periodView').scrollWidth<=wxEl('periodView').clientWidth+1 && document.documentElement.scrollWidth<=innerWidth+1"),'small periods')
+        page.set_viewport_size({'width':390,'height':844})
+    q('#dayGraphBtn').click()
+    expect(q('#periodView')).to_be_hidden()
+    q('#dayPeriodBtn').click()
+    check(page.evaluate("loadUiState().periodView && buildSettingsPayload().periodView"),'period saved')
+    page.evaluate("""() => {
+      window.demo213={data:weatherDataByCity,am:amedasLatestByCity,pins:boardPrefs.pinned};
+      const d=structuredClone(weatherDataByCity.sapporo);
+      d.boardFetchedAt=Date.now();
+      const h=structuredClone(d);
+      h.daily.snowfall_sum[1]=8.5;
+      const a=structuredClone(d);
+      a.daily.snowfall_sum[1]=null;
+      weatherDataByCity={sapporo:d,hakodate:h,asahikawa:a};
+      amedasLatestByCity={sapporo:{at:Date.now(),timeStr:'07:20',temp:-1,snow:12,wind:2},
+        hakodate:{at:Date.now(),timeStr:'07:20',temp:3,snow:0,wind:7},
+        asahikawa:{at:Date.now(),timeStr:'07:20',temp:-8,snow:45,wind:4}};
+      boardPrefs.pinned=['hakodate','asahikawa'];
+      amFailedCities.delete('sapporo');
+      refreshFreshness();
+    }""")
+    q('#freshOpen').click()
+    expect(q('#freshDialog')).to_be_visible()
+    expect(q('#freshItems > div')).to_have_count(5)
+    expect(q('#freshItems [data-source="obs"]')).to_contain_text('07:20')
+    expect(q('#freshItems [data-source="forecast"] [data-state]')).to_have_attribute('data-state','ok')
+    page.evaluate("weatherDataByCity.sapporo.boardFetchedAt-=3600000;refreshFreshness()")
+    expect(q('#freshItems [data-source="forecast"]')).to_contain_text('更新遅れ')
+    page.evaluate("wxOffline=true;refreshFreshness()")
+    expect(q('#freshItems [data-source="forecast"]')).to_contain_text('取得失敗')
+    page.evaluate("wxOffline=false;weatherDataByCity.sapporo.boardFetchedAt=Date.now()")
+    q('#freshClose').click()
+    q('#openCompareModalBtn').click()
+    rows=q('#cityCompareTableBody tr')
+    expect(q('#cmpHighlights')).to_contain_text('旭川市')
+    expect(q('#cmpHighlights')).to_contain_text('函館市')
+    for mode,name in [('temp-asc','旭川市'),('temp-desc','函館市'),('depth-desc','旭川市'),('wind-desc','函館市'),('snow-desc','函館市')]:
+        q('#cmpSort').select_option(mode)
+        expect(rows.first).to_contain_text(name)
+    expect(rows.first).to_contain_text('+4.0°')
+    expect(rows.nth(1).locator('[data-metric="snow"]')).to_have_text('0')
+    expect(rows.nth(2).locator('[data-metric="snow"]')).to_have_text('—')
+    q('#cmpFavorites').click()
+    expect(rows).to_have_count(2)
+    if width==390:
+        page.set_viewport_size({'width':320,'height':700})
+        check(page.evaluate("Array.from(document.querySelectorAll('.cmp-scroll,.cmp-window')).every(el=>el.scrollWidth<=el.clientWidth+1)"),'small comparison')
+        page.set_viewport_size({'width':390,'height':844})
+    q('#cmpFavorites').click()
+    q('#cityCompareClose').click()
+    page.evaluate("""() => {
+      weatherDataByCity=demo213.data;amedasLatestByCity=demo213.am;boardPrefs.pinned=demo213.pins;
+      delete window.demo213;
+    }""")
+    q('#dayGraphBtn').click()
+    print(f'{width}px overview periods, freshness and comparison OK',flush=True)
+
+
+
 def test_forecast(page, width):
     """Deterministic local forecast, no accounts, location or API traffic."""
     from playwright.sync_api import expect
@@ -1123,6 +1211,7 @@ def smoke(version):
             test_city_scenes(page,w)
             test_gallery(page,w)
             test_board_layout(page,w)
+            test_overview(page,w)
             test_jma_week(page,w)
             test_dayview(page,w)
             test_charts(page,w)
