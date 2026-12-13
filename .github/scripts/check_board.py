@@ -65,6 +65,16 @@ def test_ten_days(page,width):
         weather_code:[0,85,85,71,45,85,85,3,71,71,73]});
       renderDailyList(city,data);
       const test=(v,l)=>{if(!v) throw Error(l)};
+      const key=jmaCityKey(city),oldEntry=jmaTempsStore[key];
+      try {
+        jmaTempsStore[key]={ts:Date.now(),data:{name:'札幌',min:{},max:{[d.time[4]]:8}}};
+        renderDailyList(city,data);
+        test(wxEl('summary10Days').textContent.includes('最高 8.0℃') && wxEl('dailyMetrics').textContent.includes('8.0℃'),'JMA temperatures agree');
+        test(!wxEl('summary10Days').textContent.includes('予想降雪量'),'no partial snowfall sum');
+      } finally {
+        if(oldEntry) jmaTempsStore[key]=oldEntry; else delete jmaTempsStore[key];
+        renderDailyList(city,data);
+      }
       test(wxHolidays.has('20260922') && wxHolidays.has('20270322'),'Japanese holidays');
       test(!buildDailyComment(71,-3,0,0,0).includes('真冬日'),'0 degree boundary');
       const sample=(ymd,next,end,value,stationId='s')=>{
