@@ -327,22 +327,6 @@
         height: 27rem;
       }
     }
-    html.simple-mode #jmaWarningBox:not(.is-alert-active) {
-      display: none !important;
-    }
-    html.simple-mode #jmaWarningBox.is-alert-active {
-      border-width: 2px;
-      border-color: rgba(244, 63, 94, 0.75);
-      background-color: rgba(255, 241, 242, 0.9);
-    }
-    html.dark.simple-mode #jmaWarningBox.is-alert-active {
-      border-color: rgba(251, 113, 133, 0.8);
-      background-color: rgba(76, 5, 25, 0.45);
-    }
-    html.simple-mode #jmaWarningBox .note-details,
-    html.simple-mode #jmaWarningBox .jma-note {
-      display: none !important;
-    }
     html.simple-mode #conditionAssessGrid:not(.is-cond-alert) {
       display: none !important;
     }
@@ -647,8 +631,8 @@
     .wx-metrics small {font-size:11px;font-weight:500;margin-left:2px}
     .wx-jump {width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink)}
     .wx-jump b {color:var(--sea);font-size:12px;white-space:nowrap}
-    .wx-jump span {overflow-wrap:anywhere}
-    .wx-jump small {font-size:12px;color:var(--mute);display:block;margin-top:3px}
+    #wxWorkPreview {overflow-wrap:anywhere;color:var(--ink);font-size:14px}
+    #wxWorkPreview small {font-size:12px;color:var(--mute);display:block;margin-top:3px}
     #mainObsPanel > div:first-child > div:last-child {margin-top:0;display:grid;flex:1}
     .wx-tomorrow {margin-top:12px}
     #siteTimeline {scroll-margin-top:90px;min-width:0;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -696,15 +680,67 @@
       #mainTabsNav .tab-label-short {display:inline}
       #mainTabsNav button {font-size:12px;padding:10px 2px;gap:4px}
     }
-    #currentJmaWarningLink[data-state="warning"] {color:white;background:#b31940;border-color:#fff9}
-    #currentJmaWarningLink[data-state="advisory"] {color:#693300;background:#ffe5a2}
     #wxTrack {position:relative}
     #appContainer #siteTimeline[hidden], #wxHourDetail[hidden] {display:none}
     #wxDayHeading {margin-bottom:10px}
     #wxWorkPreview .wx-state {vertical-align:middle}
-    #nowCard .wx-tomorrow {display:flex;flex-wrap:wrap;gap:5px}
-    #nowCard #tomorrowMiniBox {flex-wrap:wrap}
+    /* v19.5 天気の概要と、タップして開く補足情報 */
+    #nowCard {padding-bottom:4px; container-type:inline-size}
     #wxSky {overflow-wrap:anywhere}
+    #wxSky .wx-place {gap:6px 12px;margin-right:17%}
+    #wxStamp {font-size:12px;color:#e2f3ff;font-weight:500}
+    #wxSky .wx-temp {margin:10px 0 16px;line-height:1.22}
+    #wxSky .wx-temp > div:first-child {white-space:nowrap}
+    #wxSky .wx-temp > div:last-child {text-shadow:0 1px 5px #0b2545}
+    #wxSky .wx-orb {right:9%;top:14%}
+    #wxSky #wxFeel {font-size:15px}
+    .wx-now {display:flex;align-items:baseline;gap:4px 24px;flex-wrap:wrap;color:#d5eafa;font-size:13px}
+    .wx-now span {white-space:nowrap}
+    .wx-now b {font-size:18px;color:white;margin-left:5px;font-variant-numeric:tabular-nums}
+    #wxSky #currentRegionBadge {display:block;margin-top:6px}
+    #wxSky #currentRegionBadge:empty {display:none}
+    .wx-fold {color:var(--ink);border-bottom:1px solid var(--line)}
+    .wx-fold:last-child {border-bottom:0}
+    .wx-fold > summary {list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:12px 0;min-height:49px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+    .wx-fold > summary::-webkit-details-marker {display:none}
+    .wx-fold > summary::after {content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;flex:none;opacity:.78;transform:rotate(45deg);margin:0 5px 4px auto}
+    .wx-fold[open] > summary::after {transform:rotate(225deg);margin-bottom:-4px}
+    .wx-fold > summary:focus-visible {outline:2px solid var(--sea);outline-offset:-2px}
+    .wx-more {padding:0 0 14px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+    #nowCard #currentObservedAt,#nowCard #currentLocMeta,#nowCard #currentObservedAt span,#nowCard #currentLocMeta * {color:var(--mute)!important}
+    #wxPeriod {display:block;color:var(--mute);font-size:13px;font-weight:500}
+    #wxHeadline {display:block;font-size:clamp(17px,4.7vw,21px);margin-top:2px;line-height:1.45}
+    #wxBrief .wx-note {margin-top:7px}
+    #wxToday .wx-jump {border-bottom:0;padding-bottom:0;min-height:44px}
+    #wxTomorrow[hidden] {display:none}
+    #tomorrowMiniBox {display:flex;align-items:center;gap:5px 10px;width:100%;font-size:13px}
+    #tomorrowMiniBox .wx-pop {font-weight:500;color:var(--mute);margin-left:auto}
+    #tomorrowMiniBox::after {margin-left:0}
+    #wxTomorrow .wx-more {font-size:14px}
+    #wxTomorrowSource {font-size:12px;margin-top:6px}
+    #nowCard #jmaWarningBox {margin:0 calc(-1 * var(--pad));padding:0 var(--pad);color:var(--mute);background:var(--soft)}
+    #jmaWarningBox > summary {font-size:13px;min-height:44px;padding:9px 0}
+    #jmaWarningBadges {display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center}
+    #nowCard #jmaWarningBox[data-state=advisory] {color:#733700;background:#fff0c7}
+    html.dark #nowCard #jmaWarningBox[data-state=advisory] {color:#ffdf98;background:#422f1e}
+    #nowCard #jmaWarningBox[data-state=warning] {color:#fff;background:#a51d40}
+    #jmaWarningBox.is-alert-active > summary {font-size:16px;font-weight:700;min-height:49px}
+    #jmaWarningBox.is-alert-active > summary::before {content:"⚠";font-size:20px;line-height:1}
+    #jmaWarningBox .wx-more {color:inherit}
+    #jmaWarningBox .wx-links {margin:7px 0}
+    #jmaWarningBox .wx-links a {color:inherit;background:transparent;border:1px solid currentColor;min-height:40px}
+    #jmaWarningBox .wx-links a:hover {text-decoration:underline}
+    #wxToday .wx-more > :first-child {margin-top:0}
+    #weatherAlerts:not(.hidden) {padding:10px 0 0}
+    @container (max-width:365px) {
+      #wxSky .wx-temp {gap:9px}
+      #wxSky .wx-temp strong {font-size:clamp(37px,14cqw,50px)}
+      #wxSky .wx-temp sup {font-size:17px}
+      #wxSky .wx-orb {top:12px;width:31px;height:31px}
+      #wxSky #currentCondition,#wxSky #wxFeel {font-size:14px}
+      #wxSky #currentIcon {display:none}
+      .wx-now {gap:4px 16px}
+    }
     @media(max-width:360px){.wx-links a{font-size:11px;padding:3px 6px}.wx-values{grid-template-columns:1fr}}
   </style>
 </head>
@@ -878,60 +914,48 @@
             <path fill="#123854" d="M0 115L98 138 204 128 313 164 480 123 600 109V176H0Z"/>
             <path fill="#092c46" d="M384 176V175.3l3 -1 -2 0 4 -5.1 -2 1 6 -5.4 6 5.4 -2 -1 4 5.1 2 1V176Z M392 176V173.4l3 -1 -2 0 4 -7.1 -2 1 6 -7.6 6 7.6 -2 -1 4 7.1 2 1V176Z M400 176V171.4l3 -1 -2 0 4 -4.2 -2 1 6 -4.4 6 4.4 -2 -1 4 4.2 2 1V176Z M408 176V169.5l3 -1 -2 0 4 -6.4 -2 1 6 -6.7 6 6.7 -2 -1 4 6.4 2 1V176Z M416 176V167.6l3 -1 -2 0 4 -8.8 -2 1 6 -9.3 6 9.3 -2 -1 4 8.8 2 1V176Z M424 176V165.7l3 -1 -2 0 4 -5.1 -2 1 6 -5.4 6 5.4 -2 -1 4 5.1 2 1V176Z M432 176V163.8l3 -1 -2 0 4 -7.7 -2 1 6 -8.1 6 8.1 -2 -1 4 7.7 2 1V176Z M440 176V161.8l3 -1 -2 0 4 -10.5 -2 1 6 -11.1 6 11.1 -2 -1 4 10.5 2 1V176Z M448 176V159.9l3 -1 -2 0 4 -6.0 -2 1 6 -6.4 6 6.4 -2 -1 4 6.0 2 1V176Z M456 176V158.0l3 -1 -2 0 4 -9.0 -2 1 6 -9.5 6 9.5 -2 -1 4 9.0 2 1V176Z M464 176V156.1l3 -1 -2 0 4 -12.2 -2 1 6 -12.9 6 12.9 -2 -1 4 12.2 2 1V176Z M472 176V154.2l3 -1 -2 0 4 -6.9 -2 1 6 -7.3 6 7.3 -2 -1 4 6.9 2 1V176Z M480 176V152.2l3 -1 -2 0 4 -10.3 -2 1 6 -10.9 6 10.9 -2 -1 4 10.3 2 1V176Z M488 176V150.3l3 -1 -2 0 4 -13.9 -2 1 6 -14.7 6 14.7 -2 -1 4 13.9 2 1V176Z M496 176V148.4l3 -1 -2 0 4 -7.8 -2 1 6 -8.3 6 8.3 -2 -1 4 7.8 2 1V176Z M504 176V146.5l3 -1 -2 0 4 -11.6 -2 1 6 -12.2 6 12.2 -2 -1 4 11.6 2 1V176Z M512 176V144.6l3 -1 -2 0 4 -15.5 -2 1 6 -16.4 6 16.4 -2 -1 4 15.5 2 1V176Z M520 176V142.6l3 -1 -2 0 4 -8.7 -2 1 6 -9.2 6 9.2 -2 -1 4 8.7 2 1V176Z M528 176V140.7l3 -1 -2 0 4 -12.9 -2 1 6 -13.6 6 13.6 -2 -1 4 12.9 2 1V176Z M536 176V138.8l3 -1 -2 0 4 -17.2 -2 1 6 -18.2 6 18.2 -2 -1 4 17.2 2 1V176Z M544 176V136.9l3 -1 -2 0 4 -9.7 -2 1 6 -10.2 6 10.2 -2 -1 4 9.7 2 1V176Z M552 176V135.0l3 -1 -2 0 4 -14.1 -2 1 6 -15.0 6 15.0 -2 -1 4 14.1 2 1V176Z M560 176V133.0l3 -1 -2 0 4 -18.9 -2 1 6 -20.0 6 20.0 -2 -1 4 18.9 2 1V176Z M568 176V131.1l3 -1 -2 0 4 -10.6 -2 1 6 -11.2 6 11.2 -2 -1 4 10.6 2 1V176Z M576 176V129.2l3 -1 -2 0 4 -15.4 -2 1 6 -16.3 6 16.3 -2 -1 4 15.4 2 1V176Z M584 176V127.3l3 -1 -2 0 4 -20.6 -2 1 6 -21.8 6 21.8 -2 -1 4 20.6 2 1V176Z M592 176V125.4l3 -1 -2 0 4 -11.5 -2 1 6 -12.1 6 12.1 -2 -1 4 11.5 2 1V176Z M600 176V123.4l3 -1 -2 0 4 -16.7 -2 1 6 -17.7 6 17.7 -2 -1 4 16.7 2 1V176Z"/>
           </svg>
-          <div class="wx-place"><h2 id="currentCityName"></h2><span id="currentRegionBadge"></span></div>
+          <div class="wx-place"><h2 id="currentCityName"></h2><span id="wxStamp"></span></div>
           <div class="wx-temp">
             <div><strong id="currentTemp">--</strong><sup>℃</sup></div>
             <div><div><span id="currentIcon" aria-hidden="true"></span> <span id="currentCondition"></span></div>
               <span id="wxFeel"></span></div>
           </div>
-          <p id="currentObservedAt"></p>
-          <p id="currentLocMeta" class="hidden flex gap-1.5 flex-wrap"></p>
-          <div class="wx-links">
-            <a id="currentJmaWarningLink" href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer">
-              <span id="currentJmaWarningIcon">⚠️</span>&nbsp;<span id="currentJmaWarningLabel">気象庁 警報・注意報 ↗</span>
-            </a>
-            <a id="currentKikikuruLink" href="https://www.jma.go.jp/bosai/risk/" target="_blank" rel="noopener noreferrer">キキクル ↗</a>
+          <div class="wx-now"><span>風速<b id="wxNowWind">—</b> m/s</span>
+            <span><span id="wxNowLabel">湿度</span><b id="wxNowValue">—</b> <span id="wxNowUnit">%</span></span>
           </div>
+          <span id="currentRegionBadge"></span>
         </div>
-        <!-- 気象庁 警報・注意報（ボード内自動取得） -->
-        <div id="jmaWarningBox" class="mt-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/80 dark:border-slate-700/70 px-3.5 py-2.5 space-y-1.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">📢 気象庁 警報・注意報</span>
-              <span id="jmaWarningAreaBadge" class="text-[11px] text-slate-500 dark:text-slate-400">取得中...</span>
+        <details id="jmaWarningBox" class="wx-fold">
+          <summary aria-label="気象庁の警報・注意報" aria-describedby="jmaWarningBadges">
+            <span id="jmaWarningBadges" aria-live="polite">警報・注意報を確認中…</span>
+          </summary>
+          <div class="wx-more">
+            <div class="flex flex-wrap justify-between gap-1"><span id="jmaWarningAreaBadge"></span><span id="jmaWarningTime"></span></div>
+            <div class="wx-links">
+              <a id="currentJmaWarningLink" href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer">気象庁の発表を確認 ↗</a>
+              <a id="currentKikikuruLink" href="https://www.jma.go.jp/bosai/risk/" target="_blank" rel="noopener noreferrer">キキクル ↗</a>
             </div>
-            <span id="jmaWarningTime" class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums"></span>
+            <p>気象庁の配信データから自動取得（河川氾濫を除く）。最新の発表は気象庁でご確認ください。</p>
           </div>
-          <div id="jmaWarningBadges" class="flex flex-wrap gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            発表状況を確認しています...
-          </div>
-          <details class="note-details"><summary class="note-summary">ⓘ 見方・注意</summary>
-            <p class="jma-note text-[10px] text-slate-400 dark:text-slate-500 leading-snug">
-            ※気象庁ホームページ用JSON（r8形式・河川氾濫は除く）から自動取得しています。仕様変更や通信状況により取得できない場合があるため、正式な発表は上の「気象庁 警報・注意報 ↗」でご確認ください。
-          </p>
-          </details>
-        </div>
-        <div id="wxBrief">
-          <div class="wx-heading"><b id="wxPeriod">6時間予報</b><span>Open-Meteo</span></div>
-          <div class="wx-metrics">
-            <div>降水合計<strong id="wxPrecip">—</strong></div>
-            <div>降雪合計<strong id="wxSnow">—</strong></div>
-            <div>最大風速<strong id="wxWind">—</strong></div>
-          </div>
-          <p id="wxOutlook" class="wx-note" style="margin-top:8px"></p>
-          <button type="button" class="wx-jump simple-hide" id="wxOpenSite">
-            <span id="wxWorkPreview"></span><b>時間別に見る ›</b>
-          </button>
-        </div>
-          <div class="wx-tomorrow">
-            <div id="tomorrowMiniBox" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-300">
-              <span id="tomorrowLabel" class="font-semibold text-slate-700 dark:text-slate-200">明日</span>
-              <span id="tomorrowIcon" class="text-base leading-none">🌤️</span>
-              <span><strong id="tomorrowMax" class="text-rose-600 dark:text-rose-400">--</strong> / <strong id="tomorrowMin" class="text-sky-600 dark:text-sky-400">--</strong>℃</span>
-              <span class="text-sky-600 dark:text-sky-400 font-medium">💧<span id="tomorrowPop">--</span>%</span>
+        </details>
+        <details id="wxBrief" class="wx-fold">
+          <summary><span><span id="wxPeriod">6時間予報</span><strong id="wxHeadline">予報を確認中…</strong></span></summary>
+          <div class="wx-more">
+            <div class="wx-metrics">
+              <div>降水合計<strong id="wxPrecip">—</strong></div>
+              <div>降雪合計<strong id="wxSnow">—</strong></div>
+              <div>最大風速<strong id="wxWind">—</strong></div>
             </div>
+            <p id="wxOutlook" class="wx-note"></p>
+            <p class="wx-note">予報　Open-Meteo</p>
           </div>
-
+        </details>
+        <div id="weatherAlerts" class="hidden flex flex-wrap gap-2"></div>
+        <details id="wxToday" class="wx-fold">
+          <summary>今日の実測・予報</summary>
+          <div class="wx-more">
+            <p id="currentObservedAt"></p>
+            <p id="currentLocMeta" class="hidden flex gap-1.5 flex-wrap"></p>
         <!-- 気温・体感・風速・再凍結リスクの1行行動メモ -->
         <div id="actionOneLineMemo" class="mt-3 rounded-xl bg-amber-50/85 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/60 px-3.5 py-2 text-xs sm:text-sm text-amber-950 dark:text-amber-100 flex items-center gap-2 leading-snug">
           <span class="shrink-0">💡</span>
@@ -1078,9 +1102,19 @@
           </div>
         </div>
 
-        <!-- 屋外・冬期アラートバッジ -->
-        <div id="weatherAlerts" class="hidden pt-3.5 flex flex-wrap gap-2"></div>
-
+            <button type="button" class="wx-jump simple-hide" id="wxOpenSite">現場の作業目安<b>時間別に見る ›</b></button>
+          </div>
+        </details>
+        <details id="wxTomorrow" class="wx-fold" hidden>
+          <summary id="tomorrowMiniBox">
+            <span id="tomorrowLabel">明日</span><span id="tomorrowIcon" aria-hidden="true"></span>
+            <span class="wx-pop">降水確率 <span id="tomorrowPop">--</span>%</span>
+          </summary>
+          <div class="wx-more">
+            <span id="wxTomorrowCondition"></span>　最高 <strong id="tomorrowMax" class="text-rose-600 dark:text-rose-400">--</strong>℃ ／ 最低 <strong id="tomorrowMin" class="text-sky-600 dark:text-sky-400">--</strong>℃
+            <p id="wxTomorrowSource"></p>
+          </div>
+        </details>
       </section>
 
       <!-- 1時間ごとの横スクロール予報帯（日の出・日の入り入り） -->
@@ -1815,6 +1849,7 @@
           <span id="siteWorkSub" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
         </div>
         <section id="siteTimeline" aria-label="時間帯別の作業目安" tabindex="-1" hidden>
+          <div id="wxWorkPreview"></div>
           <div id="wxDayHeading" class="wx-heading"><b>時間帯別の作業目安</b><span>現地時刻・予報値</span></div>
           <div id="wxDays" class="wx-days" role="group" aria-label="対象日">
             <button type="button" data-day="1">今日</button>
@@ -2072,7 +2107,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v19.4 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v19.5 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -2446,8 +2481,6 @@
         ? false
         : Boolean(initialUiState.simpleMode);
     let simpleAlertState = {
-      jmaCount: 0,
-      jmaSummary: '警報確認中...',
       iceBadge: '--',
       iceAlert: false,
       snowBadge: '--',
@@ -2889,11 +2922,10 @@
       const txt = document.getElementById('simpleCalmBarText');
       if (!bar || !txt) return;
       const s = simpleAlertState;
-      const hasAnyAlert = s.jmaCount > 0 || s.iceAlert || s.snowAlert || s.pressureAlert;
+      const hasAnyAlert = s.iceAlert || s.snowAlert || s.pressureAlert;
 
       if (hasAnyAlert) {
         const alertParts = [];
-        if (s.jmaCount > 0) alertParts.push(`📢 警報・注意報 ${s.jmaCount}件発表中`);
         if (s.iceAlert) alertParts.push(`🧊 再凍結: ${s.iceBadge}`);
         if (s.snowAlert) alertParts.push(`🌨️ 夜間降雪: ${s.snowBadge}`);
         if (s.pressureAlert) alertParts.push(`🌀 気圧: ${s.pressureBadge}`);
@@ -2901,7 +2933,7 @@
         txt.textContent = `⚠️ 注意・警戒あり：${alertParts.join(' ／ ')}`;
       } else {
         bar.className = 'simple-only mt-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/60 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-200 flex items-center justify-between gap-2 flex-wrap';
-        txt.textContent = `${s.jmaSummary} ／ 🧊 再凍結: ${s.iceBadge} ／ 🌨️ 夜間降雪: ${s.snowBadge} ／ 🌀 気圧: ${s.pressureBadge}`;
+        txt.textContent = `🧊 再凍結: ${s.iceBadge} ／ 🌨️ 夜間降雪: ${s.snowBadge} ／ 🌀 気圧: ${s.pressureBadge}`;
       }
     }
 
@@ -3966,7 +3998,7 @@
           const label = city.areaName || city.townName ? [city.areaName, city.townName].filter(Boolean).join(' ') : `緯度経度 ${lat.toFixed(3)}, ${lon.toFixed(3)}`;
           badge.innerHTML = `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" title="地理院地図で取得した位置を確認（画面中央の＋が現在地）" class="hover:underline">📍 ${escapeHtml(label)} ↗</a>`;
         } else {
-          badge.textContent = city ? city.region : '';
+          badge.textContent = '';
         }
       }
       if (!meta) return;
@@ -4215,98 +4247,80 @@
       });
     }
 
-    // 現在カード上の「警報・注意報」リンクを発表状況で色分け（警報=赤／注意報=黄／なし=灰）
-    function setCurrentWarningLinkState(state) {
-      const a = document.getElementById('currentJmaWarningLink');
-      const icon = document.getElementById('currentJmaWarningIcon');
-      const label = document.getElementById('currentJmaWarningLabel');
-      if (!a || !icon || !label) return;
-      const base = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-semibold text-xs border transition ';
-      const map = {
-        warning: ['🚨', '警報あり ↗', 'bg-rose-600 text-white border-rose-600 hover:bg-rose-700 dark:bg-rose-700 dark:border-rose-500 dark:hover:bg-rose-600'],
-        advisory: ['⚠️', '注意報あり ↗', 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700/70 dark:hover:bg-amber-900/60'],
-        none: ['✅', '警報・注意報なし ↗', 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'],
-        unknown: ['⚠️', '気象庁 警報・注意報 ↗', 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'],
-      };
-      const [ic, txt, cls] = map[state] || map.unknown;
-      icon.textContent = ic;
-      label.textContent = txt;
-      a.dataset.state = state;
-      a.className = base + cls;
+    // 概要は選択地点の現地時刻。欠測・通信失敗を「降らない」と扱わない。
+    function wxHeadlineFor(rows) {
+      if (wxOffline) return '最新予報を取得できません';
+      const time = h => (h >= 24 ? '翌' : '') + (h % 24) + '時台';
+      const wet = rows.find(r => r.snow > 0 || r.precip > 0 || r.rain > 0);
+      const incomplete = rows.some(r => r.precip === null || r.snow === null);
+      const peak = rows.reduce((a,b) => (b.wind ?? -1) > (a.wind ?? -1) ? b : a);
+      const wind = peak.wind >= 8 ? time(peak.hour) + 'に風速' + peak.wind.toFixed(1) + 'm/s' : '';
+      if (!wet && incomplete) return wind ? wind + '・降水データ不足' : '降水データ不足';
+      if (!wet) return wind || '雨・雪の予想なし';
+      const kind = wet.snow > 0 ? (wet.rain > 0 ? '雨・雪' : '雪') : wet.rain > 0 ? '雨' : '降水';
+      const text = time(wet.hour) + 'に' + kind + 'の予想';
+      return wind ? text + '・' + wind : text;
+    }
+    function wxNowValues(data, wind, hum, depth, snowfall) {
+      const month = Number(wxClock(data,new Date()).day.slice(5,7));
+      const snowy = wxValue(depth,0) !== null && (month >= 11 || month <= 4 || depth > 0 || snowfall > 0);
+      wxEl('wxNowWind').textContent = fmtNum(wxValue(wind,0),1,'—');
+      wxEl('wxNowLabel').textContent = snowy ? '積雪深' : '湿度';
+      wxEl('wxNowValue').textContent = fmtNum(snowy ? depth : wxValue(hum,0),0,'—');
+      wxEl('wxNowUnit').textContent = snowy ? 'cm' : '%';
+    }
+
+    function wxShowWarnings(state, names) {
+      const box = wxEl('jmaWarningBox');
+      box.dataset.state = state;
+      box.classList.toggle('is-alert-active', state === 'warning' || state === 'advisory');
+      wxEl('jmaWarningBadges').replaceChildren(...names.map(name => {
+        const span = document.createElement('span');
+        span.textContent = name;
+        return span;
+      }));
     }
 
     async function updateJmaWarningBox(city) {
       const seq = ++jmaWarningRenderSeq;
-      const areaEl = document.getElementById('jmaWarningAreaBadge');
-      const timeEl = document.getElementById('jmaWarningTime');
-      const badgesEl = document.getElementById('jmaWarningBadges');
-      if (!areaEl || !timeEl || !badgesEl) return;
-
-      const boxEl = document.getElementById('jmaWarningBox');
-      if (boxEl) boxEl.classList.remove('is-alert-active');
-      simpleAlertState.jmaCount = 0;
-      simpleAlertState.jmaSummary = '📢 警報確認中...';
-      updateSimpleCalmBar();
-
-      areaEl.textContent = `対象：${city.name}（確認中...）`;
+      const areaEl = wxEl('jmaWarningAreaBadge'), timeEl = wxEl('jmaWarningTime');
+      areaEl.textContent = '対象：' + city.name;
       timeEl.textContent = '';
       setKikikuruLinks(city);
       setJmaWarningLinks(null);
-      setCurrentWarningLinkState('unknown');
-      badgesEl.innerHTML = '<span class="text-slate-400">気象庁データを確認しています...</span>';
-
+      wxShowWarnings('pending',['警報・注意報を確認中…']);
       try {
         const areaData = await fetchJmaAreaTable();
         if (seq !== jmaWarningRenderSeq) return;
         const target = resolveJmaWarningTarget(city, areaData);
         setJmaWarningLinks(target);
-
         if (target.status !== 'ok') {
-          areaEl.textContent = `対象：${city.name}`;
-          badgesEl.innerHTML = `<span class="text-slate-500 dark:text-slate-400">${escapeHtml(target.reason)}</span>`;
-          simpleAlertState.jmaCount = 0;
-          simpleAlertState.jmaSummary = '📢 警報：自動照合対象外';
-          updateSimpleCalmBar();
+          wxShowWarnings('unknown',[target.status === 'overseas' ? '気象庁の警報・注意報 対象外' : '警報・注意報の地域を特定できません']);
+          areaEl.textContent += '　' + (target.reason || '').replace('上の気象庁ページ', '気象庁のページ');
           return;
         }
-
-        areaEl.textContent = `対象：${target.areaLabel}`;
+        areaEl.textContent = '対象：' + target.areaLabel;
         const reports = await fetchJmaWarningsForOffice(target.officeCode);
         if (seq !== jmaWarningRenderSeq) return;
-
         const { active, latestReportDt } = extractActiveJmaWarnings(reports, target);
-        if (latestReportDt) {
-          const dtObj = new Date(latestReportDt);
-          if (!isNaN(dtObj.getTime())) {
-            timeEl.textContent = `発表 ${dtObj.getMonth() + 1}/${dtObj.getDate()} ${fmtClock(dtObj)}`;
+        const dt = new Date(latestReportDt);
+        if (Number.isFinite(dt.getTime())) {
+          timeEl.textContent = `発表 ${dt.getMonth()+1}/${dt.getDate()} ${fmtClock(dt)}`;
+        }
+        if (active.length) {
+          wxShowWarnings(active.some(w => Number(w.level) >= 3) ? 'warning' : 'advisory',active.map(w => w.name));
+          if (active.length > 1 || active[0].level >= 4) {
+            Array.from(wxEl('jmaWarningBadges').children).forEach((el,i) => {
+              el.className = 'rounded-md px-2 py-1 ' + jmaWarningLevelClass(active[i].level);
+            });
           }
-        }
-
-        const hasWarning = active.some((w) => Number(w.level) >= 3);
-        setCurrentWarningLinkState(active.length === 0 ? 'none' : (hasWarning ? 'warning' : 'advisory'));
-        if (active.length === 0) {
-          if (boxEl) boxEl.classList.remove('is-alert-active');
-          badgesEl.innerHTML = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70">✅ 現在、発表中の警報・注意報はありません</span>';
-          simpleAlertState.jmaCount = 0;
-          simpleAlertState.jmaSummary = '✅ 警報・注意報なし';
+        } else if (latestReportDt) {
+          wxShowWarnings('none',['警報・注意報なし（河川氾濫を除く）']);
         } else {
-          if (boxEl) boxEl.classList.add('is-alert-active');
-          badgesEl.innerHTML = active.map((w) =>
-            `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-bold ${jmaWarningLevelClass(w.level)}">${escapeHtml(w.name)}</span>`
-          ).join('');
-          simpleAlertState.jmaCount = active.length;
-          simpleAlertState.jmaSummary = `⚠️ 警報・注意報 ${active.length}件`;
+          wxShowWarnings('unknown',['警報・注意報の発表状況を確認できません']);
         }
-        updateSimpleCalmBar();
       } catch (err) {
-        if (seq !== jmaWarningRenderSeq) return;
-        if (boxEl) boxEl.classList.remove('is-alert-active');
-        areaEl.textContent = `対象：${city.name}`;
-        timeEl.textContent = '';
-        badgesEl.innerHTML = '<span class="text-amber-700 dark:text-amber-300 font-medium">⚠️ 自動取得できませんでした（通信・CORS制限または仕様変更の可能性）。上の「気象庁 警報・注意報 ↗」から直接ご確認ください。</span>';
-        simpleAlertState.jmaCount = 0;
-        simpleAlertState.jmaSummary = '⚠️ 警報取得不可';
-        updateSimpleCalmBar();
+        if (seq === jmaWarningRenderSeq) wxShowWarnings('unknown',['警報・注意報を取得できません']);
       }
     }
 
@@ -4804,12 +4818,15 @@
       const am = amedasLatestByCity[city.id];
       const hasAmTemp = am && am.temp != null;
       const obsEl = document.getElementById('currentObservedAt');
+      wxEl('wxStamp').textContent = wxOffline ? '保存データ' : hasAmTemp
+        ? (am.timeStr || '') + ' 観測' : (cur.time ? fmtTimeOnly(cur.time) + ' ' : '') + 'モデル値';
       if (hasAmTemp) {
         obsEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-medium">● アメダス「${escapeHtml(am.stationName)}」${fmtStationDist(am.stationDistKm)} ${escapeHtml(am.timeStr)} 実測値</span><span class="text-slate-400 dark:text-slate-500">（予報・体感はモデル値）</span>`;
       } else {
         obsEl.textContent = cur.time ? `${fmtTimeOnly(cur.time)} 時点のモデル推定値` : 'モデル推定値';
       }
 
+      if (city.region && city.id !== 'current_location') obsEl.prepend(city.region + '　');
       const effToday = getEffectiveTodayTemps(city, data);
       const dayCache = amedas10mCache[`${city.id}_today`] || null;
       const dayStats = dayCache?.stats || null;
@@ -4884,15 +4901,17 @@
       if (minWrap) minWrap.title = effToday.minTooltip;
 
       const tomIdx = 2;
-      if (daily.time && daily.time.length > tomIdx) {
-        const tomW = decodeWeatherCode(daily.weather_code[tomIdx], 1);
-        document.getElementById('tomorrowLabel').textContent = `明日 ${fmtShortDate(daily.time[tomIdx], 1)}`;
-        document.getElementById('tomorrowIcon').textContent = tomW.icon;
-        document.getElementById('tomorrowMax').textContent = fmtNum(daily.temperature_2m_max[tomIdx], 1);
-        document.getElementById('tomorrowMin').textContent = fmtNum(daily.temperature_2m_min[tomIdx], 1);
-        document.getElementById('tomorrowPop').textContent = fmtNum(daily.precipitation_probability_max[tomIdx], 0);
-        const tomBox = document.getElementById('tomorrowMiniBox');
-        if (tomBox) tomBox.title = '最高・最低：Open-Meteo（モデル予報・0〜24時）';
+      wxEl('wxTomorrow').hidden = !daily.time?.[tomIdx] || wxOffline;
+      if (!wxEl('wxTomorrow').hidden) {
+        wxEl('wxTomorrow').dataset.date = daily.time[tomIdx];
+        const tomW = wxValue(daily.weather_code?.[tomIdx]) === null ? null : decodeWeatherCode(daily.weather_code[tomIdx], 1);
+        wxEl('tomorrowLabel').textContent = `明日 ${fmtShortDate(daily.time[tomIdx], 1)}`;
+        wxEl('tomorrowIcon').textContent = tomW?.icon || '';
+        wxEl('wxTomorrowCondition').textContent = tomW?.label || '';
+        wxEl('tomorrowMax').textContent = fmtNum(daily.temperature_2m_max?.[tomIdx], 1);
+        wxEl('tomorrowMin').textContent = fmtNum(daily.temperature_2m_min?.[tomIdx], 1);
+        wxEl('tomorrowPop').textContent = fmtNum(daily.precipitation_probability_max?.[tomIdx], 0);
+        wxEl('wxTomorrowSource').textContent = '最高・最低　Open-Meteo（0〜24時）';
         applyJmaTomorrowTemps(getSelectedCity(), daily.time[tomIdx]);
       }
 
@@ -4983,6 +5002,7 @@
         ? Number(am.snow)
         : (dayStats && dayStats.latestSnow != null ? dayStats.latestSnow : null);
 
+      wxNowValues(data, windSpd, humVal, amSnow, dayStats?.snowfallDay);
       if (amSnow !== null) {
         let deltaText = '';
         if (dayStats && dayStats.latestSnow != null && dayStats.earliestSnow != null) {
@@ -5994,14 +6014,13 @@
       return result;
     }
     async function applyJmaTomorrowTemps(city, tomorrowDate) {
-      const box = document.getElementById('tomorrowMiniBox');
       const best = await loadJmaTemps(city);
-      if (!best || getSelectedCity() !== city) return;
-      const mx = best.max[tomorrowDate]; const mn = best.min[tomorrowDate];
+      if (!best || getSelectedCity() !== city || wxEl('wxTomorrow').dataset.date !== tomorrowDate) return;
+      const mx = best.max[tomorrowDate], mn = best.min[tomorrowDate];
       if (mx == null && mn == null) return;
-      if (mx != null) document.getElementById('tomorrowMax').textContent = String(mx);
-      if (mn != null) document.getElementById('tomorrowMin').textContent = String(mn);
-      if (box) box.title = `最高・最低：気象庁の予報（${best.name}・最高は日中9〜18時、最低は朝0〜9時）`;
+      if (mx != null) wxEl('tomorrowMax').textContent = String(mx);
+      if (mn != null) wxEl('tomorrowMin').textContent = String(mn);
+      wxEl('wxTomorrowSource').textContent = `気象庁（${best.name}）　${mx != null ? '最高 9〜18時' : '最高はOpen-Meteo'} ／ ${mn != null ? '最低 0〜9時' : '最低はOpen-Meteo'}`;
     }
 
     async function ensureAmedasTable() {
@@ -9139,6 +9158,7 @@
       const {day,hour} = wxClock(data,new Date());
       const index = wxIndex(data);
       const rows = Array.from({length:6},(_,i)=>wxSlot(data,index,day,hour+i));
+      wxEl('wxHeadline').textContent = wxHeadlineFor(rows);
       const end = hour + 6;
       wxEl('wxPeriod').textContent = `${hour}時〜${end>=24?'翌':''}${end%24}時の予報`;
       const totals = (key,op) => rows.every(s=>s[key]!==null) && !wxOffline ?
@@ -9153,7 +9173,6 @@
       const notes = [];
       if (snow > 0) notes.push(`降雪のピークは${time(peak('snow'))}（${peak('snow').snow.toFixed(1)} cm）`);
       else if (precip > 0) notes.push(`降水のピークは${time(peak('precip'))}（${peak('precip').precip.toFixed(1)} mm）`);
-      else if (precip === 0 && snow === 0) notes.push('この6時間は降水量の予想が0 mmです');
       if (wind > 0 && rows.some(r=>r.wind<wind)) notes.push(`風が最も強いのは${time(peak('wind'))}`);
       if ([precip,snow,wind].includes(null)) notes.push('— はデータ不足');
       wxEl('wxOutlook').textContent = wxOffline ? '最新予報を取得できません。再試行してください。' : notes.join('。');
@@ -9873,7 +9892,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v19.4';
+    const BOARD_VERSION = 'v19.5';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

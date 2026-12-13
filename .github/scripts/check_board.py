@@ -105,6 +105,52 @@ def test_forecast(page, width):
       renderAll();
     }""")
     expect(page.locator('#wxSky')).to_have_attribute('data-sky','snow')
+    expect(page.locator('#wxHeadline')).to_contain_text('9時台に雨・雪の予想')
+    expect(page.locator('#wxHeadline')).to_contain_text('11時台に風速11.0m/s')
+    expect(page.locator('#wxStamp')).to_contain_text('モデル値')
+    expect(page.locator('#wxSnow')).to_be_hidden()
+    expect(page.locator('#mainObsPanel')).to_be_hidden()
+    expect(page.locator('#tomorrowMax')).to_be_hidden()
+    expect(page.locator('#wxWorkPreview')).to_be_hidden()
+    page.evaluate("""() => {
+      const data=weatherDataByCity[selectedCityId];
+      const check=(pass,label)=>{if(!pass) throw Error(label)};
+      const row={precip:0,snow:0,rain:0,wind:0,hour:23};
+      check(wxHeadlineFor([row])==='雨・雪の予想なし','dry');
+      check(wxHeadlineFor([row,{...row,hour:24,snow:1}])==='翌0時台に雪の予想','next day');
+      check(wxHeadlineFor([{...row,snow:null}])==='降水データ不足','missing snow');
+      check(wxHeadlineFor([{...row,precip:null}])==='降水データ不足','missing precip');
+      wxOffline=true;
+      check(wxHeadlineFor([row]).includes('取得できません'),'offline forecast');
+      wxOffline=false;
+      wxNowValues(data,1.2,73,36,0);
+      check(wxEl('wxNowLabel').textContent==='積雪深' && wxEl('wxNowValue').textContent==='36','snow depth');
+      wxNowValues(data,1.2,73,0,0);
+      check(wxEl('wxNowLabel').textContent==='積雪深' && wxEl('wxNowValue').textContent==='0','zero depth');
+      wxNowValues(data,null,73,null,null);
+      check(wxEl('wxNowLabel').textContent==='湿度' && wxEl('wxNowWind').textContent==='—','fallback');
+      wxShowWarnings('advisory',['なだれ注意報']);
+    }""")
+    expect(page.locator('#jmaWarningBadges')).to_have_text('なだれ注意報')
+    expect(page.locator('#jmaWarningBadges')).to_be_visible()
+    page.locator('#jmaWarningBox > summary').click()
+    expect(page.locator('#currentJmaWarningLink')).to_be_visible()
+    expect(page.locator('#currentKikikuruLink')).to_be_visible()
+    page.locator('#jmaWarningBox > summary').click()
+    page.evaluate("wxShowWarnings('warning',['大雪警報','なだれ注意報','強風注意報'])")
+    expect(page.locator('#jmaWarningBadges > span')).to_have_count(3)
+    expect(page.locator('#jmaWarningBadges > span').last).to_be_visible()
+    page.evaluate("wxShowWarnings('unknown',['警報・注意報を取得できません'])")
+    expect(page.locator('#jmaWarningBadges')).to_contain_text('取得できません')
+    page.locator('#wxTomorrow > summary').click()
+    expect(page.locator('#tomorrowMax')).to_be_visible()
+    page.locator('#wxTomorrow > summary').click()
+    page.locator('#wxBrief > summary').click()
+    expect(page.locator('#wxSnow')).to_be_visible()
+    page.locator('#wxBrief > summary').click()
+    page.locator('#wxToday > summary').click()
+    expect(page.locator('#mainObsPanel')).to_be_visible()
+    expect(page.locator('#currentMoonChip')).to_be_visible()
     expect(page.locator('#wxSnow')).to_contain_text('2.5')
     expect(page.locator('[data-forecast-hour="9"]')).to_contain_text('2.5')
     expect(page.locator('#dryWindowBanner')).to_contain_text('データ不足')
@@ -120,13 +166,14 @@ def test_forecast(page, width):
       if (c.hour!==23 || wxTime(c.day,c.hour+1)!=='2026-01-16T00:00') throw Error('day crossing');
       renderBrief(base);
     }""")
-    expect(page.locator('#wxWorkPreview')).to_contain_text('11時台')
     def check_size():
         check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{width}px forecast overflow')
         if page.locator('#errorBanner').is_visible():
             raise RuntimeError(page.locator('#errorMessage').inner_text())
     check_size()
     page.locator('#wxOpenSite').click()
+    expect(page.locator('#wxWorkPreview')).to_be_visible()
+    expect(page.locator('#wxWorkPreview')).to_contain_text('11時台')
     expect(page.locator('#wxHourDetail')).to_contain_text('中止検討')
     check_size()
     page.locator('#wxTrack [data-hour="9"]').click()
@@ -143,6 +190,13 @@ def test_forecast(page, width):
     check_size()
     page.locator('#modeFullBtn').click()
     expect(page.locator('#wxOpenSite')).to_be_visible()
+    page.locator('#wxToday > summary').click()
+    expect(page.locator('#wxOpenSite')).to_be_hidden()
+    page.clock.set_fixed_time("2026-07-15T00:00:00Z")
+    page.evaluate("wxNowValues(weatherDataByCity[selectedCityId],1.2,73,0,0)")
+    expect(page.locator('#wxNowLabel')).to_have_text('湿度')
+    expect(page.locator('#wxNowValue')).to_have_text('73')
+    page.clock.set_fixed_time("2026-01-14T22:20:00Z")
     print(f'{width}px forecast, missing values and work hours OK',flush=True)
 
 
