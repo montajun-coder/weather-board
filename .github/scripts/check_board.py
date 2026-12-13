@@ -53,6 +53,84 @@ def local_asset(route):
     path = ROOT / name
     route.fulfill(body=path.read_bytes(), content_type=TYPES[path.suffix])
 
+def test_ten_days(page,width):
+    from playwright.sync_api import expect
+    page.evaluate("""() => {
+      const city=getSelectedCity(),data=structuredClone(weatherDataByCity[city.id]);
+      const d=data.daily;
+      Object.assign(d,{temperature_2m_min:[0,-7.8,-4,-5,-3,-4,-2,-4,-8.3,-21.3,-22.2],
+        temperature_2m_max:[0,-0.9,-2,0,5,5,4,1,-3.9,-5.6,-2.1],
+        precipitation_probability_max:[0,18,100,100,0,71,91,45,30,31,null],
+        snowfall_sum:[0,0,4.7,null,0,0.2,0.5,0,1,12,24],
+        weather_code:[0,85,85,71,45,85,85,3,71,71,73]});
+      renderDailyList(city,data);
+      const test=(v,l)=>{if(!v) throw Error(l)};
+      test(wxHolidays.has('20260922') && wxHolidays.has('20270322'),'Japanese holidays');
+      test(!buildDailyComment(71,-3,0,0,0).includes('真冬日'),'0 degree boundary');
+      const sample=(ymd,next,end,value,stationId='s')=>{
+        const src={};
+        for(let i=0;i<=end;i++){
+          const key=i===24 ? next+'000000' : ymd+String(i).padStart(2,'0')+'0000';
+          src[key]={snow:[28+i],snow1h:[i===0?55:value],precipitation1h:[0.5]};
+        }
+        return {ymd,stationId,snowStationId:stationId,snowStationName:'札幌',stats:{},
+          accum:wxAccumHours(src,src,ymd,next+'000000',end),rows1h:[{time:'07:00',snowCm:35}]};
+      };
+      const t=sample('20260115','20260116',7,0), y=sample('20260114','20260115',24,1);
+      const range=(a,b)=>wxAccumRange(t,y,'snow',a,b).value;
+      test(range(-24,0)===24 && range(0,7)===0 && range(-17,7)===17 && range(-6,6)===6,'day boundary');
+      test(wxAccumRange(t,y,'rain',-17,7).value===12,'rain total');
+      test(wxAccumRange(t,{...y,snowStationId:'other'},'snow',-17,7).value===null,'station mismatch');
+      t.accum.snow[3]=null;
+      test(range(0,7)===null && range(4,7)===0,'gap');
+      t.accum.snow[3]=0;
+      const derived=wxAccumHours({}, {'20260115000000':{snow:[10]},'20260115010000':{snow:[12]},'20260115030000':{snow:[20]}},'20260115','20260116000000',3);
+      test(derived.estimated && derived.snow[1]===2 && derived.snow[3]===null,'depth fallback gap');
+      const old=amedas10mCache;
+      try {
+        amedas10mCache={[city.id+'_today']:t,[city.id+'_yesterday']:y};
+        renderAccum(city,data);
+      } finally {amedas10mCache=old;}
+    }""")
+    q=page.locator
+    expect(q('#dailyForecastList details')).to_have_count(10)
+    expect(q('#dailyForecastList details[open]')).to_have_count(0)
+    expect(q('#dailyMetrics')).to_contain_text('-22.2℃')
+    expect(q('#dailyMetrics')).to_contain_text('5日')
+    expect(q('.day-entry:nth-of-type(2) summary')).to_contain_text('4.7')
+    expect(q('.day-entry:nth-of-type(3) summary')).to_contain_text('—')
+    expect(q('#accValues')).to_contain_text('35')
+    expect(q('#accValues')).to_contain_text('07:00まで')
+    expect(q('#accValues')).to_contain_text('24 cm')
+    q('#snowStrip > summary').click()
+    expect(q('#accDetails')).to_contain_text('17 cm')
+    expect(q('#accDetails')).to_contain_text('昨夜18時〜今朝6時')
+    expect(q('#accDetails')).to_contain_text('出勤前')
+    q('#snowStrip > summary').click()
+    q('.day-entry:nth-of-type(2) summary').click()
+    expect(q('.day-entry:nth-of-type(2) .temp-bar-track')).to_be_visible()
+    expect(q('.day-entry[open]')).to_have_count(1)
+    q('#dailyExtraToggle').click()
+    expect(q('.day-entry[open]')).to_have_count(10)
+    q('#dailyExtraToggle').click()
+    expect(q('.day-entry[open]')).to_have_count(0)
+    def fits():
+        issues=page.evaluate("""() => Array.from(document.querySelectorAll('.day-cols > span,#accValues > span'))
+            .filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>[el.textContent,el.clientWidth,el.scrollWidth])""")
+        check(not issues, f'forecast clipping {issues}')
+        check(page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'forecast overflow')
+    fits()
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        fits()
+        page.set_viewport_size({'width':390,'height':844})
+    page.evaluate("""() => {
+      const city=getSelectedCity(),data=weatherDataByCity[city.id];
+      renderDailyList(city,data);renderAccum(city,data);
+    }""")
+    print(f'{width}px compact ten-day summary and snow totals OK',flush=True)
+
+
 def test_forecast(page, width):
     """Deterministic local forecast, no accounts, location or API traffic."""
     from playwright.sync_api import expect
@@ -594,6 +672,7 @@ def smoke(version):
             page.reload()
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
+            test_ten_days(page,w)
             test_charts(page,w)
             test_radar(page,w,assets)
             check(not errors, str(errors))
