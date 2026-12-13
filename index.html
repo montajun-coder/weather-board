@@ -1052,9 +1052,97 @@
       #sceneGallery .gallery-controls {width:100%;padding:5px 10px 10px}
       #galleryNote,#galleryTime,.gallery-options {margin-top:6px}
     }
+    /* 都市カードと、天気タブの目次 */
+    #cityButtons {gap:7px;padding:3px 2px 6px;scroll-padding-inline:2px}
+    #cityButtons .city-tile {position:relative;flex:none;min-width:0;border-radius:14px;scroll-snap-align:start;
+      background:var(--soft);border:1px solid var(--line);box-shadow:0 2px 4px #06182a0d;color:var(--ink)}
+    #cityButtons .city-tile[data-active=true] {border-color:#23b9db;box-shadow:0 0 0 1px #23b9db,0 3px 6px #00527135;
+      background:linear-gradient(130deg,#09577e,#007590);color:white}
+    #cityButtons .city-pick {display:block;width:100%;text-align:left;padding:7px 10px;border-radius:inherit;background:transparent;color:inherit}
+    .city-pick > span {display:flex;align-items:center;gap:6px;font-size:16px;font-weight:750;line-height:1.4}
+    .city-pick > strong {display:block;font-size:14px;font-weight:650;line-height:21px;margin:0 26px 2px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    #cityButtons .city-pin {position:absolute;top:0;right:0;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:transparent;color:var(--mute)}
+    #cityButtons .city-pin[aria-pressed=true] {color:#a56600}
+    html.dark #cityButtons .city-pin[aria-pressed=true],#cityButtons [data-active=true] .city-pin[aria-pressed=true] {color:#ffda7e}
+    #cityButtons [data-active=true] .city-pin {color:white}
+    #cityButtons button:focus-visible,#wxDock :focus-visible,#dockCity:focus-within,#boardMenu button:focus-visible {outline:2px solid var(--sea);outline-offset:-2px}
+    @media(max-width:639px),(max-width:1024px) and (orientation:portrait){
+      #cityButtons .city-tile {width:clamp(110px,30vw,143px)}
+    }
+    html.simple-mode #cityButtons .city-tile {width:125px}
+    #wxSky {touch-action:pan-y pinch-zoom}
+    #openBoardMenu[hidden],#wxDock[hidden],#boardMenu [hidden],#wxDock [hidden],[data-board-hidden],#forecastRightCol[hidden] {display:none!important}
+    #wxDock,#boardMenu {background:white;color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 22px #06182a26}
+    html.dark :is(#boardMenu,#wxDock) {background:#11243b;color-scheme:dark}
+    #wxDock {position:fixed;top:var(--navEdge,0px);z-index:42;left:50%;transform:translateX(-50%);width:min(100%,680px);border-radius:0 0 15px 15px;
+      display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    #wxDock button,#dockCity {min-height:44px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--sea)}
+    #dockTop {font-size:22px;min-width:36px}
+    #dockCity {min-width:0;position:relative;gap:4px}
+    #dockName {overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+    #dockSelect {cursor:pointer;position:absolute;inset:0;width:100%;height:100%;opacity:0}
+    #dockSnow {font-size:12px;color:var(--mute)}
+    #dockSnow:empty {display:none}
+    #dockIcon {flex:none}
+    #dockTemp {font-size:16px}
+    #wxDock #dockAlert {font-size:12px;color:var(--mute);padding:0 3px}
+    #wxDock #dockAlert[data-state=warning] {background:#ad2042;color:#fff}
+    #wxDock #dockAlert[data-state=advisory] {background:#ffdb84;color:#503100}
+    #dockJump {min-width:42px}
+    @media(max-width:480px){#wxDock{gap:4px;padding:0 3px}#wxDock #dockCity{padding:0 2px}#wxDock:has(#dockAlert:not([hidden])) #dockSnow {display:none}}
+    @media(max-width:359px){#wxDock #dockSnow,#wxDock #dockIcon {display:none}#wxDock {font-size:13px}}
+    html:has(#boardMenu[open]) {overflow:hidden}
+    #boardMenu {padding:14px 16px 17px;border-radius:20px;width:min(94vw,420px);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;margin:auto}
+    #boardMenu::backdrop {background:#031026b5}
+    #boardMenu button {min-height:44px;min-width:42px;border-radius:10px;color:var(--sea);font-size:14px;font-weight:650}
+    #boardMenu button:hover:not(:disabled) {background:var(--soft)}
+    #boardMenu button:disabled {opacity:.3}
+    .bm-head,.bm-controls,#bmRows > div,#bmRows label,#bmFeed button {display:flex;align-items:center;justify-content:space-between;gap:4px}
+    #boardTitle {font-weight:700;font-size:18px}
+    #bmFeed button {width:100%;padding:0 10px}
+    #bmFeed button::after {content:"›";font-size:20px}
+    #bmFeed button:not(:first-child),#bmRows > div {border-top:1px solid var(--line)}
+    #boardMenu #bmEdit,#boardMenu #bmApply {color:#fff;background:#036d91;padding:0 18px}
+    #bmEdit {width:100%;margin-top:8px}
+    #bmConfig p {font-size:13px;color:var(--mute);margin:4px 0 12px}
+    #bmRows label {flex:1;min-height:50px;justify-content:flex-start;gap:9px;font-size:14px;cursor:pointer}
+    #bmRows input {width:18px;height:18px;accent-color:#067598;flex:none}
+    #bmRows button {font-size:18px}
+    .bm-controls {margin-top:14px}
+    #tab-forecast :is(section,details,.day-entry) {scroll-margin-top:calc(var(--navEdge,0px) + 54px)}
+    html:not(.simple-mode) #forecastLeftCol,html:not(.simple-mode) #forecastRightCol {display:flex;flex-direction:column;gap:1.25rem}
+    html:not(.simple-mode) #tab-forecast :is(#forecastLeftCol,#forecastRightCol)>* {margin-top:0}
+    #dockIcon svg {display:block;width:22px;height:22px}
+    html:not(.simple-mode) #tab-forecast:has(#forecastRightCol[hidden]) #forecastLeftCol {grid-column:1/-1}
+    #conditionDetailCard {container-type:inline-size}
+    @container(max-width:540px){#conditionAssessGrid {grid-template-columns:minmax(0,1fr)}}
+
   </style>
 </head>
 <body class="min-h-screen antialiased">
+  <div id="wxDock" hidden role="region" aria-label="現在の天気と移動">
+    <button type="button" id="dockTop" aria-label="ページの先頭へ">↑</button>
+    <label id="dockCity"><span id="dockName"></span><span aria-hidden="true">⌄</span><select id="dockSelect" aria-label="表示都市を切り替え"></select></label>
+    <span id="dockIcon" aria-hidden="true"></span><strong id="dockTemp"></strong>
+    <span id="dockSnow"></span>
+    <button type="button" id="dockAlert" hidden></button>
+    <button type="button" id="dockJump" aria-haspopup="dialog">目次</button>
+  </div>
+  <dialog id="boardMenu" aria-labelledby="boardTitle">
+    <div class="bm-head"><h2 id="boardTitle">天気の目次</h2><button type="button" id="bmClose" aria-label="閉じる">✕</button></div>
+    <div id="bmBrowse">
+      <div id="bmFeed"></div>
+      <button id="bmEdit" type="button">表示順・表示項目を変更</button>
+    </div>
+    <div id="bmConfig" hidden>
+      <p>現在の天気と警報・注意報は先頭に固定します。チェックを外すと通常版で非表示になります。</p>
+      <div id="bmRows"></div>
+      <div class="bm-controls">
+        <button type="button" id="bmReset">標準に戻す</button>
+        <button type="button" id="bmApply">保存する</button>
+      </div>
+    </div>
+  </dialog>
   <div id="appContainer" class="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-5">
 
     <!-- ヘッダー -->
@@ -1100,6 +1188,7 @@
             <span>リンク集</span>
           </button>
           <div id="toolbarExtras" class="hidden sm:flex items-center gap-1.5 flex-wrap">
+          <button id="boardSettings" type="button" aria-haspopup="dialog" class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">☷ 天気の表示設定</button>
           <button id="openCityManagerBtn" type="button"
             class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
             <span>⚙️</span>
@@ -1174,10 +1263,11 @@
             <span>📋</span>
             <span>全都市を一覧比較</span>
           </button>
+          <button id="openBoardMenu" type="button" aria-haspopup="dialog" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300">☰ 目次</button>
           <span id="geoStatusMsg" class="hidden text-xs text-slate-500 dark:text-slate-400"></span>
         </div>
         <p id="cityDragHint" class="hidden sm:block text-[11px] text-slate-400 dark:text-slate-500">
-          ※マウスでドラッグ（タブレットは長押しドラッグ）で表示順を並び替えできます
+          ★で先頭に固定。ドラッグで同じグループ内を並べ替え（タブレットは長押し）
         </p>
       </div>
     </section>
@@ -1453,7 +1543,7 @@
       </section>
 
       <!-- 昨日〜今日〜明日の連続推移チャート（気温・降水 / 気圧・風速切替） -->
-      <section class="simple-hide card p-5 sm:p-6 met-host">
+      <section id="hourlyCard" class="simple-hide card p-5 sm:p-6 met-host">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div>
             <h3 id="hourlyChartTitle" class="text-base font-bold text-slate-900 dark:text-white">昨日・今日・明日の気温・降水確率推移</h3>
@@ -1469,7 +1559,7 @@
       </section>
 
       <!-- 天気の概要カード -->
-      <section class="simple-hide card p-5 sm:p-6 space-y-3">
+      <section id="summaryCard" class="simple-hide card p-5 sm:p-6 space-y-3">
         <h3 class="text-base font-bold text-slate-900 dark:text-white">天気の概要</h3>
         <div class="space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           <div class="flex items-start gap-2.5">
@@ -2479,7 +2569,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v21.1 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v21.2 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -2821,6 +2911,26 @@
 
     let cities = loadStoredCities();
     const initialUiState = loadUiState();
+    const boardCards={
+      dayPanel:'24時間予報',radarCard:'雨雲・雪雲レーダー',dayBoard:'気象庁の週間予報',
+      conditionDetailCard:'路面・気圧と詳細',hourlyCard:'昨日・今日・明日のグラフ',summaryCard:'天気の概要'
+    };
+    const boardFolds=['snowStrip','snowPlan','wxBrief','wxToday','wxTomorrow','radarSettings'];
+    function boardPreferences(input={}){
+      const keys=Object.keys(boardCards);
+      const valid=(list,allowed)=>Array.isArray(list)?Array.from(new Set(list.filter(k=>allowed.includes(k)))):[];
+      return {
+        order:[...new Set([...valid(input?.order,keys),...keys])],
+        hidden:valid(input?.hidden,keys),
+        pinned:valid(input?.pinned,cities.map(c=>c.id)),
+        expanded:valid(input?.expanded,boardFolds)
+      };
+    }
+    let boardPrefs=boardPreferences(initialUiState.boardPrefs);
+    function boardCities(){
+      const pinned=new Set(boardPrefs.pinned);
+      return cities.filter(c=>pinned.has(c.id)).concat(cities.filter(c=>!pinned.has(c.id)));
+    }
     const wxLimitValue=value=>[1,3,5,10,15,20].includes(value)?value:5;
     let snowLimit=wxLimitValue(initialUiState.snowLimit);
     let hourList=initialUiState.hourList===true;
@@ -3171,7 +3281,7 @@
       try {
         localStorage.setItem(UI_STATE_KEY, JSON.stringify({
           selectedCityId,
-          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen, sceneMotion,
+          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen, sceneMotion, boardPrefs,
           radarSpeedMs,
           autoRefreshEnabled,
           showRadarCityPins,
@@ -3267,6 +3377,7 @@
     function applySimpleMode(enabled, persist = true) {
       simpleMode = Boolean(enabled);
       document.documentElement.classList.toggle('simple-mode', simpleMode);
+      boardLayout();
 
       const container = document.getElementById('appContainer');
       if (container) {
@@ -4211,6 +4322,9 @@
     }
 
     function setActiveTab(tabName) {
+      wxEl('openBoardMenu').hidden=tabName!=='forecast';
+      wxEl('dockJump').parentElement.hidden=true;
+      requestAnimationFrame(boardDock);
       activeTab = tabName;
       if (tabName !== 'forecast') {
         stopRadarPlay();
@@ -4274,6 +4388,211 @@
 
     /* ===== 都市ボタン ===== */
     // 横スクロール表示（スマホ・簡易版）のとき、選択中の都市ボタンが見える位置へ横方向だけ寄せる
+    const boardWide=matchMedia('(min-width:1280px)');
+    const boardMobile=matchMedia('(max-width:639px), (max-width:1024px) and (orientation:portrait)');
+    function boardLayout(){
+      // 簡易版は元の構成を維持。地図を全画面にした間は復帰位置だけを移す。
+      const left=wxEl('forecastLeftCol'),right=wxEl('forecastRightCol');
+      const shown=boardPrefs.order.filter(id=>!boardPrefs.hidden.includes(id));
+      const put=(parent,id)=>{
+        const card=wxEl(id);
+        card.toggleAttribute('data-board-hidden',!simpleMode&&boardPrefs.hidden.includes(id));
+        if(id==='radarCard'){
+          parent.append(radarHome);
+          if(radarDialog.open)return;
+        }
+        parent.append(card);
+      };
+      if(simpleMode){
+        right.hidden=false;
+        for(const id of ['dayPanel','hourlyCard','summaryCard'])put(left,id);
+        for(const id of ['radarCard','dayBoard'])put(right,id);
+        wxEl('conditionDetailCard').removeAttribute('data-board-hidden');
+        right.after(wxEl('conditionDetailCard'));
+      }else{
+        const split=boardWide.matches;
+        right.hidden=shown.length<2;
+        boardPrefs.order.forEach(id=>{
+          const i=shown.indexOf(id);
+          put(i>0&&(!split||i%2===1)?right:left,id);
+        });
+        if(boardPrefs.hidden.includes('radarCard'))stopRadarPlay();
+      }
+      requestAnimationFrame(()=>{sizeRadar();metResize();wxDrawDay();boardDock()});
+    }
+    function boardEdge(){
+      return boardMobile.matches||simpleMode?0:wxEl('mainTabsNav').offsetHeight+12;
+    }
+    function boardDock(){
+      const bar=wxEl('wxDock'),sky=wxEl('wxSky'),top=boardEdge();
+      const style=document.documentElement.style;
+      if(style.getPropertyValue('--navEdge')!==top+'px')style.setProperty('--navEdge',top+'px');
+      bar.hidden=simpleMode||activeTab!=='forecast'||!sky.offsetHeight||sky.dataset.city!==String(selectedCityId)||
+        sky.getBoundingClientRect().bottom>top;
+    }
+    function boardReadout(){
+      const weather=wxEl('currentCondition').textContent;
+      wxEl('dockName').textContent=wxEl('currentCityName').textContent;
+      wxEl('dockIcon').replaceChildren(...Array.from(wxEl('currentIcon').children,c=>c.cloneNode(true)));
+      wxEl('dockTemp').textContent=wxEl('currentTemp').textContent+'℃';
+      wxEl('dockTemp').title=weather+'　'+wxEl('wxStamp').textContent;
+      const depth=wxEl('accValues').querySelector('b');
+      const showDepth=!wxEl('snowStrip').hidden&&depth?.textContent.includes('cm')&&!depth.textContent.includes('—');
+      wxEl('dockSnow').textContent=showDepth?'積雪 '+depth.textContent:'';
+      const state=wxEl('jmaWarningBox').dataset.state;
+      const alert=wxEl('dockAlert');
+      alert.hidden=state==='none';
+      alert.dataset.state=state;
+      alert.textContent=({warning:'⚠ 警報',advisory:'⚠ 注意報',pending:'確認中',unknown:'発表不明'})[state]||'防災';
+      alert.title=wxEl('jmaWarningBadges').textContent;
+      if(wxOffline)wxEl('dockTemp').textContent='保存値';
+      boardDock();
+    }
+    function boardJump(id){
+      if(id==='top'){
+        scrollTo({top:0,behavior:'instant'});
+        wxEl('openBoardMenu').focus({preventScroll:true});
+        return;
+      }
+      const card=wxEl(id);
+      if(!card||!card.offsetHeight)return;
+      if(id==='jmaWarningBox')card.open=true;
+      const target=id==='jmaWarningBox'?card.querySelector('summary'):card;
+      if(target===card)card.tabIndex=-1;
+      target.focus({preventScroll:true});
+      const offset=boardEdge()+(id==='nowCard'?8:54);
+      window.scrollTo({top:window.scrollY+card.getBoundingClientRect().top-offset,behavior:'instant'});
+      boardDock();
+    }
+    let switchSeq=0;
+    async function boardSwitch(id,keepPlace){
+      if(!cities.some(c=>c.id===id))return;
+      const seq=++switchSeq;
+      const boundary=boardEdge()+54;
+      const y=window.scrollY;
+      const anchor=keepPlace&&[wxEl('nowCard'),...boardPrefs.order.map(wxEl)]
+        .filter(c=>c.offsetHeight&&c.getBoundingClientRect().bottom>boundary)
+        .sort((a,b)=>Math.abs(a.getBoundingClientRect().top-boundary)-Math.abs(b.getBoundingClientRect().top-boundary))[0];
+      const oldTop=anchor&&anchor.getBoundingClientRect().top;
+      selectedCityId=id;
+      saveUiState();
+      if(!weatherDataByCity[id])await loadAllWeather(true);
+      else renderAll();
+      if(seq!==switchSeq||selectedCityId!==id)return;
+      if(anchor&&anchor.offsetHeight&&activeTab==='forecast'){
+        const shift=anchor.getBoundingClientRect().top-oldTop;
+        window.scrollTo({top:Math.max(0,window.scrollY+shift),behavior:'instant'});
+      }else if(!keepPlace&&activeTab==='forecast')window.scrollTo({top:y,behavior:'instant'});
+      boardReadout();
+    }
+    function setupBoard(){
+      const menu=wxEl('boardMenu'),feed=wxEl('bmFeed'),rows=wxEl('bmRows');
+      let draft;
+      function show(edit){
+        wxEl('boardTitle').textContent=edit?'天気の表示設定':'天気の目次';
+        wxEl('bmBrowse').hidden=edit;
+        wxEl('bmConfig').hidden=!edit;
+        if(edit){
+          draft=boardPreferences(boardPrefs);
+          drawRows();
+        }else{
+          feed.replaceChildren();
+          for(const [id,name] of [['top','ページの先頭'],['nowCard','現在の天気・警報'],...boardPrefs.order.map(k=>[k,boardCards[k]])]){
+            if(boardPrefs.hidden.includes(id))continue;
+            const b=document.createElement('button');
+            b.type='button';
+            b.textContent=name;
+            b.dataset.target=id;
+            b.onclick=()=>{menu.close();boardJump(id)};
+            feed.append(b);
+          }
+        }
+        if(!menu.open)menu.showModal();
+        else wxEl('bmClose').focus();
+        menu.scrollTop=0;
+      }
+      function drawRows(){
+        rows.replaceChildren();
+        draft.order.forEach((id,i)=>{
+          const row=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input');
+          row.dataset.card=id;
+          input.type='checkbox';
+          input.checked=!draft.hidden.includes(id);
+          input.onchange=()=>{draft.hidden=input.checked?draft.hidden.filter(k=>k!==id):[...draft.hidden,id]};
+          label.append(input,boardCards[id]);
+          row.append(label);
+          for(const step of [-1,1]){
+            const b=document.createElement('button'),to=i+step;
+            b.type='button';
+            b.disabled=to<0||to>=draft.order.length;
+            b.textContent=step<0?'↑':'↓';
+            b.setAttribute('aria-label',boardCards[id]+(step<0?'を上へ':'を下へ'));
+            b.onclick=()=>{
+              [draft.order[i],draft.order[to]]=[draft.order[to],draft.order[i]];
+              drawRows();
+              const moved=rows.children[to];
+              (moved.children[step<0?1:2].disabled?moved.querySelector('input'):moved.children[step<0?1:2]).focus();
+            };
+            row.append(b);
+          }
+          rows.append(row);
+        });
+      }
+      wxEl('openBoardMenu').onclick=wxEl('dockJump').onclick=()=>show(false);
+      wxEl('boardSettings').onclick=wxEl('bmEdit').onclick=()=>show(true);
+      wxEl('bmClose').onclick=()=>menu.close();
+      wxEl('bmReset').onclick=()=>{draft=boardPreferences();drawRows()};
+      wxEl('bmApply').onclick=()=>{
+        boardPrefs.order=draft.order;
+        boardPrefs.hidden=draft.hidden;
+        saveUiState();
+        menu.close();
+        boardLayout();
+        if(activeTab==='forecast')boardJump('nowCard');
+      };
+      wxEl('dockTop').onclick=()=>boardJump('top');
+      wxEl('dockAlert').onclick=()=>boardJump('jmaWarningBox');
+      wxEl('dockSelect').onchange=e=>boardSwitch(e.target.value,true);
+      boardWide.addEventListener('change',boardLayout);
+      boardMobile.addEventListener('change',boardDock);
+      let frame=0;
+      function queueDock(){
+        if(!frame)frame=requestAnimationFrame(()=>{frame=0;boardDock()});
+      }
+      window.addEventListener('scroll',queueDock,{passive:true});
+      window.addEventListener('resize',queueDock);
+      if(typeof ResizeObserver!=='undefined'){
+        const ro=new ResizeObserver(queueDock);
+        for(const id of ['wxSky','mainTabsNav','citySelectorSection','tab-forecast'])ro.observe(wxEl(id));
+      }
+      const obs=new MutationObserver(boardReadout);
+      for(const id of ['currentTemp','currentCityName','currentIcon','currentCondition','wxStamp','accValues','jmaWarningBadges']){
+        obs.observe(wxEl(id),{childList:true,subtree:true,characterData:true});
+      }
+      for(const id of boardFolds){
+        wxEl(id).open=boardPrefs.expanded.includes(id);
+        wxEl(id).addEventListener('toggle',()=>{
+          boardPrefs.expanded=boardFolds.filter(key=>wxEl(key).open);
+          saveUiState();
+        });
+      }
+      const sky=wxEl('wxSky');
+      let swipe;
+      sky.addEventListener('pointerdown',e=>{
+        swipe=e.isPrimary&&e.button===0&&!e.target.closest('button,a,input,select')?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+      });
+      sky.addEventListener('pointercancel',()=>{swipe=null});
+      sky.addEventListener('pointerup',e=>{
+        const start=swipe;
+        swipe=null;
+        if(!start||e.pointerId!==start.id||cities.length<2)return;
+        const dx=e.clientX-start.x,dy=e.clientY-start.y;
+        if(Math.abs(dx)<Math.max(55,Math.abs(dy)*1.8))return;
+        const list=boardCities(),i=list.findIndex(c=>c.id===selectedCityId);
+        boardSwitch(list[(i+(dx<0?1:-1)+list.length)%list.length].id,true);
+      });
+    }
+
     function keepSelectedCityVisible(container) {
       if (!container || container.scrollWidth <= container.clientWidth + 2) return;
       const sel = container.querySelector(`[data-city-id="${CSS.escape(String(selectedCityId))}"]`);
@@ -4289,7 +4608,7 @@
       const container = document.getElementById('cityButtons');
       container.innerHTML = '';
 
-      cities.forEach((city) => {
+      boardCities().forEach((city) => {
         const data = weatherDataByCity[city.id];
         const isSelected = city.id === selectedCityId;
         const am = amedasLatestByCity[city.id];
@@ -4299,37 +4618,48 @@
           ? decodeWeatherCode(data.current.weather_code, data.current.is_day)
           : decodeWeatherCode(null);
 
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.dataset.cityId = city.id;
+        const tile=document.createElement('div');
+        tile.className='city-tile';
+        tile.dataset.cityId=city.id;
+        tile.dataset.active=String(isSelected);
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='city-pick';
         btn.setAttribute('aria-pressed',String(isSelected));
-        btn.className = isSelected
-          ? 'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white shadow-sm transition'
-          : 'flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-slate-700 border border-slate-200/70 dark:border-slate-700 transition';
-
-        btn.innerHTML = `
-          <span class="flex items-center gap-1.5 truncate">
-            <span class="shrink-0">${weatherSymbol(wInfo,21)}</span>
-            <span class="truncate">${city.kind === 'site' ? '🏗️ ' : ''}${city.id === 'current_location' ? `📍 ${escapeHtml(city.areaShort || city.name)}` : escapeHtml(city.name)}</span>
-          </span>
-          <span class="ml-1 shrink-0 font-bold ${isSelected ? 'text-sky-100' : 'text-slate-900 dark:text-white'}">${curTemp}℃</span>
-        `;
-        btn.addEventListener('click', () => {
-          selectedCityId = city.id;
+        const name=city.id==='current_location'?city.areaShort||city.name:city.name;
+        const prefix=city.kind==='site'?'🏗️ ':city.id==='current_location'?'📍 ':'';
+        btn.title=name+'　'+wInfo.label;
+        btn.setAttribute('aria-label',name+' '+wInfo.label+' '+curTemp+'℃');
+        btn.innerHTML=`<strong>${prefix}${escapeHtml(name)}</strong><span>${weatherSymbol(wInfo,22)}${curTemp}℃</span>`;
+        btn.addEventListener('click',()=>boardSwitch(city.id,false));
+        const star=document.createElement('button');
+        star.type='button';
+        star.className='city-pin';
+        const pinned=boardPrefs.pinned.includes(city.id);
+        star.setAttribute('aria-pressed',String(pinned));
+        star.title=name+(pinned?'をお気に入りから外す':'をお気に入りに追加して先頭に表示');
+        star.setAttribute('aria-label',star.title);
+        star.innerHTML=`<svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="${pinned?'currentColor':'none'}" aria-hidden="true"><path d="M12 2.6l3 6.2 6.9 1-5 4.8 1.2 6.8L12 18.2l-6.1 3.2 1.2-6.8-5-4.8 6.9-1Z"/></svg>`;
+        star.addEventListener('click',()=>{
+          boardPrefs.pinned=pinned?boardPrefs.pinned.filter(id=>id!==city.id):[...boardPrefs.pinned,city.id];
           saveUiState();
-          if (!weatherDataByCity[city.id]) {
-            loadAllWeather(true);
-          } else {
-            renderAll();
-          }
+          renderCityButtons();
+          const target=Array.from(container.children).find(el=>el.dataset.cityId===String(city.id));
+          target?.querySelector('.city-pin').focus({preventScroll:true});
+          if(target&&container.scrollWidth>container.clientWidth)container.scrollLeft=Math.max(0,target.offsetLeft-3);
         });
-        container.appendChild(btn);
+        tile.append(btn,star);
+        container.appendChild(tile);
       });
+      const picker=wxEl('dockSelect');
+      picker.replaceChildren(...boardCities().map(c=>new Option((boardPrefs.pinned.includes(c.id)?'★ ':'')+c.name,c.id)));
+      picker.value=selectedCityId;
       keepSelectedCityVisible(container);
 
       if (typeof Sortable !== 'undefined') {
         if (cityButtonsSortable) cityButtonsSortable.destroy();
         cityButtonsSortable = Sortable.create(container, {
+          filter:'.city-pin',preventOnFilter:false,
           animation: 150,
           delay: 180,
           delayOnTouchOnly: true,
@@ -4337,7 +4667,8 @@
           ghostClass: 'opacity-40',
           onEnd: () => {
             const ids = Array.from(container.children).map((el) => el.dataset.cityId).filter(Boolean);
-            applyNewCityOrder(ids);
+            const queue=[ids.filter(id=>!boardPrefs.pinned.includes(id)),ids.filter(id=>boardPrefs.pinned.includes(id))];
+            applyNewCityOrder(cities.map(c=>queue[Number(boardPrefs.pinned.includes(c.id))].shift()));
           }
         });
       }
@@ -8979,7 +9310,7 @@
         exportedAt: new Date().toISOString(),
         theme: isDark ? 'dark' : 'light',
         selectedCityId,
-        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen, sceneMotion,
+        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen, sceneMotion, boardPrefs,
         radarSpeedMs,
         autoRefreshEnabled,
         showRadarCityPins,
@@ -9066,6 +9397,11 @@
           : cities[0].id;
 
         if ('snowLimit' in parsed) snowLimit=wxLimitValue(parsed.snowLimit);
+        if (parsed.boardPrefs) {
+          boardPrefs=boardPreferences(parsed.boardPrefs);
+          for(const id of boardFolds)wxEl(id).open=boardPrefs.expanded.includes(id);
+          boardLayout();
+        }
         if ('hourList' in parsed) hourList=parsed.hourList===true;
         if(typeof parsed.sceneMotion==='boolean'){sceneMotion=parsed.sceneMotion;syncSceneMotion();}
         if ('tenTrendOpen' in parsed) tenTrendOpen=parsed.tenTrendOpen===true;
@@ -11297,7 +11633,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v21.1';
+    const BOARD_VERSION = 'v21.2';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -11747,7 +12083,7 @@
         const b = e.target.closest('button');
         if (!b) return;
         // テーマ・自動更新は状態が見えるよう開いたまま、モーダルを開くボタンは閉じる
-        if (b.id === 'openCityManagerBtn' || b.id === 'openSettingsTransferBtn' || b.id === 'openDownloadBtn') setOpen(false);
+        if (b.id === 'boardSettings' || b.id === 'openCityManagerBtn' || b.id === 'openSettingsTransferBtn' || b.id === 'openDownloadBtn') setOpen(false);
       });
       document.addEventListener('click', (e) => {
         if (!extras.classList.contains('is-open')) return;
@@ -11904,6 +12240,7 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
+      setupBoard();
       initTheme();
       applySimpleMode(simpleMode, false);
       syncRadarDisplay();
