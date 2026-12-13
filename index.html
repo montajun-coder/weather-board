@@ -963,6 +963,54 @@
       .df-switch button span {font-size:10px}
     }
 
+    /* 10日間の気温。日別一覧と同じ値を描く。 */
+    #tenTrend {--tt-max:#b33e0c;--tt-min:#08659e;margin-top:9px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+    html.dark #tenTrend {--tt-max:#ffb578;--tt-min:#72d5ff}
+    #tenTrend[hidden],#tenTrend[open] #tenMini {display:none}
+    #tenTrend summary,.tt-bottom,.tt-head,.tt-values,.df-extremes {display:flex;align-items:center;gap:8px}
+    #tenTrend summary {font-size:14px;font-weight:650;padding:5px 12px;min-height:46px}
+    .tt-toggle {color:var(--sea);font-size:12px;margin-left:auto}
+    #tenTrend summary::after {content:'';width:7px;height:7px;transform:rotate(45deg);border-right:1.6px solid var(--sea);border-bottom:1.6px solid var(--sea);margin:0 2px 3px}
+    #tenTrend[open] summary::after {transform:rotate(225deg);margin-bottom:-3px}
+    #tenMini {width:38%;max-width:152px;margin-inline:auto;min-width:0}
+    #tenTrend svg {display:block;overflow:visible}
+    #tenTrend button,.df-extremes button,.tt-back {min-height:42px;color:var(--sea);font-weight:650;border-radius:9px;background:var(--soft);font-size:13px;padding:5px 10px}
+    #dayBoard button:focus-visible,#tenCanvas:focus-visible {outline:2px solid var(--sea);outline-offset:-2px}
+    .tt-inner {padding:0 9px 8px}
+    .tt-head {justify-content:space-between}
+    .tt-head #tenPrev,.tt-head #tenNext {font-size:25px;min-width:40px;line-height:1}
+    #tenTrend button:disabled {opacity:.36}
+    #tenRead {text-align:center;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.45}
+    #tenRead b {font-weight:700}
+    .tt-values {justify-content:center;flex-wrap:wrap;gap:2px 13px;font-size:13px;font-weight:650}
+    .tt-values span {white-space:nowrap}
+    .tt-hot {color:var(--tt-max)}
+    .tt-cold {color:var(--tt-min)}
+    #tenCanvas {margin-top:4px;min-height:166px;touch-action:pan-y;cursor:crosshair;user-select:none}
+    #tenCanvas text {fill:var(--mute);font-size:11px;font-variant-numeric:tabular-nums}
+    #tenCanvas .tt-active {fill:var(--ink);font-weight:750}
+    .tt-rail {stroke:var(--line);stroke-width:1}
+    .tt-zero {stroke:var(--mute);stroke-dasharray:4 3}
+    .tt-selected {fill:color-mix(in srgb,var(--sea) 14%,transparent)}
+    .tt-bottom {justify-content:space-between;flex-wrap:wrap;gap:1px 6px;font-size:11px;color:var(--mute)}
+    #tenTrend #tenJump {color:white;background:#066e90;padding:5px 10px}
+    .day-entry,#tenTrend {scroll-margin-top:74px}
+    .df-extremes {margin:7px 0 3px;flex-wrap:wrap;gap:5px}
+    .df-extremes button {background:color-mix(in srgb,var(--sea) 9%,transparent);flex:1;font-size:12px;white-space:nowrap;padding:5px 6px}
+    .df-extremes button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--sea)}
+    .df-panel .df-source {font-size:12px;color:var(--mute);margin:4px 0 8px;line-height:1.5}
+    .df-hours .df-mark {scroll-margin-block:76px;outline:1px solid var(--sea);outline-offset:-1px;background:color-mix(in srgb,var(--sea) 10%,transparent)}
+    .tt-back {display:block;margin:8px auto 0;padding:6px 14px}
+    @container(max-width:335px){
+      .tt-values {font-size:11px;gap:2px 6px}
+      .tt-head {gap:2px}
+      .tt-inner {padding:0 5px 6px}
+      .tt-head #tenPrev,.tt-head #tenNext {min-width:34px;padding:3px}
+      .tt-bottom {font-size:10px}
+      #tenTrend #tenJump {padding:4px 7px;font-size:12px}
+      #tenCanvas text {font-size:10px}
+      .df-extremes button {font-size:11px}
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -1545,6 +1593,25 @@
           <div class="acc-grid" id="dailyMetrics"></div>
           <details class="wx-fold"><summary id="dailyLead"></summary><p id="dailyTrendPoints"></p></details>
         </div>
+        <details id="tenTrend" hidden>
+          <summary>
+            <span>気温の推移</span>
+            <span id="tenMini" aria-hidden="true"></span>
+            <span class="tt-toggle">グラフ</span>
+          </summary>
+          <div class="tt-inner">
+            <div class="tt-head">
+              <button id="tenPrev" type="button" aria-label="前の日">‹</button>
+              <div id="tenRead" aria-live="polite" aria-atomic="true"></div>
+              <button id="tenNext" type="button" aria-label="次の日">›</button>
+            </div>
+            <div id="tenCanvas" role="slider" tabindex="0" aria-label="気温グラフの日付" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"></div>
+            <div class="tt-bottom">
+              <span>グラフをなぞって日付を選択</span>
+              <button id="tenJump" type="button">時間別へ</button>
+            </div>
+          </div>
+        </details>
         <div class="df-help">日付をタップで時間別予報<span id="dayRevisionsNote" hidden>↑↓ 前回予報からの変化</span></div>
         <div id="dailyForecastList"></div>
       </section>
@@ -2332,7 +2399,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v20.0 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v20.1 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -2677,6 +2744,7 @@
     const wxLimitValue=value=>[1,3,5,10,15,20].includes(value)?value:5;
     let snowLimit=wxLimitValue(initialUiState.snowLimit);
     let hourList=initialUiState.hourList===true;
+    let tenTrendOpen=initialUiState.tenTrendOpen===true;
     let selectedCityId = (initialUiState.selectedCityId && cities.some((c) => c.id === initialUiState.selectedCityId))
       ? initialUiState.selectedCityId
       : (cities[0]?.id || 'sapporo');
@@ -3022,7 +3090,7 @@
       try {
         localStorage.setItem(UI_STATE_KEY, JSON.stringify({
           selectedCityId,
-          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList,
+          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen,
           radarSpeedMs,
           autoRefreshEnabled,
           showRadarCityPins,
@@ -3363,7 +3431,7 @@
       const diff = tMax - tMin;
       const tags = [`寒暖差 ${fmtNum(diff, 1)}℃`];
       if (tMax < 0) {
-        tags.push('終日氷点下');
+        tags.push('予想最高気温は氷点下');
       } else if (tMin < 0 && tMax >= 8) {
         tags.push('朝晩氷点下・昼は緩む');
       } else if (tMin < 0) {
@@ -3384,7 +3452,7 @@
         notes.push(`うっすら積雪の可能性（約${fmtNum(snow, 1)}cm）。`);
       }
       if (tMax < 0) {
-        notes.push('一日中氷点下の真冬日です。');
+        notes.push('日別予報では真冬日の見込みです。');
       } else if (tMin < 0 && (pop >= 40 || snow >= 0.5)) {
         notes.push('朝晩の路面凍結にご注意ください。');
       }
@@ -6155,7 +6223,34 @@
       const later=hours.slice(end).some(wet);
       return {hour:first.hour,title:kind(first)+'の予想　'+first.hour+'〜'+end+'時'+(later?' ほか':'')};
     }
-    function dayHoursPanel(panel,data,date,hours,block){
+    function dailyTempOrigin(jma,date){
+      const part=(key,label,period)=>{
+        if(jma?.[key]?.[date]==null)return label+'はOpen-Meteo';
+        return label+(jma.src?.[key+date]==='short'?'（'+period+'）':'');
+      };
+      if(!jma||(jma.min?.[date]==null&&jma.max?.[date]==null))return '日別気温はOpen-Meteoの予報';
+      return '日別気温　気象庁「'+jma.name+'」 '+part('min','最低','朝')+' ／ '+part('max','最高','日中');
+    }
+    // 対象日の24点が揃ったときだけ、時間別の範囲を表示する。
+    function hourExtremes(hours,row,marked){
+      if(hours.length!==24||hours.some(v=>!Number.isFinite(v.temp))){
+        return '<p class="df-source">時間別はOpen-Meteoの予報です。気温に欠測があります。</p>';
+      }
+      const low=hours.reduce((a,b)=>a.temp<=b.temp?a:b);
+      const high=hours.reduce((a,b)=>a.temp>=b.temp?a:b);
+      const outside=(row.min!==null&&low.temp<row.min)||(row.max!==null&&high.temp>row.max);
+      const mixed=[row.minSrc,row.maxSrc].some(src=>src?.startsWith('jma:'));
+      const adjusted=row.minSrc===null||row.maxSrc===null;
+      const explanation=mixed?'日別と時間別で予報元や対象時間が異なります。':
+        adjusted?'日別には実測を反映しています。':'正時の値は日別の予報と異なる場合があります。';
+      const button=(label,r)=>`<button type="button" data-extreme="${r.hour}" aria-pressed="${marked===r.hour}" aria-label="時間別の${label} ${r.temp.toFixed(1)}℃、${r.hour}時を表示">${label} ${r.temp.toFixed(1)}℃<br>${r.hour}時へ</button>`;
+      if(!mixed&&!adjusted&&!outside)return '';
+      return `<div class="df-source">Open-Meteo の0〜23時の予報。${explanation}
+        <div class="df-extremes">${low.temp===high.temp?button('終日',low):button('最低',low)+button('最高',high)}</div></div>`;
+    }
+
+    function dayHoursPanel(panel,data,row,hours,block,marked){
+      const date=row.date;
       if(wxOffline){
         panel.textContent='通信できないため、最新の時間別予報を確認できません。';
         return;
@@ -6180,7 +6275,7 @@
       const part=hours.slice(selected*6,selected*6+6);
       const trs=part.map(r=>{
         const now=today&&r.hour===clock.hour;
-        return `<tr class="${now?'df-now':''}" ${now?'aria-current="time"':''}>
+        return `<tr class="${now?'df-now':''}${marked===r.hour?' df-mark':''}" ${now?'aria-current="time"':''}>
           <th scope="row">${r.hour}時</th>
           <td>${weatherSymbol(r.info,21)}<span>${escapeHtml(weatherShort(r.info))}</span></td>
           <td data-temp="${dailyTempTone(r.temp)}">${val(r.temp)}</td>
@@ -6190,23 +6285,33 @@
           <td>${val(r.wind)}</td></tr>`;
       }).join('');
       panel.innerHTML=`<div class="df-title"><b>時間別予報</b><span>${focus.title}</span></div>
+        ${hourExtremes(hours,row,marked)}
         <div role="group" class="df-switch" aria-label="表示時間帯">${keys}</div>
         <table class="df-hours" aria-label="${escapeHtml(date)} ${timeKeys[selected]}の予報">
           <thead><tr><th>時刻</th><th>天気</th><th>気温<small>℃</small></th><th>降水<small>確率%</small></th><th>降水<small>mm</small></th><th>降雪<small>cm</small></th><th>風速<small>m/s</small></th></tr></thead>
           <tbody>${trs}</tbody></table>
         <small class="df-note">現地時刻の予報（Open-Meteo）。降水・降雪は各時刻から1時間の量です。降水量は雪の水換算を含みます。— はデータ不足です。</small>`;
     }
-    function bindDayHours(day,data,index,date,block){
+    function bindDayHours(day,data,index,row,block){
+      const date=row.date;
       const panel=day.querySelector('.df-panel');
       let hours=null;
-      const show=which=>{
+      const show=(which,marked)=>{
         if(!hours)hours=dayHourRows(data,index,date);
-        dayHoursPanel(panel,data,date,hours,which);
+        dayHoursPanel(panel,data,row,hours,which,marked);
       };
       day.addEventListener('toggle',()=>{
         if(day.open&&!panel.hasChildNodes())show(block);
       });
       panel.addEventListener('click',e=>{
+        const extreme=e.target.closest('button[data-extreme]');
+        if(extreme){
+          const h=+extreme.dataset.extreme;
+          show(Math.floor(h/6),h);
+          panel.querySelector('.df-mark')?.scrollIntoView({block:'nearest'});
+          panel.querySelector(`[data-extreme="${h}"]`)?.focus({preventScroll:true});
+          return;
+        }
         const button=e.target.closest('button[data-part]');
         if(!button)return;
         const which=+button.dataset.part;
@@ -6215,6 +6320,137 @@
       });
       if(day.open)show(block);
     }
+
+
+    // 日付を基準に選択を保つ。降水量の表示と気温グラフは別々に操作できる。
+    let tenState=null;
+    function tenBounds(rows){
+      const nums=rows.flatMap(r=>[r.min,r.max]).filter(Number.isFinite);
+      if(!nums.length)return null;
+      const low=Math.min(...nums),high=Math.max(...nums);
+      const step=[1,2,5,10,15,20,25,50].find(n=>(high-low)/n<=4)||100;
+      let bottom=Math.floor(low/step)*step,top=Math.ceil(high/step)*step;
+      if(bottom===top){bottom-=step;top+=step;}
+      else if(top-bottom<2*step){bottom-=step;top+=step;}
+      return {bottom,top,step};
+    }
+    function tenArt(rows,scale,w,active,mini){
+      const {bottom,top,step}=scale;
+      const left=mini?0:29, dx=(w-left)/rows.length;
+      const x=i=>left+(i+.5)*dx;
+      const y=t=>(mini?3:12)+(top-t)/(top-bottom)*(mini?28:100);
+      const h=mini?34:166;
+      let art=`<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" aria-hidden="true"${mini?' preserveAspectRatio="none"':''}>`;
+      if(!mini){
+        art+=`<rect class="tt-selected" x="${x(active)-dx/2}" y="3" width="${dx}" height="161" rx="6"/>`;
+        for(let t=bottom;t<=top;t+=step){
+          art+=`<text x="${left-5}" y="${y(t)+4}" text-anchor="end">${t}°</text><path d="M${left} ${y(t)}H${w}" class="${t===0?'tt-zero':'tt-rail'}"/>`;
+        }
+        const iconSize=Math.min(23,dx-1);
+        rows.forEach((r,i)=>{
+          const txt=i===0?'今日':r.date.slice(-2).replace(/^0/,'')+'日';
+          const label=dx<26&&i>0?txt.slice(0,-1):txt;
+          art+=weatherSymbol(decodeWeatherCode(r.code),iconSize,x(i)-iconSize*.5,124);
+          art+=`<text class="${i===active?'tt-active':''}" x="${x(i)}" y="159" text-anchor="middle">${escapeHtml(label)}</text>`;
+        });
+      }
+      for(const key of ['max','min']){
+        const upper=key==='max', ink=upper?'var(--tt-max)':'var(--tt-min)';
+        let path='',marks='';
+        rows.forEach((row,i)=>{
+          if(!Number.isFinite(row[key]))return;
+          const link=i>0&&Number.isFinite(rows[i-1][key])&&wxTime(rows[i-1].date,24).slice(0,10)===row.date;
+          const a=x(i),b=y(row[key]),size=mini?1.5:i===active?4.5:3;
+          path+=(link?'L':'M')+a+' '+b;
+          marks+=upper?`<circle cx="${a}" cy="${b}" r="${size}"/>`:
+            `<path d="M${a} ${b-size}l${size} ${size} -${size} ${size} -${size} -${size}Z"/>`;
+        });
+        if(path)art+=`<path class="tt-${key}" d="${path}" stroke="${ink}" fill="none" stroke-linecap="round" stroke-width="${mini?1.7:2.25}"${upper?'':' stroke-dasharray="5 4"'}/><g fill="${ink}" stroke="var(--soft)" stroke-width="${mini?0:.8}">${marks}</g>`;
+      }
+      return art+'</svg>';
+    }
+    function tenDraw(){
+      if(!tenState)return;
+      const plot=wxEl('tenCanvas');
+      if(!wxEl('tenTrend').open||plot.clientWidth<120)return;
+      const {rows,scale,active}=tenState;
+      const r=rows[active], day=r.short+'（'+WEEKDAYS[r.wd]+'）';
+      const label=decodeWeatherCode(r.code).label;
+      const temp=t=>Number.isFinite(t)?t.toFixed(1)+'℃':'—';
+      plot.innerHTML=tenArt(rows,scale,plot.clientWidth,active,false);
+      plot.setAttribute('aria-valuenow',String(active+1));
+      plot.setAttribute('aria-valuemax',String(rows.length));
+      plot.setAttribute('aria-valuetext',day+' '+label+' 最高 '+temp(r.max)+' 最低 '+temp(r.min));
+      wxEl('tenRead').innerHTML=`<b>${escapeHtml(day)}　${escapeHtml(label)}</b><div class="tt-values"><span class="tt-hot">● 最高 ${temp(r.max)}</span><span class="tt-cold">◆ 最低 ${temp(r.min)}</span></div>`;
+      wxEl('tenPrev').disabled=active===0;
+      wxEl('tenNext').disabled=active===rows.length-1;
+      wxEl('tenJump').setAttribute('aria-label',day+'の時間別予報へ');
+    }
+    function tenInit(city,rows){
+      const view=wxEl('tenTrend');
+      const scale=tenBounds(rows);
+      view.hidden=!scale;
+      if(!scale){tenState=null;return;}
+      const chosen=tenState?.city===city.id?tenState.rows[tenState.active].date:null;
+      const active=Math.max(0,rows.findIndex(r=>r.date===chosen));
+      tenState={city:city.id,rows,scale,active};
+      wxEl('tenMini').innerHTML=tenArt(rows,scale,138,active,true);
+      view.open=tenTrendOpen;
+      tenDraw();
+    }
+    function tenSelect(i){
+      if(!tenState)return;
+      const next=Math.max(0,Math.min(tenState.rows.length-1,i));
+      if(tenState.active!==next){tenState.active=next;tenDraw();}
+    }
+    const tenBox=document.getElementById('tenCanvas');
+    function tenPoint(e){
+      if(!tenState)return;
+      const rect=tenBox.getBoundingClientRect();
+      tenSelect(Math.floor((e.clientX-rect.left-29)*tenState.rows.length/(rect.width-29)));
+    }
+    tenBox.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      tenBox.setPointerCapture(e.pointerId);
+      tenPoint(e);
+    });
+    tenBox.addEventListener('pointermove',e=>{if(tenBox.hasPointerCapture(e.pointerId))tenPoint(e)});
+    tenBox.addEventListener('keydown',e=>{
+      if(!tenState)return;
+      const {active,rows}=tenState;
+      const dest={ArrowLeft:active-1,ArrowRight:active+1,ArrowUp:active+1,ArrowDown:active-1,Home:0,End:rows.length-1}[e.key];
+      if(Number.isInteger(dest)){e.preventDefault();tenSelect(dest);}
+    });
+    document.getElementById('tenPrev').addEventListener('click',()=>tenSelect(tenState.active-1));
+    document.getElementById('tenNext').addEventListener('click',()=>tenSelect(tenState.active+1));
+    document.getElementById('tenTrend').addEventListener('toggle',e=>{
+      const open=e.currentTarget.open;
+      if(tenTrendOpen!==open){tenTrendOpen=open;saveUiState();}
+      tenDraw();
+    });
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(tenDraw).observe(tenBox);
+    else window.addEventListener('resize',tenDraw);
+    document.getElementById('tenJump').addEventListener('click',()=>{
+      if(!tenState)return;
+      const date=tenState.rows[tenState.active].date;
+      const day=Array.from(document.getElementById('dailyForecastList').querySelectorAll('.day-entry')).find(d=>d.dataset.date===date);
+      if(!day)return;
+      day.open=true;
+      const more=day.querySelector('.day-more');
+      if(!more.querySelector('.tt-back')){
+        const back=document.createElement('button');
+        back.type='button';back.className='tt-back';back.textContent='↑ 気温グラフに戻る';
+        back.addEventListener('click',()=>{
+          const view=document.getElementById('tenTrend');
+          view.open=true;
+          tenSelect(tenState.rows.findIndex(r=>r.date===date));
+          tenBox.focus({preventScroll:true});view.scrollIntoView({block:'start'});
+        });
+        more.appendChild(back);
+      }
+      day.querySelector('summary').focus({preventScroll:true});
+      day.scrollIntoView({block:'start'});
+    });
 
 
     function renderDailyList(city,data) {
@@ -6229,7 +6465,7 @@
       btn.hidden=!dates.length;
       wxEl('dayRevisionsNote').parentElement.style.display=dates.length?'':'none';
       wxEl('dayRevisionsNote').hidden=true;
-      if (!dates.length) { wxEl('summary10Days').textContent=list.textContent='予報データがありません'; return; }
+      if (!dates.length) { tenInit(city,[]); wxEl('summary10Days').textContent=list.textContent='予報データがありません'; return; }
       const eff=getEffectiveTodayTemps(city,data);
       const jmaEntry=cachedJmaTemps(city), jma=jmaEntry?.data;
       if (!jmaEntry && isInJapanBounds(city.lat,city.lon)) {
@@ -6253,14 +6489,14 @@
         const snow=wxValue(d.snowfall_sum?.[k],0), precip=wxValue(d.precipitation_sum?.[k],0);
         const adj=i===0 && (eff.maxAdjusted||eff.minAdjusted);
         const source=i===0 ? (adj?'本日の実測を反映。モデル予想は最低 '+fmtNum(eff.modelMin,1,'—')+'℃、最高 '+fmtNum(eff.modelMax,1,'—')+'℃':'気温はOpen-Meteoの予報')
-          : (jma?.min[date]!=null || jma?.max[date]!=null) ?
-            '気象庁「'+jma.name+'」'+(jma.min[date]!=null?' 最低（朝）':' 最低はOpen-Meteo')+(jma.max[date]!=null?' 最高（日中）':' 最高はOpen-Meteo') : '気温はOpen-Meteoの予報';
+          : dailyTempOrigin(jma,date);
         const tempSource=(key,adjusted)=>i===0 ? (adjusted?null:'model'):
           jma?.[key]?.[date]!=null?'jma:'+jma.name:'model';
         return {date,short,wd,holiday,min:wxValue(min),max:wxValue(max),code,pop,snow,precip,source,
           minSrc:tempSource('min',eff.minAdjusted),maxSrc:tempSource('max',eff.maxAdjusted)};
       });
       const hourlyIndex=wxIndex(data);
+      tenInit(city,rows);
       const previous=dayHistory(city,data,rows);
       const extreme=(key,fn)=>{
         const values=rows.map(r=>r[key]).filter(Number.isFinite);
@@ -6357,7 +6593,7 @@
           <div>${bar}</div><p>${escapeHtml(description)}</p><small>${escapeHtml(r.source)}</small>
           <div class="df-panel"></div></div>`;
         day.open=expanded.has(r.date);
-        bindDayHours(day,data,hourlyIndex,r.date,expanded.get(r.date));
+        bindDayHours(day,data,hourlyIndex,r,expanded.get(r.date));
         list.appendChild(day);
       });
       wxEl('dayRevisionsNote').hidden=!list.querySelector('[data-rev]');
@@ -6410,6 +6646,7 @@
         // 短期予報（今日・明日）を週間予報より優先
         if (p[kind][date] != null && p.src[kind + date] === 'short') return;
         p[kind][date] = Number(val);
+        return true;
       };
       (Array.isArray(fc) ? fc : []).forEach((block, bi) => {
         (block.timeSeries || []).forEach((ts) => {
@@ -6423,8 +6660,7 @@
                 const t = times[i] || ''; const date = t.slice(0, 10); const hh = t.slice(11, 13);
                 const kind = hh === '00' ? 'min' : hh === '09' ? 'max' : null;
                 if (!kind) return;
-                put(code, name, kind, date, v);
-                if (pts[code]) pts[code].src[kind + date] = 'short';
+                if(put(code, name, kind, date, v)) pts[code].src[kind + date] = 'short';
               });
             }
             if (bi > 0 && (Array.isArray(a.tempsMin) || Array.isArray(a.tempsMax))) {
@@ -6486,7 +6722,7 @@
       if (mx == null && mn == null) return;
       if (mx != null) wxEl('tomorrowMax').textContent = String(mx);
       if (mn != null) wxEl('tomorrowMin').textContent = String(mn);
-      wxEl('wxTomorrowSource').textContent = `気象庁（${best.name}）　${mx != null ? '最高 9〜18時' : '最高はOpen-Meteo'} ／ ${mn != null ? '最低 0〜9時' : '最低はOpen-Meteo'}`;
+      wxEl('wxTomorrowSource').textContent = dailyTempOrigin(best,tomorrowDate);
     }
 
     async function ensureAmedasTable() {
@@ -8676,7 +8912,7 @@
         exportedAt: new Date().toISOString(),
         theme: isDark ? 'dark' : 'light',
         selectedCityId,
-        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList,
+        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen,
         radarSpeedMs,
         autoRefreshEnabled,
         showRadarCityPins,
@@ -8764,6 +9000,7 @@
 
         if ('snowLimit' in parsed) snowLimit=wxLimitValue(parsed.snowLimit);
         if ('hourList' in parsed) hourList=parsed.hourList===true;
+        if ('tenTrendOpen' in parsed) tenTrendOpen=parsed.tenTrendOpen===true;
         if (parsed.metPrefs) {
           metPrefs = metPreferences(parsed.metPrefs);
           metResize();
@@ -10605,7 +10842,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v20.0';
+    const BOARD_VERSION = 'v20.1';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
