@@ -501,6 +501,76 @@ def test_gallery(page,width):
 
 
 
+def test_board_layout(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    page.evaluate("scrollTo(0,0)")
+    expect(q('#wxDock')).to_be_hidden()
+    pin=q('#cityButtons [data-city-id="hakodate"] .city-pin')
+    pin.click()
+    expect(pin).to_have_attribute('aria-pressed','true')
+    expect(q('#cityButtons .city-tile').first).to_have_attribute('data-city-id','hakodate')
+    check(page.evaluate("loadUiState().boardPrefs.pinned[0]==='hakodate'&&selectedCityId==='sapporo'"),'pin without selecting')
+    pin.click()
+    expect(q('#cityButtons .city-tile').first).to_have_attribute('data-city-id','sapporo')
+    q('#wxSky').evaluate("""el=>{
+       for(const [type,clientX] of [['pointerdown',230],['pointerup',80]])
+         el.dispatchEvent(new PointerEvent(type,{isPrimary:true,pointerId:2,clientX,clientY:80,button:0}));
+    }""")
+    expect(q('#wxSky')).to_have_attribute('data-city','hakodate')
+    q('#openBoardMenu').click()
+    q('#bmFeed [data-target="dayPanel"]').click()
+    expect(q('#wxDock')).to_be_visible()
+    expect(q('#dockName')).to_have_text('函館市')
+    q('#dockSelect').select_option('sapporo')
+    expect(q('#dockName')).to_have_text('札幌市')
+    expect(q('#dockTemp')).to_have_text(q('#currentTemp').inner_text()+'℃')
+    check(page.evaluate("Math.abs(wxEl('dayPanel').getBoundingClientRect().top-boardEdge()-54)<6"),'preserve position')
+    page.evaluate("wxShowWarnings('warning',['大雪警報'])")
+    expect(q('#dockAlert')).to_contain_text('警報')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        page.evaluate("boardJump('dayPanel')")
+        check(page.evaluate("wxEl('wxDock').scrollWidth<=innerWidth+1&&wxEl('dockName').clientWidth>40"),'narrow dock')
+        page.set_viewport_size({'width':390,'height':844})
+        page.evaluate("boardJump('dayPanel')")
+    q('#dockAlert').click()
+    expect(q('#jmaWarningBox')).to_have_js_property('open',True)
+    page.evaluate("wxEl('jmaWarningBox').open=false;wxShowWarnings('none',['テスト']);boardJump('dayPanel')")
+    q('#dockJump').click()
+    q('#bmEdit').click()
+    q('#bmRows [data-card="radarCard"] button').first.click()
+    q('#bmRows [data-card="summaryCard"] input').uncheck()
+    q('#bmApply').click()
+    expect(q('#summaryCard')).to_be_hidden()
+    expect(q('#nowCard')).to_be_visible()
+    expect(q('#forecastLeftCol #radarCard')).to_be_visible()
+    check(page.evaluate("loadUiState().boardPrefs.order[0]==='radarCard' && buildSettingsPayload().boardPrefs.hidden.includes('summaryCard')"),'layout prefs')
+    page.evaluate("boardJump('hourlyCard')")
+    q('#dockJump').click()
+    expect(q('#bmFeed [data-target="summaryCard"]')).to_have_count(0)
+    q('#bmFeed [data-target="radarCard"]').click()
+    expect(q('#radarCard')).to_be_in_viewport()
+    q('#dockTop').click()
+    expect(q('#wxDock')).to_be_hidden()
+    q('#openBoardMenu').click()
+    q('#bmEdit').click()
+    q('#bmReset').click()
+    q('#bmApply').click()
+    expect(q('#summaryCard')).to_be_visible()
+    expect(q('#forecastRightCol #radarCard')).to_be_visible()
+    q('#wxBrief > summary').click()
+    page.wait_for_function("loadUiState().boardPrefs.expanded.includes('wxBrief')")
+    q('#wxBrief > summary').click()
+    page.wait_for_function("!loadUiState().boardPrefs.expanded.includes('wxBrief')")
+    check(page.evaluate("""() => {
+      const p=boardPreferences({order:['bad','dayPanel','dayPanel'],hidden:['nowCard','jmaWarningBox'],pinned:[null,'bad']});
+      return p.order.length===6&&!p.hidden.length&&!p.pinned.length;
+    }"""),'layout import')
+    print(f'{width}px board layout, dock, favorites, swipe and shortcuts OK',flush=True)
+
+
+
 def test_forecast(page, width):
     """Deterministic local forecast, no accounts, location or API traffic."""
     from playwright.sync_api import expect
@@ -1052,6 +1122,7 @@ def smoke(version):
             test_forecast(page,w)
             test_city_scenes(page,w)
             test_gallery(page,w)
+            test_board_layout(page,w)
             test_jma_week(page,w)
             test_dayview(page,w)
             test_charts(page,w)
