@@ -659,6 +659,66 @@ def test_overview(page,width):
 
 
 
+def test_past(page,width):
+    from playwright.sync_api import expect
+    from pathlib import Path
+    q=page.locator
+    page.evaluate("document.querySelector('#pbOpen').click()")
+    expect(q('#pastBoard')).to_be_visible()
+    check(page.evaluate("""() => {
+      const a=pbCell('rain','--'),b=pbCell('rain','0.0'),c=pbCell('rain','1.0]'),missing=pbCell('rain','///');
+      const sum=x=>pbSummary(x.map(rain=>({rain})),'rain','sum');
+      const cols='1|1006.3|1009.5|1.5|1.0|0.5|6.7|14.7|1.5|59|42|5.1|12.4|西|25.0|西南西|5.5|--|--|雨時々晴|曇'.split('|');
+      const html='<h3>札幌（石狩地方)　2025年12月（日ごとの値）</h3><table><tr><th>降水量 気温 風速 積雪</th></tr><tr><td>'+cols.join('</td><td>')+'</td></tr></table>';
+      const row=pbHtml(html,'sapporo','2025-12').rows['2025-12-01'];
+      let reject=false;
+      try{pbHtml(html,'obihiro','2025-12')}catch{reject=true}
+      return reject&&row.wind.num===12.4&&row.hi.num===14.7&&row.sky.value==='雨時々晴'&&row.snow.value==='--'&&
+        a.value==='--'&&b.value==='0.0'&&sum([a,b])==='0 mm'&&sum([b,c])==='集計対象外'&&sum([missing])==='集計対象外'&&
+        pbDays('2024-02')===29&&pbDays('2025-02')===28;
+    }"""),'monthly source and quality')
+    sample=('ダウンロードした時刻：2026/01/15 07:10:00\n\n,札幌,札幌,札幌,札幌,札幌,札幌,札幌\n'
+            '年月日,最高気温(℃),最高気温(℃),降水量の合計(mm),降水量の合計(mm),降水量の合計(mm),天気概況(昼),天気概況(昼)\n'
+            ',,品質情報,,現象なし情報,品質情報,,品質情報\n'
+            '2025/12/1,4.0,8,0.0,1,8,晴,8\n2025/12/2,-3.0,5,0.0,0,8,雪,8\n2025/12/3,1,4,, ,1,,1\n')
+    def upload(txt,enc):
+        q('#pbFile').set_input_files({'name':'obs.csv','mimeType':'text/csv','buffer':txt.encode(enc)})
+    upload(sample,'cp932')
+    expect(q('#pbSource')).to_contain_text('3/31日分')
+    expect(q('#pbGrid button')).to_have_count(31)
+    q('#pbMetric').select_option('rain')
+    q('#pbGrid button').first.click()
+    expect(q('#pbDetail')).to_contain_text('現象なし')
+    q('#pbGrid button').nth(1).click()
+    expect(q('#pbDetail')).to_contain_text('準正常')
+    expect(q('#pbGrid button').nth(1)).to_contain_text('0.0')
+    expect(q('#pbStats')).to_contain_text('集計対象外')
+    check(q('#pastBoard').evaluate('e=>e.scrollWidth<=e.clientWidth+1'),'monthly width')
+    with page.expect_download() as event:
+        q('#pbExport').click()
+    data=Path(event.value.path()).read_bytes()
+    check(data.startswith(b'\xef\xbb\xbf') and len(data.decode('utf-8-sig').splitlines())==32 and
+          '2025/12/31' in data.decode() and '未取得' in data.decode() and '資料不足' in data.decode(),'monthly export')
+    upload(sample.replace('札幌','釧路',1),'utf8')
+    expect(q('#pbStatus')).to_contain_text('1地点')
+    q('#pbClose').click()
+    check(page.evaluate("""() => {
+      const city=getSelectedCity(),now=Date.now();
+      const id='board-prior22/'+city.id+'/unit';
+      localStorage.removeItem(id);
+      const prev=(at,v)=>wxPrior(city,'unit',at,v,'test');
+      const ok=prev(now-500,3)===null&&prev(now,6)===3&&prev(now,6)===3;
+      localStorage.removeItem(id);
+      wxNotices(city,'week',['a','b','c','d']);wxNotices(city,'warning',['新たに発表']);
+      const lines=wxEl('wxNotices').querySelectorAll('div');
+      const top=lines.length===3&&lines[0].textContent==='新たに発表';
+      wxNotices(city,'week',[]);wxNotices(city,'warning',[]);
+      return ok&&top&&shLine([1,null,4]).includes('最高4cm');
+    }"""),'snow hub and notice scope')
+    print(f'{width}px monthly / weather changes OK',flush=True)
+
+
+
 def test_forecast(page, width):
     """Deterministic local forecast, no accounts, location or API traffic."""
     from playwright.sync_api import expect
@@ -981,6 +1041,11 @@ def test_charts(page, width):
     expect(loc(obs+' .met-label')).to_have_text('08:00')
     expect(loc(obs+' .met-comment')).to_contain_text('2℃')
     check(loc(obs+' .met-graph [stroke-dasharray="6 5"]').count()==1,'yesterday dashed')
+    expect(loc(obs+' .cmp-diff')).to_contain_text('+2℃')
+    for key,unit in [('wind','m/s'),('snowCm','cm'),('precip','mm'),('temp','℃')]:
+        loc('#obsMetric').select_option(key)
+        expect(loc(obs+' .met-num').first).to_contain_text(unit)
+        expect(loc(obs+' .cmp-diff')).to_contain_text(unit)
     loc('[data-obschart="snow"]').click()
     inspect(obs,auto)
     expect(loc(obs+' .met-num').first).to_have_text('36cm')
@@ -1212,6 +1277,7 @@ def smoke(version):
             test_gallery(page,w)
             test_board_layout(page,w)
             test_overview(page,w)
+            test_past(page,w)
             test_jma_week(page,w)
             test_dayview(page,w)
             test_charts(page,w)
