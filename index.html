@@ -59,7 +59,6 @@
       top: 0;
       bottom: 0;
       border-radius: 9999px;
-      background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 45%, #fb923c 100%);
     }
     .quake-epicenter-icon {
       display: flex;
@@ -759,9 +758,29 @@
     .day-more {color:var(--mute);font-size:13px;line-height:1.7;padding:8px 10px 12px;background:var(--soft);overflow-wrap:anywhere}
     .day-more b,.day-more p {color:var(--ink)}
     .day-more small {font-size:12px}
-    .day-more .temp-bar-track {margin:12px 5px 7px;overflow:visible}
-    .day-more .temp-bar-track i {position:absolute;height:12px;top:-3px;border-left:1px solid var(--ink)}
-    .day-more .temp-bar-track b {position:absolute;top:50%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #1b354a}
+    .week-ranges {margin:8px 0;padding:9px 10px;background:var(--week-paper);border:1px solid var(--line);border-radius:10px}
+    .week-estimate,.week-values,.week-confidence,.week-range-head {display:flex;align-items:center;gap:7px 12px;font-variant-numeric:tabular-nums}
+    .week-range-head {justify-content:space-between;color:var(--mute);font-size:12px}
+    .week-estimate {font-size:13px;min-height:32px;color:var(--ink);white-space:nowrap;--band:var(--tt-min)}
+    .week-estimate[data-kind=max] {--band:var(--tt-max)}
+    .week-estimate>span:first-child {width:6em;display:flex;align-items:center;justify-content:space-between}
+    .week-estimate .week-limits {width:6.3em;text-align:right;font-weight:600}
+    .week-estimate>span>b {color:var(--band);font-size:15px}
+    .week-estimate .temp-bar-track {flex:1;min-width:10px;margin:0 3px;height:5px;overflow:visible;background:var(--line)}
+    .week-estimate .temp-bar-fill {background:var(--band);opacity:.65}
+    .week-estimate .temp-bar-track b {position:absolute;top:50%;width:10px;height:10px;transform:translate(-50%,-50%);border-radius:50%;background:var(--band);border:1px solid var(--week-paper)}
+    .week-estimate[data-kind=min] .temp-bar-track b {border-radius:2px;transform:translate(-50%,-50%) rotate(45deg)}
+    .week-estimate .temp-bar-track i {position:absolute;top:-4px;height:13px;border-left:1px dashed var(--mute)}
+    .day-more .week-freezing {font-size:12px;color:var(--mute);padding-top:4px;border-top:1px solid var(--line);line-height:1.55}
+    .week-values,.week-confidence {flex-wrap:wrap;margin:5px 0}
+    .day-more .week-confidence {font-size:12px;gap:2px 7px}
+    .day-more .week-confidence b {color:var(--sea);white-space:nowrap}
+    @container (max-width:345px){
+      .week-ranges {padding:7px 6px}
+      .week-estimate {font-size:12px;gap:5px}
+      .week-estimate>span>b {font-size:13px}
+    }
+
     .day-more .temp-bar-fill {min-width:2px}
     .day-entry[open] summary {color:var(--sea)}
     .day-low {color:#0365a4}
@@ -940,8 +959,9 @@
     }
 
     /* 週間予報の気温。日別一覧と同じ値を描く。 */
-    #tenTrend {--tt-max:#b33e0c;--tt-min:#08659e;margin-top:9px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
-    html.dark #tenTrend {--tt-max:#ffb578;--tt-min:#72d5ff}
+    #dayBoard {--week-paper:#fff;--tt-max:#b33e0c;--tt-min:#08659e}
+    #tenTrend {margin-top:9px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+    html.dark #dayBoard {--week-paper:#142943;--tt-max:#ffb578;--tt-min:#72d5ff}
     #tenTrend[hidden],#tenTrend[open] #tenMini {display:none}
     #tenTrend summary,.tt-bottom,.tt-head,.tt-values {display:flex;align-items:center;gap:8px}
     #tenTrend summary {font-size:14px;font-weight:650;padding:5px 12px;min-height:46px}
@@ -1583,7 +1603,7 @@
             </div>
           </div>
         </details>
-        <div class="df-help" hidden>日付をタップで詳細<span id="dayRevisionsNote" hidden>↑↓ 前回予報からの変化</span></div>
+        <div class="df-help" hidden>日付をタップで予測範囲・詳細<span id="dayRevisionsNote" hidden>↑↓ 前回予報からの変化</span></div>
         <div id="dailyForecastList"></div>
       </section>
       </div><!-- /#forecastRightCol -->
@@ -2370,7 +2390,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v20.2 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v20.3 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6207,6 +6227,52 @@
       return prob&&(+v<0||+v>100)?null:+v;
     }
     const jmaToday=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+    // 週間予報と同じ地点・同じ日付・同じ種類の気温に限って上限と下限を使う。
+    function jmaTempRange(point,key,k){
+      const value=jmaValue(point?.[key]?.[k]);
+      const lower=jmaValue(point?.[key+'Lower']?.[k]);
+      const upper=jmaValue(point?.[key+'Upper']?.[k]);
+      if([value,lower,upper].some(v=>v===null)||lower>value||upper<value)return null;
+      return {lower,upper};
+    }
+    function weekTemperatures(r){
+      const items=[
+        {name:'最低',kind:'min',value:r.min,bounds:r.minRange},
+        {name:'最高',kind:'max',value:r.max,bounds:r.maxRange}
+      ].filter(item=>Number.isFinite(item.value));
+      if(!items.length)return '';
+      const hasRange=items.some(item=>item.bounds);
+      if(!hasRange){
+        return '<p class="week-values">'+items.map(item=>`<span>${item.name} <b>${item.value}℃</b></span>`).join('')+'</p>';
+      }
+      // 同じ日では最低と最高を共通の温度軸に載せる。点が端に重ならないように1℃の余白をつける。
+      const values=items.flatMap(i=>i.bounds?[i.bounds.lower,i.bounds.upper]:[i.value]);
+      const low=Math.min(...values)-1,high=Math.max(...values)+1;
+      const pct=t=>100*(t-low)/(high-low);
+      const scale=low<0&&high>0?`<i style="left:${pct(0)}%"></i>`:'';
+      const lines=items.map(({name,kind,value,bounds})=>{
+        const label=bounds?`${bounds.lower}〜${bounds.upper}℃`:'発表なし';
+        const fill=bounds?`<span class="temp-bar-fill" style="left:${pct(bounds.lower)}%;right:${100-pct(bounds.upper)}%"></span>`:'';
+        return `<div class="week-estimate" data-kind="${kind}">
+          <span>${name} <b>${value}℃</b></span>
+          <div class="temp-bar-track" aria-hidden="true">${fill}${scale}<b style="left:${pct(value)}%"></b></div>
+          <span class="week-limits">${label}</span>
+        </div>`;
+      }).join('');
+      const across=items.filter(i=>i.bounds&&i.bounds.lower<=0&&i.bounds.upper>=0);
+      const note=across.length?`<p class="week-freezing">${across.map(i=>i.name).join('・')}気温の予測範囲に0℃を含みます。</p>`:'';
+      return `<div class="week-ranges">
+        <div class="week-range-head"><span>予報値</span><span>予測範囲</span></div>
+        ${lines}${note}
+      </div>`;
+    }
+    function weekConfidence(r){
+      const grade={A:'高い',B:'やや高い',C:'やや低い'}[r.reliability];
+      if(!grade)return '';
+      return `<p class="week-confidence">雨・雪が降るかどうかの予報 <b>信頼度 ${r.reliability}（${grade}）</b></p>`;
+    }
+
+
     function jmaWeek(fc,areaCode,rules=[]){
       const [short,week]=fc;
       if(!Array.isArray(week?.timeSeries)||!Number.isFinite(Date.parse(week.reportDatetime)))return null;
@@ -6247,6 +6313,7 @@
         const reliability=zone.reliabilities?.[i];
         rows.push({date,short:+date.slice(5,7)+'/'+(+date.slice(8)),wd:new Date(date+'T00:00:00Z').getUTCDay(),
           holiday:wxHolidays.has(date.replaceAll('-','')),min,max,pop,slots,info,
+          minRange:jmaTempRange(point,'tempsMin',k),maxRange:jmaTempRange(point,'tempsMax',k),
           reliability:['A','B','C'].includes(reliability)?reliability:null,
           minSrc:point?.area.code,maxSrc:point?.area.code});
       }
@@ -6430,7 +6497,6 @@
         return values.length?fn(...values):null;
       };
       const lo=extreme('min',Math.min),hi=extreme('max',Math.max);
-      const span=Math.max(hi-lo,1),pct=t=>Math.max(0,Math.min(100,(t-lo)*100/span));
       const temp=t=>t===null?'—':String(t);
       const dateFor=(key,value)=>{
         const days=rows.filter(r=>r[key]===value);
@@ -6460,10 +6526,11 @@
         }
       }
       if(drop) leads.push(['冷え込み',drop.short+'　'+(drop.key==='min'?'最低':'最高')+'が前日より'+drop.diff.toFixed(1)+'℃低下']);
-      if(!leads.length) leads.push(['予報の見方', '降水確率と前回からの変化']);
+      if(!leads.length) leads.push(['予報の見方', '気温の幅・降水の信頼度・前回比']);
       wxEl('dailyLead').innerHTML='<span class="day-leads">'+leads.map(([k,v])=>`<span><b>${k}</b>${escapeHtml(v)}</span>`).join('')+'</span>';
 
       const notes=['気象庁が発表した日だけを表示します。— は発表値なし。降水確率が時間帯別の場合は、日付を開くと各時間帯の値が分かります。'];
+      notes.push('詳細の◆は最低気温、●は最高気温の予報値です。横棒は気象庁の予測範囲、縦の破線は0℃です。信頼度A〜Cは雨や雪が降るかどうかの予報に対する評価です。');
       if(!complete)notes.push('最低・最高は値がある日だけで比較しています。');
       notes.push('グラフと前日比は発表値から計算しています。前日から3.5℃以上下がる場合に最も大きい低下を表示します。');
       notes.push('↑↓ は過去24時間以内にこの端末で確認した前回発表との比較です。気温3℃、降水確率20ポイント以上の変化を示します。');
@@ -6482,17 +6549,12 @@
         const weekday=WEEKDAYS[r.wd];
         const dateClass=r.holiday||r.wd===0?'day-high':r.wd===6?'day-low':'';
         const pop=r.pop===null?(r.slots.length?'時間帯別':'—'):r.pop+'%';
-        const valid=r.min!==null&&r.max!==null&&r.min<=r.max;
-        const zero=lo<0&&hi>0?`<i style="left:${pct(0)}%"></i>`:'';
-        const bar=valid?`<div class="temp-bar-track"><div class="temp-bar-fill" style="left:${pct(r.min)}%;right:${100-pct(r.max)}%"></div>${zero}</div>予想気温　${r.min}℃ 〜 ${r.max}℃`:'';
         const wet=r.pop>=80?'high':r.pop>=50?'some':'low';
         const changes=dayRevisions(r,previous);
         const rev=key=>changes[key]?` data-rev="${changes[key].arrow}" title="前回比　${escapeHtml(changes[key].text)}"`:'';
         const changeText=Object.values(changes).map(c=>c.text).join('、');
         const aria=escapeHtml(`${r.short} ${weekday}曜日 ${r.holiday?'祝休日':''} ${r.info.label} 降水確率 ${pop} 最低 ${temp(r.min)}℃ 最高 ${temp(r.max)}℃`);
         const slots=r.slots.length?`<p>${escapeHtml(week.local)}の降水確率</p><div class="week-slots">${r.slots.map(s=>`<span>${s.h}〜${s.h+6}時<b>${s.v}%</b></span>`).join('')}</div>`:'';
-        const grade={A:'高い',B:'やや高い',C:'やや低い'}[r.reliability];
-        const confidence=grade?`<p>降水の有無の信頼度　${r.reliability}（${grade}）</p>`:'';
         day.innerHTML=`<summary class="day-cols" aria-label="${aria}${changeText?'　前回比 '+escapeHtml(changeText):''}">
           <span>${name}<small class="${dateClass}${r.holiday?' day-off':''}">${weekday}${r.holiday?'祝':''}</small></span>
           <span class="day-icon" data-fog="${r.info.code===45}">${weatherSymbol(r.info,30)}<em>${escapeHtml(r.info.label)}</em></span>
@@ -6500,7 +6562,7 @@
           <span data-temp="${dailyTempTone(r.min)}"${rev('min')}>${temp(r.min)}</span><span data-temp="${dailyTempTone(r.max)}"${rev('max')}>${temp(r.max)}</span>
           <span aria-hidden="true" class="day-arrow"></span></summary>
           <div class="day-more"><b>${r.short}（${weekday}${r.holiday?'・祝休日':''}） ${escapeHtml(r.info.label)}</b>　降水確率 ${pop}
-          ${dayChangeDetails(changes,previous)}${slots}${confidence}<div>${bar}</div>
+          ${slots}${weekConfidence(r)}${weekTemperatures(r)}${dayChangeDetails(changes,previous)}
           <small>気象庁　${escapeHtml(week.area)}（${escapeHtml(point)}）${r.slots.length&&week.shortClock?'　時間帯別は'+escapeHtml(stamp(week.shortClock))+'発表':''}</small></div>`;
         day.open=expanded.has(r.date);
         list.appendChild(day);
@@ -10757,7 +10819,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v20.2';
+    const BOARD_VERSION = 'v20.3';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
