@@ -1232,6 +1232,14 @@ def test_radar(page, width, assets):
       return circles.length===3 && circles.every((c,i)=>c.getRadius()===[10000,30000,50000][i]
         && c.getLatLng().equals(radarCityMarker.getLatLng()));
     }"""),'distances and center')
+    check(page.evaluate("""() => {
+      const pin=document.querySelector('#radarMap .r-location svg').getBoundingClientRect();
+      const labels=Array.from(document.querySelectorAll('#radarMap .r-km span'));
+      return labels.some(e=>e.textContent==='10 km') && labels.every(e=>{
+        const box=e.getBoundingClientRect();
+        return box.right<pin.left || box.left>pin.right || box.bottom<pin.top || box.top>pin.bottom;
+      });
+    }"""),'ring label clear of selected pin')
     loc('#radarRingsBtn').click()
     check(page.evaluate('radarRingLayer.getLayers().length===0'),'rings off')
     loc('#radarRingsBtn').click()
