@@ -1212,6 +1212,13 @@
     #freshUpdate {width:100%;margin-top:7px}
     :is(#freshDialog,#cityCompareModal,#headerToolbarRow,#cityActions) :focus-visible {outline:2px solid var(--sea);outline-offset:-2px}
 
+    @media(min-width:800px){.cmp-hint {display:none}}
+    #freshUpdate:disabled {opacity:.65}
+    #periodGrid button small {letter-spacing:-.035em;font-size:clamp(10px,3cqw,13px)}
+    @container(max-width:308px){
+      #periodGrid button small {font-size:10px;letter-spacing:-.05em;min-height:2.8em;display:grid;align-items:center}
+      #periodGrid .ph-label {font-size:11px}
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -2454,10 +2461,14 @@
             <option value="snow-desc">降雪予報が多い順</option><option value="depth-desc">積雪が深い順</option>
             <option value="wind-desc">風が強い順</option><option value="pop-desc">降水確率が高い順</option>
             <option value="max-desc">最高気温が高い順</option><option value="min-asc">最低気温が低い順</option>
+            <option value="snow-asc">降雪予報が少ない順</option><option value="depth-asc">積雪が浅い順</option>
+            <option value="wind-asc">風が弱い順</option><option value="pop-asc">降水確率が低い順</option>
+            <option value="max-asc">最高気温が低い順</option><option value="min-desc">最低気温が高い順</option>
           </select>
           <button type="button" id="cmpFavorites" aria-pressed="false">☆ お気に入り</button>
         </div>
         <div class="cmp-scroll">
+          <p class="cmp-note cmp-hint">並び順を選ぶと、比較する項目が右端に表示されます。</p>
           <p id="cmpBase"></p>
           <div id="cmpHighlights"></div>
           <table aria-label="都市ごとの天気と気温差">
@@ -2466,7 +2477,7 @@
           </table>
           <p id="cmpEmpty" hidden>お気に入りがありません。都市カードの☆で登録できます。</p>
           <p class="cmp-note">都市名をタップすると天気画面に移動します。気温差は選択都市が基準です。</p>
-          <p class="cmp-note">現在の気温と風速はアメダスを優先し、取得できないときはモデル値を使います。30分を超えた観測値や取得から30分を超えたモデル値は比較から外します。積雪深は近隣の観測地点の値です。降雪量・降水確率は今日のOpen-Meteo予報、最高・最低は予報と取得済み実測の範囲です。— は比較できるデータなし。</p>
+          <p class="cmp-note">現在の気温と風速はアメダスを優先し、取得できないときはモデル値を使います。現在値は観測・モデル取得から30分以内のものを比較します。積雪深は近隣の観測地点の値です。降雪量・降水確率は今日のOpen-Meteo予報、最高・最低は予報と取得済み実測の範囲です。— は比較できるデータなし。</p>
         </div>
       </div>
     </div>
@@ -3424,7 +3435,8 @@
         items.push({id,name,what,at,state:state||ageState(at,minutes,now),extra});
       };
       const getting=wxEl('refreshBtn').disabled;
-      const hasHours=data?.hourly?.time?.includes(wxTime(wxClock(data,new Date(now)).day,wxClock(data,new Date(now)).hour));
+      const clock=data&&wxClock(data,new Date(now));
+      const hasHours=clock&&data.hourly?.time?.includes(wxTime(clock.day,clock.hour));
       add('forecast','時間別予報','取得',data?.boardFetchedAt,30,
         getting?'busy':wxOffline?'failed':!hasHours?'missing':null,'Open-Meteo'+(wxOffline&&data?'・保存データ':''));
       add('obs','アメダス気温','観測',amTime(am),30,!local?'outside':getting?'busy':
@@ -3444,8 +3456,9 @@
       const worst=['failed','late','busy','missing','ok'].find(k=>items.some(x=>x.state===k))||'missing';
       const status=wxEl('freshLabel');
       status.dataset.state=worst;
-      status.textContent=worst==='failed'?'取得失敗あり':worst==='late'?'更新遅れあり':'更新状況';
+      status.textContent='更新状況'+(worst==='failed'?'・取得失敗あり':worst==='late'?'・遅れあり':'');
       if(!wxEl('freshDialog').open)return;
+      wxEl('freshUpdate').disabled=wxEl('refreshBtn').disabled;
       wxEl('freshCity').textContent=city.name;
       const list=wxEl('freshItems');
       list.replaceChildren();
@@ -7210,12 +7223,8 @@
 
     /* ===== 観測・解析値タブ（1時間ごと & 10分ごとアメダス/15分フォールバック） ===== */
     function formatAmedasStamp(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      const hh = String(dateObj.getHours()).padStart(2, '0');
-      const mm = String(dateObj.getMinutes()).padStart(2, '0');
-      return `${y}${m}${d}${hh}${mm}00`;
+      // 配信時刻に合わせ、端末のタイムゾーンにかかわらず日本時間でファイル名を作る。
+      return new Date(dateObj.getTime()+9*3600000).toISOString().slice(0,16).replace(/[^0-9]/g,'')+'00';
     }
 
     /* ===== 明日の最高・最低は気象庁の予報値を優先（v18.10） =====
@@ -7389,7 +7398,7 @@
         const latestDate = new Date((await latestRes.text()).trim());
         if (isNaN(latestDate.getTime())) return fail();
         const stamp = formatAmedasStamp(latestDate);
-        const timeStr = `${String(latestDate.getHours()).padStart(2, '0')}:${String(latestDate.getMinutes()).padStart(2, '0')}`;
+        const timeStr = stamp.slice(8,10)+':'+stamp.slice(10,12);
 
         const [mapRes] = await Promise.all([
           fetch(`https://www.jma.go.jp/bosai/amedas/data/map/${stamp}.json`),
@@ -10552,7 +10561,7 @@
       }
       return groups.map(g=>{
         const a=g.slots,end=g.from+a.length;
-        const range=g.from%24+'〜'+(end%24===0?24:end%24)+'時';
+        const range=g.from%24+'〜'+(end>24&&g.from<24?'翌':'')+(end%24===0?24:end%24)+'時';
         const pops=a.map(r=>r.pop);
         const pop=pops.every(v=>Number.isFinite(v)&&v>=0&&v<=100)?Math.max(...pops):null;
         const counts=new Map();
@@ -10589,7 +10598,7 @@
         b.dataset.wet=String(g.pop>=50||g.snow>0||g.precip>0);
         const label=escapeHtml(weatherShort(g.weather));
         b.innerHTML=`<strong>${g.title}</strong><small>${g.range}</small>${weatherSymbol(g.weather,30)}
-          <span class="ph-label">${label}${g.incomplete&&g.weather.code!==null?'※':''}</span>
+          <span class="ph-label">${label}</span>
           <b class="ph-temp" data-cold="${g.temp<0}">${temp(g.temp)}</b>
           <span class="ph-pop">${val(g.pop,'%')}</span><span class="ph-amount">${val(g[field],unit)}</span>`;
         const toggle=open=>{
@@ -10607,7 +10616,7 @@
         host.append(b);
         if(dayPlot.period===g.from)toggle(true);
       }
-      wxEl('periodHelp').textContent='タップで1時間ごとの予報'+(groups.some(g=>g.incomplete)?'　※ 天気に欠測あり':'');
+      wxEl('periodHelp').textContent='タップで1時間ごとの予報'+(groups.some(g=>g.incomplete)?'　天気に欠測あり':'');
     }
 
     function wxPlotMode(){
