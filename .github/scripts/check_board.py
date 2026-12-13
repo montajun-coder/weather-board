@@ -663,7 +663,7 @@ def test_past(page,width):
     from playwright.sync_api import expect
     from pathlib import Path
     q=page.locator
-    page.evaluate("document.querySelector('#pbOpen').click()")
+    q('#pbOpen').click()
     expect(q('#pastBoard')).to_be_visible()
     check(page.evaluate("""() => {
       const a=pbCell('rain','--'),b=pbCell('rain','0.0'),c=pbCell('rain','1.0]'),missing=pbCell('rain','///');
@@ -693,6 +693,13 @@ def test_past(page,width):
     expect(q('#pbDetail')).to_contain_text('準正常')
     expect(q('#pbGrid button').nth(1)).to_contain_text('0.0')
     expect(q('#pbStats')).to_contain_text('集計対象外')
+    q('#pbList summary').click()
+    expect(q('#pbTable tbody tr')).to_have_count(31)
+    expect(q('#pbTable tbody tr').nth(1)).to_contain_text('雪')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':700})
+        check(q('#pastBoard').evaluate('e=>e.scrollWidth<=e.clientWidth+1'),'monthly 320px width')
+        page.set_viewport_size({'width':390,'height':844})
     check(q('#pastBoard').evaluate('e=>e.scrollWidth<=e.clientWidth+1'),'monthly width')
     with page.expect_download() as event:
         q('#pbExport').click()
@@ -701,6 +708,9 @@ def test_past(page,width):
           '2025/12/31' in data.decode() and '未取得' in data.decode() and '資料不足' in data.decode(),'monthly export')
     upload(sample.replace('札幌','釧路',1),'utf8')
     expect(q('#pbStatus')).to_contain_text('1地点')
+    q('#pbClose').click()
+    page.evaluate("document.querySelector('#pbObs').click()")
+    expect(q('#pbGrid button').first).to_contain_text('--')
     q('#pbClose').click()
     check(page.evaluate("""() => {
       const city=getSelectedCity(),now=Date.now();
