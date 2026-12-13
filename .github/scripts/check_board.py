@@ -146,7 +146,14 @@ def test_dayview(page,width):
     q=page.locator
     page.evaluate("renderHourlyStrip(weatherDataByCity[selectedCityId])")
     expect(q('#dayPlotArt .dp-curve')).to_have_count(1)
-    expect(q('#dayPlotArt .dp-current')).to_be_visible()
+    # A vertical SVG line has a zero-width bounding box. Check its paint and coordinates.
+    expect(q('#dayPlotArt svg')).to_be_visible()
+    check(q('#dayPlotArt .dp-current').evaluate('''line => {
+        const css=getComputedStyle(line), x=line.x1.baseVal.value;
+        const step=(line.ownerSVGElement.viewBox.baseVal.width-44)/24;
+        return css.stroke!=='none' && parseFloat(css.strokeWidth)>0 && css.visibility==='visible'
+          && Math.abs(x-(35+step/3))<0.01 && line.getTotalLength()>150;
+    }'''),'current time marker at 07:20')
     expect(q('#dayPlotArt .dp-trip')).to_have_count(6)
     expect(q('#dayPlotArt .dp-night').first).to_be_visible()
     expect(q('#dayPlotSnow')).to_have_attribute('aria-pressed','true')
