@@ -175,6 +175,74 @@ def test_ten_days(page,width):
     print(f'{width}px ten-day weather symbols and snow totals OK',flush=True)
 
 
+def test_ten_trend(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    page.evaluate("""() => {
+      const city=getSelectedCity(),data=structuredClone(weatherDataByCity[city.id]),d=data.daily,h=data.hourly;
+      d.temperature_2m_min=[0,-7.8,-4,-5,-3,-4,-4,-4,-8.3,-21.3,-22.2];
+      d.temperature_2m_max=[0,-0.9,-2,0,5,5,4,1,-3.9,-5.6,-2.1];
+      d.weather_code[4]=45;
+      h.temperature_2m.fill(-6,48,72);
+      h.temperature_2m[69]=-9.2;
+      h.temperature_2m[61]=-1;
+      h.temperature_2m[72]=null;
+      const key=jmaCityKey(city),old=jmaTempsStore[key];
+      try {
+        jmaTempsStore[key]={ts:Date.now(),data:{name:'札幌',min:{[d.time[2]]:-4},max:{[d.time[2]]:-2},
+          src:{['min'+d.time[2]]:'short',['max'+d.time[2]]:'short'}}};
+        renderDailyList(city,data);
+      } finally {if(old)jmaTempsStore[key]=old;else delete jmaTempsStore[key]}
+      if(tenBounds([{min:null,max:null}])!==null)throw Error('no temperatures');
+      const rows=[0,null,0].map((min,i)=>({date:d.time[i],min,max:0}));
+      const el=document.createElement('div');
+      el.innerHTML=tenArt(rows,tenBounds(rows),138,0,true);
+      if(/NaN|Infinity/.test(el.innerHTML)||el.querySelector('.tt-min').getAttribute('d').includes('L'))
+        throw Error('gap or flat range');
+    }""")
+    expect(q('#tenMini svg')).to_be_visible()
+    q('#tenTrend > summary').click()
+    plot=q('#tenCanvas')
+    expect(plot.locator('.tt-max')).to_have_count(1)
+    expect(plot.locator('.tt-min')).to_have_attribute('stroke-dasharray','5 4')
+    expect(plot.locator('.tt-zero')).to_have_count(1)
+    expect(plot.locator('.wx-glyph')).to_have_count(10)
+    check(page.evaluate("buildSettingsPayload().tenTrendOpen"),'trend setting')
+    plot.press('End')
+    expect(q('#tenRead')).to_contain_text('最低 -22.2℃')
+    expect(q('#tenNext')).to_be_disabled()
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'trend overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    box=plot.bounding_box()
+    plot.click(position={'x':29+(box['width']-29)*.35,'y':60})
+    expect(q('#tenRead')).to_contain_text('霧')
+    plot.press('Home')
+    q('#tenNext').click()
+    expect(q('#tenRead')).to_contain_text('最低 -4.0℃')
+    q('#tenJump').click()
+    day='.day-entry:nth-of-type(2) '
+    expect(q(day+'.df-source')).to_contain_text('予報元')
+    low=q(day+'button[data-extreme="21"]')
+    expect(low).to_contain_text('-9.2℃')
+    low.click()
+    expect(q(day+'.df-mark th')).to_have_text('21時')
+    q(day+'button[data-extreme="13"]').click()
+    expect(q(day+'.df-mark th')).to_have_text('13時')
+    q(day+'.tt-back').click()
+    expect(plot).to_be_focused()
+    q(day+'summary').click()
+    q('#tenTrend > summary').click()
+    day='.day-entry:nth-of-type(3) '
+    q(day+'summary').click()
+    expect(q(day+'.df-source')).to_contain_text('欠測')
+    expect(q(day+'.df-extremes')).to_have_count(0)
+    q(day+'summary').click()
+    page.evaluate('renderDailyList(getSelectedCity(),weatherDataByCity[selectedCityId])')
+    print(f'{width}px ten-day trend and hourly extremes OK',flush=True)
+
+
 def test_daily_hours(page,width):
     from playwright.sync_api import expect
     q=page.locator
@@ -913,6 +981,7 @@ def smoke(version):
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
             test_ten_days(page,w)
+            test_ten_trend(page,w)
             test_daily_hours(page,w)
             test_dayview(page,w)
             test_charts(page,w)
