@@ -271,7 +271,15 @@ def test_forecast(page, width):
     page.locator('#wxToday > summary').click()
     expect(page.locator('#wxOpenSite')).to_be_hidden()
     page.clock.set_fixed_time("2026-07-15T00:00:00Z")
-    page.evaluate("wxNowValues(weatherDataByCity[selectedCityId],1.2,73,0,0)")
+    page.evaluate("""() => {
+      const summer=structuredClone(weatherDataByCity[selectedCityId]);
+      summer.daily.snowfall_sum.fill(0);
+      wxNowValues(summer,1.2,73,0,0);
+      renderAccum(getSelectedCity(),summer);
+      renderDailyList(getSelectedCity(),summer);
+    }""")
+    expect(page.locator('#accValues')).to_contain_text('今日の降水')
+    expect(page.locator('.day-labels')).to_contain_text('降水mm')
     expect(page.locator('#wxNowLabel')).to_have_text('湿度')
     expect(page.locator('#wxNowValue')).to_have_text('73')
     page.clock.set_fixed_time("2026-01-14T22:20:00Z")
