@@ -90,11 +90,26 @@ def test_jma_week(page,width):
           weatherCodes:['216','200','209','206','260','204','204'],
           pops:['','80','0','50','60','50','60'],reliabilities:['','','A','C','B','C','B']}]},
         {timeDefines:tt,areas:[{area:station,tempsMin:['','-7','-3','-3','-3','-5','-5'],
-          tempsMax:['','-1','4','6','4','-1','-1']}]}
+          tempsMax:['','-1','4','6','4','-1','-1'],
+          tempsMinLower:['','-8','-6','-6','-6','-8','-6'],tempsMinUpper:['','-3','-2','-2','-1','-4','-2'],
+          tempsMaxLower:['','-2','3','5','3','-3','-4'],tempsMaxUpper:['','2','6','8','8','2','0']}]}
       ]}];
       const week=jmaWeek(fc,'016010');
       test(week.rows.length===7&&week.rows[0].slots[0].v===0&&week.rows[0].min===-4,'JMA short range');
       test(week.rows[2].pop===0&&week.rows[0].pop===null,'probability and gaps');
+      test(week.rows[0].minRange===null&&week.rows[0].maxRange===null,'no bands on short forecast');
+      test(week.rows[1].minRange.lower===-8&&week.rows[1].maxRange.upper===2,'min and max limits');
+      test(week.rows[6].maxRange.upper===0,'zero endpoint');
+      const malformed=structuredClone(fc);
+      const md=malformed[1].timeSeries[1].areas[0];
+      md.tempsMinUpper[1]='';
+      md.tempsMaxLower[1]='3';
+      md.tempsMinLower[2]='invalid';
+      md.tempsMaxUpper[2]='2';
+      const broken=jmaWeek(malformed,'016010').rows;
+      test(!broken[1].minRange&&!broken[1].maxRange&&!broken[2].minRange&&!broken[2].maxRange,'invalid bounds');
+      test(!/NaN|Infinity|undefined/.test(weekTemperatures({...week.rows[1],min:0,max:0,
+        minRange:{lower:0,upper:0},maxRange:{lower:0,upper:0}})),'flat bounds');
       const split=structuredClone(fc);
       split[1].timeSeries[0].areas.unshift({area:{code:'016010'},weatherCodes:['100']});
       const rules=[{week:'016000',srf:'016020',amedas:'14163'}];
@@ -104,7 +119,7 @@ def test_jma_week(page,width):
       const missing=structuredClone(fc);
       missing[1].timeSeries[1].areas[0].tempsMin[2]='';
       const gap=jmaWeek(missing,'016010');
-      test(gap.rows[2].min===null,'blank not zero');
+      test(gap.rows[2].min===null&&!gap.rows[2].minRange&&gap.rows[2].maxRange.lower===3,'blank not zero');
       const render=week=>{
         jmaTempsStore[key]={ts:Date.now(),week,data:null};
         renderDailyList(city,data);
@@ -206,23 +221,38 @@ def test_jma_week(page,width):
     expect(q('#accDetails')).to_contain_text('出勤前')
     q('#snowStrip > summary').click()
     q('.day-entry:nth-of-type(2) summary').click()
-    expect(q('.day-entry:nth-of-type(2) .temp-bar-track')).to_be_visible()
+    detail='.day-entry:nth-of-type(2) '
+    expect(q(detail+'.week-limits')).to_have_text(['-8〜-3℃','-2〜2℃'])
+    expect(q(detail+'.temp-bar-track')).to_have_count(2)
+    expect(q(detail+'.temp-bar-track').first).to_be_visible()
+    expect(q(detail+'.week-freezing')).to_contain_text('最高気温')
+    expect(q(detail+'.week-confidence')).to_have_count(0)
+    expect(q('.day-entry:first-of-type .week-ranges')).to_have_count(0)
+    expect(q('.day-entry:nth-of-type(3) .week-confidence')).to_contain_text('信頼度 A（高い）')
+    expect(q('.day-entry:nth-of-type(4) .week-confidence')).to_contain_text('信頼度 C（やや低い）')
+    expect(q('.day-entry:nth-of-type(5) .week-confidence')).to_contain_text('信頼度 B（やや高い）')
     expect(q('.day-entry:nth-of-type(2) .day-more')).to_contain_text('曇り')
     expect(q('.day-entry[open]')).to_have_count(1)
     q('#dailyExtraToggle').click()
     expect(q('.day-entry[open]')).to_have_count(7)
-    q('#dailyExtraToggle').click()
-    expect(q('.day-entry[open]')).to_have_count(0)
     def fits():
-        issues=page.evaluate("""() => Array.from(document.querySelectorAll('.day-cols > span,#accValues > span'))
+        issues=page.evaluate("""() => Array.from(document.querySelectorAll('.day-cols > span,#accValues > span,.week-estimate,.week-estimate > span,.week-confidence'))
             .filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>[el.textContent,el.clientWidth,el.scrollWidth])""")
         check(not issues, f'forecast clipping {issues}')
+        check(page.evaluate('''() => [...document.querySelectorAll('.week-estimate .temp-bar-track')].every(e=>{
+          const {left,right}=e.querySelector('.temp-bar-fill').getBoundingClientRect();
+          const dot=e.querySelector('b').getBoundingClientRect();
+          const center=dot.left+dot.width/2;
+          return right>left&&center>=left-1&&center<=right+1;
+        })'''),'forecast marker outside range')
         check(page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'forecast overflow')
     fits()
     if width==390:
         page.set_viewport_size({'width':320,'height':720})
         fits()
         page.set_viewport_size({'width':390,'height':844})
+    q('#dailyExtraToggle').click()
+    expect(q('.day-entry[open]')).to_have_count(0)
     page.evaluate("""() => {
       const city=getSelectedCity(),data=weatherDataByCity[city.id];
       renderDailyList(city,data);renderAccum(city,data);
@@ -231,7 +261,7 @@ def test_jma_week(page,width):
         delete jmaTempsStore[jmaCityKey(getSelectedCity())];
         localStorage.removeItem(dayHistoryKey);
     }""")
-    print(f'{width}px JMA weekly forecast, chart, gaps, revisions and snow totals OK',flush=True)
+    print(f'{width}px JMA weekly forecast, ranges, confidence, chart, gaps, revisions and snow totals OK',flush=True)
 
 
 def test_dayview(page,width):
