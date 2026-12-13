@@ -65,6 +65,23 @@ def test_ten_days(page,width):
         weather_code:[0,85,85,71,45,85,85,3,71,71,73]});
       renderDailyList(city,data);
       const test=(v,l)=>{if(!v) throw Error(l)};
+      const codes=[0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99];
+      for(const code of codes){
+        for(const sunlight of [0,1]){
+          const info=decodeWeatherCode(code,sunlight), el=document.createElement('div');
+          el.innerHTML=weatherSymbol(info);
+          test(info.label!=='不明' && weatherShort(info).length<=4,'weather label '+code);
+          test(el.querySelector('svg').getAttribute('aria-label')===info.label,'accessible symbol');
+          test(el.querySelector('path') && !/NaN|undefined/.test(el.innerHTML),'weather paths');
+        }
+      }
+      test(decodeWeatherCode(null).label==='不明'&&weatherShort(decodeWeatherCode(48))==='着氷霧','fog and missing');
+      test([-20,-10,-0.1,0,10,20,30,null].map(dailyTempTone).join()==='polar,frost,cold,cool,mild,warm,hot,missing','temperature boundary');
+      const full=structuredClone(data);
+      full.daily.snowfall_sum[3]=0;
+      renderDailyList(city,full);
+      test(wxEl('dailyLead').textContent.includes('降雪最多')&&wxEl('dailyLead').textContent.includes('24 cm'),'snow highlight');
+      renderDailyList(city,data);
       const key=jmaCityKey(city),oldEntry=jmaTempsStore[key];
       try {
         jmaTempsStore[key]={ts:Date.now(),data:{name:'札幌',min:{},max:{[d.time[4]]:8}}};
@@ -108,7 +125,23 @@ def test_ten_days(page,width):
     expect(q('#dailyMetrics')).to_contain_text('-22.2℃')
     expect(q('#dailyMetrics')).to_contain_text('5日')
     expect(q('.day-entry:nth-of-type(2) summary')).to_contain_text('4.7')
-    expect(q('.day-entry:nth-of-type(3) summary')).to_contain_text('—')
+    expect(q('.day-entry:nth-of-type(3) .day-amount')).to_have_text('不明')
+    expect(q('.day-entry:nth-of-type(4) .day-amount')).to_have_text('－')
+    expect(q('.day-entry:nth-of-type(4) .day-icon em')).to_have_text('霧')
+    expect(q('.day-entry:nth-of-type(4) .wx-mist')).to_be_visible()
+    expect(q('.day-entry:nth-of-type(2) .day-icon em')).to_have_text('にわか雪')
+    expect(q('.day-entry:nth-of-type(3) .day-icon em')).to_have_text('弱い雪')
+    expect(q('.day-entry:nth-of-type(2) [data-wet=high]')).to_have_text('100%')
+    expect(q('.day-entry:nth-of-type(5) [data-wet=some]')).to_have_text('71%')
+    expect(q('.day-entry:nth-of-type(9) [data-temp=polar]')).to_have_text('-21.3')
+    expect(q('.day-entry:nth-of-type(4) [data-temp=cool]')).to_have_text('5.0')
+    expect(q('.day-entry:nth-of-type(2) .day-bar')).to_be_visible()
+    expect(q('.day-entry:nth-of-type(4) .day-bar')).to_have_count(0)
+    expect(q('#dailyLead')).to_contain_text('13.0℃')
+    expect(q('#dailyLead')).not_to_contain_text('降雪最多')
+    expect(q('.day-entry[data-weekend=sat]').first).to_be_visible()
+    expect(q('.day-entry[data-weekend=sun]').first).to_be_visible()
+    expect(q('#cityButtons .wx-glyph').first).to_be_visible()
     expect(q('#accValues')).to_contain_text('35')
     expect(q('#accValues')).to_contain_text('07:00まで')
     expect(q('#accValues')).to_contain_text('24 cm')
@@ -119,6 +152,7 @@ def test_ten_days(page,width):
     q('#snowStrip > summary').click()
     q('.day-entry:nth-of-type(2) summary').click()
     expect(q('.day-entry:nth-of-type(2) .temp-bar-track')).to_be_visible()
+    expect(q('.day-entry:nth-of-type(2) .day-more')).to_contain_text('弱いにわか雪')
     expect(q('.day-entry[open]')).to_have_count(1)
     q('#dailyExtraToggle').click()
     expect(q('.day-entry[open]')).to_have_count(10)
@@ -138,7 +172,7 @@ def test_ten_days(page,width):
       const city=getSelectedCity(),data=weatherDataByCity[city.id];
       renderDailyList(city,data);renderAccum(city,data);
     }""")
-    print(f'{width}px compact ten-day summary and snow totals OK',flush=True)
+    print(f'{width}px ten-day weather symbols and snow totals OK',flush=True)
 
 
 def test_dayview(page,width):
@@ -147,7 +181,8 @@ def test_dayview(page,width):
     page.evaluate("renderHourlyStrip(weatherDataByCity[selectedCityId])")
     expect(q('#dayPlotArt .dp-curve')).to_have_count(1)
     # A vertical SVG line has a zero-width bounding box. Check its paint and coordinates.
-    expect(q('#dayPlotArt svg')).to_be_visible()
+    expect(q('#dayPlotArt > svg')).to_be_visible()
+    expect(q('#dayPlotArt .wx-glyph').first).to_be_visible()
     check(q('#dayPlotArt .dp-current').evaluate('''line => {
         const css=getComputedStyle(line), x=line.x1.baseVal.value;
         const step=(line.ownerSVGElement.viewBox.baseVal.width-44)/24;
