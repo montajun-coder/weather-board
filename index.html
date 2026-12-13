@@ -922,6 +922,47 @@
       .day-leads b {margin-right:4px}
     }
 
+    /* 各日の時間別予報と、前回予報からの変更 */
+    .df-help {display:flex;justify-content:space-between;gap:2px 5px;flex-wrap:wrap;color:var(--mute);padding:8px 2px 0;font-size:12px}
+    #dayRevisionsNote {color:var(--sea)}
+    .day-cols [data-rev] {position:relative}
+    .day-cols [data-rev]::after {content:attr(data-rev);position:absolute;bottom:100%;left:0;width:100%;font-size:13px;font-weight:800;line-height:1;color:var(--ink);pointer-events:none}
+    .day-cols .day-pop[data-rev]::after {bottom:calc(100% - 1px)}
+    .day-cols:has([data-rev]) {min-height:58px}
+    .df-changes {padding:7px 10px;margin:7px 0;border-left:3px solid var(--sea);background:color-mix(in srgb,var(--sea) 6%,transparent);border-radius:4px 8px 8px 4px;font-size:12px}
+    .df-changes strong {color:var(--sea)}
+    .df-changes div {color:var(--ink);font-variant-numeric:tabular-nums}
+    .df-panel {margin-top:10px;line-height:1.35;color:var(--ink)}
+    .df-title {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 6px;margin-bottom:8px}
+    .df-title span {font-size:12px;color:var(--sea);font-weight:600}
+    .df-switch {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border-radius:11px;background:color-mix(in srgb,var(--line) 58%,transparent)}
+    .df-switch button {padding:4px 0;min-height:46px;border-radius:8px;font-size:13px;font-weight:650}
+    .df-switch button[aria-pressed=true] {background:#076f91;color:white}
+    .df-switch button:focus-visible {outline:2px solid var(--sea);outline-offset:1px}
+    .df-switch button b {font-size:11px;font-weight:600;color:var(--sea)}
+    .df-switch button[aria-pressed=true] b {color:white}
+    .df-switch button span {display:block;color:inherit;font-size:11px;font-weight:500;margin-top:1px}
+    .df-hours {width:100%;table-layout:fixed;font-size:clamp(12px,3.35cqw,14px);font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:center;margin:6px 0}
+    .df-hours th,.df-hours td {text-align:center;vertical-align:middle;white-space:nowrap;padding:4px 0;border-bottom:1px solid var(--line)}
+    .df-hours th:nth-child(2) {width:19%}
+    .df-hours thead th {font-size:12px;color:var(--mute);font-weight:550}
+    .df-hours small {display:block;font-size:11px;font-weight:400}
+    .df-hours tbody th {font-weight:600}
+    .df-hours td:nth-child(2) span {display:block;font-size:11px;letter-spacing:-.03em}
+    .df-hours [data-temp] {font-weight:650}
+    .df-hours .df-now {background:color-mix(in srgb,var(--sea) 12%,transparent)}
+    .df-hours .df-now th {box-shadow:inset 3px 0 var(--sea)}
+    .df-high,.df-rain {font-weight:700;color:var(--sea)}
+    .df-snow {font-weight:700;color:#7238aa}
+    html.dark .df-snow {color:#d2b4ff}
+    .df-panel .df-note {display:block;white-space:normal;color:var(--mute);line-height:1.55;font-size:11px}
+    @container (max-width:345px) {
+      .df-panel {margin-inline:-7px}
+      .df-hours {font-size:11px}
+      .df-hours thead th,.df-hours small,.df-hours td:nth-child(2) span {font-size:10px}
+      .df-switch button span {font-size:10px}
+    }
+
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -1504,6 +1545,7 @@
           <div class="acc-grid" id="dailyMetrics"></div>
           <details class="wx-fold"><summary id="dailyLead"></summary><p id="dailyTrendPoints"></p></details>
         </div>
+        <div class="df-help">日付をタップで時間別予報<span id="dayRevisionsNote" hidden>↑↓ 前回予報からの変化</span></div>
         <div id="dailyForecastList"></div>
       </section>
       </div><!-- /#forecastRightCol -->
@@ -2290,7 +2332,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v19.9 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v20.0 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -3533,9 +3575,11 @@
       }
     }
 
-    function writeCache(data) {
+    function writeCache(data,updated=Object.keys(data)) {
+      const timestamp=Date.now();
+      for(const id of updated) if(data[id]) data[id].boardFetchedAt=timestamp;
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp: Date.now(), data }));
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp, data }));
       } catch (e) {}
     }
 
@@ -3579,6 +3623,7 @@
         if (hasAll) {
           wxOffline = false;
           weatherDataByCity = cached.data;
+          for(const row of Object.values(weatherDataByCity)) if(row) row.boardFetchedAt??=cached.timestamp;
           Promise.all([
             fetchAllAirQualityBatch(cities),
             fetchLatestAmedasForCities(cities)
@@ -3837,7 +3882,7 @@
         if (aqMap[newCity.id]) airQualityByCity[newCity.id] = aqMap[newCity.id];
         if (amMap[newCity.id]) amedasLatestByCity[newCity.id] = amMap[newCity.id];
         lastFetchedAt = new Date();
-        writeCache(weatherDataByCity);
+        writeCache(weatherDataByCity,[newCity.id]);
         document.getElementById('citySelectorSection').classList.remove('hidden');
         closeModal('cityManagerModal');
         renderAll();
@@ -6031,15 +6076,159 @@
       ...'0101 0112 0211 0223 0320 0429 0503 0504 0505 0506 0720 0811 0921 0922 0923 1012 1103 1123'.split(' ').map(d=>'2026'+d),
       ...'0101 0111 0211 0223 0321 0322 0429 0503 0504 0505 0719 0811 0920 0923 1011 1103 1123'.split(' ').map(d=>'2027'+d)
     ]);
+    // 予報を取得したときだけ時刻を付ける。画面の再描画や他都市の追加では進めない。
+    const dayHistoryKey=CACHE_KEY+'_daily_v1';
+    const dayHistoryAge=24*60*60*1000;
+    function dayHistory(city,data,rows) {
+      const at=data.boardFetchedAt, now=Date.now();
+      if(wxOffline || data!==weatherDataByCity[city.id] || !Number.isFinite(at) ||
+        at>now || now-at>dayHistoryAge || data.daily.time[1]!==wxClock(data,new Date()).day) return null;
+      const id=city.id, spot=[city.lat,city.lon,data.timezone||''].join('/');
+      const values=rows.map(({date,pop,snow,precip,min,max,minSrc,maxSrc})=>
+        ({date,pop,snow,precip,min,max,minSrc,maxSrc}));
+      const current={at,values};
+      try{
+        const saved=localStorage.getItem(dayHistoryKey);
+        const history=saved?JSON.parse(saved):[];
+        const keep=Array.isArray(history)?history.filter(h=>h?.current?.at>=now-dayHistoryAge &&
+          cities.some(c=>c.id===h.id)):[];
+        const entry=keep.find(h=>h.id===id&&h.spot===spot);
+        if(entry?.current.at>at) return null;
+        // 同じ取得分に後から気象庁の気温・実測補正が届く。その都度比較元を進めず、表示値だけ更新する。
+        const prior=entry?.current.at===at?entry.prior:entry?.current;
+        const previous=Number.isFinite(prior?.at) && prior.at<at && now-prior.at<=dayHistoryAge && Array.isArray(prior.values)?prior:null;
+        const next=JSON.stringify([{id,spot,current,prior:previous},...keep.filter(h=>h.id!==id)]);
+        if(saved!==next) localStorage.setItem(dayHistoryKey,next);
+        return previous;
+      }catch(e){return null}
+    }
+    function dayRevisions(row,previous,snowy){
+      const old=previous?.values.find(v=>v?.date===row.date);
+      const changes={};
+      if(!old) return changes;
+      const fields=[['pop','降水確率',20,'%'],['min','最低気温',3,'℃'],['max','最高気温',3,'℃'],
+        snowy?['snow','降雪量',3,'cm']:['precip','降水量',5,'mm']];
+      for(const [key,label,limit,unit] of fields){
+        const before=old[key], after=row[key];
+        if(!Number.isFinite(before)||!Number.isFinite(after))continue;
+        if(key==='min'||key==='max'){
+          const source=row[key+'Src'];
+          if(!source||source!==old[key+'Src'])continue;
+        }
+        const delta=+(after-before).toFixed(1);
+        if(Math.abs(delta)<limit)continue;
+        const value=n=>key==='pop'?n+'%':key==='min'||key==='max'?n.toFixed(1)+'℃':wxAmount(n)+unit;
+        changes[key]={arrow:delta>0?'↑':'↓',text:label+' '+value(before)+' → '+value(after)};
+      }
+      return changes;
+    }
+    function dayChangeDetails(changes,previous,data){
+      const items=Object.values(changes);
+      if(!items.length)return '';
+      const clock=new Date(previous.at+(wxValue(data.utc_offset_seconds)??-new Date(previous.at).getTimezoneOffset()*60)*1000);
+      const stamp=clock.toISOString().slice(5,16).replace('-','/').replace('T',' ');
+      return `<div class="df-changes"><strong>前回の予報からの変化</strong> <small>${stamp} 取得分と比較</small>${items.map(c=>`<div>${c.arrow} ${escapeHtml(c.text)}</div>`).join('')}</div>`;
+    }
+
+
+    // 日別の集計と同じ現地日付を使う。降水・降雪は区間の終わりに記録された1時間量。
+    function dayHourRows(data,index,date){
+      const day=data.daily.time.indexOf(date);
+      const sunrise=data.daily.sunrise?.[day], sunset=data.daily.sunset?.[day];
+      return Array.from({length:24},(_,hour)=>{
+        const iso=wxTime(date,hour);
+        const night=sunrise&&sunset&&(iso<sunrise||iso>=sunset);
+        const code=data.hourly?.weather_code?.[index.get(iso)];
+        return {...wxSlot(data,index,date,hour),info:decodeWeatherCode(code,night?0:1)};
+      });
+    }
+    function dayFocus(hours,start){
+      const rest=hours.slice(start);
+      const wet=r=>r.precip>0||r.snow>0||r.rain>0;
+      const first=rest.find(wet);
+      const incomplete=rest.some(r=>r.precip===null||r.snow===null);
+      if(!first) return {hour:start,title:incomplete?'時間別の降水・降雪データに欠測あり':
+        (start?'この先は':'この日は')+'降水・降雪の予想なし'};
+      const kind=r=>r.snow>0?(r.rain>0?'雨・雪':'雪'):r.rain>0?'雨':'降水';
+      let end=first.hour+1;
+      while(end<24 && wet(hours[end]) && kind(hours[end])===kind(first))end++;
+      const later=hours.slice(end).some(wet);
+      return {hour:first.hour,title:kind(first)+'の予想　'+first.hour+'〜'+end+'時'+(later?' ほか':'')};
+    }
+    function dayHoursPanel(panel,data,date,hours,block){
+      if(wxOffline){
+        panel.textContent='通信できないため、最新の時間別予報を確認できません。';
+        return;
+      }
+      const clock=wxClock(data,new Date());
+      if(date<clock.day||!hours.some(r=>[r.temp,r.precip,r.snow,r.wind,r.pop].some(Number.isFinite))){
+        panel.textContent='この日の時間別予報はありません。';
+        return;
+      }
+      const today=clock.day===date;
+      const focus=dayFocus(hours,today?clock.hour:0);
+      const selected=[0,1,2,3].includes(block)?block:Math.floor(focus.hour/6);
+      panel.dataset.block=String(selected);
+      const timeKeys=['深夜','朝','昼','夜'];
+      const keys=timeKeys.map((name,i)=>{
+        const part=hours.slice(i*6,i*6+6);
+        const peak=part.some(r=>r.snow>0)?'雪':part.some(r=>r.rain>0)?'雨':part.some(r=>r.precip>0)?'降水':'';
+        return `<button type="button" data-part="${i}" aria-pressed="${selected===i}">${name}${peak?'<b> '+peak+'</b>':''}<span>${i*6}〜${i*6+6}時</span></button>`;
+      }).join('');
+      const val=(v,n=1)=>v===null?'—':v.toFixed(n);
+      const amount=v=>v===null?'—':v===0?'0':escapeHtml(wxAmount(v));
+      const part=hours.slice(selected*6,selected*6+6);
+      const trs=part.map(r=>{
+        const now=today&&r.hour===clock.hour;
+        return `<tr class="${now?'df-now':''}" ${now?'aria-current="time"':''}>
+          <th scope="row">${r.hour}時</th>
+          <td>${weatherSymbol(r.info,21)}<span>${escapeHtml(weatherShort(r.info))}</span></td>
+          <td data-temp="${dailyTempTone(r.temp)}">${val(r.temp)}</td>
+          <td class="${r.pop>=80?'df-high':''}">${val(r.pop,0)}</td>
+          <td class="${r.precip>0?'df-rain':''}">${amount(r.precip)}</td>
+          <td class="${r.snow>0?'df-snow':''}">${amount(r.snow)}</td>
+          <td>${val(r.wind)}</td></tr>`;
+      }).join('');
+      panel.innerHTML=`<div class="df-title"><b>時間別予報</b><span>${focus.title}</span></div>
+        <div role="group" class="df-switch" aria-label="表示時間帯">${keys}</div>
+        <table class="df-hours" aria-label="${escapeHtml(date)} ${timeKeys[selected]}の予報">
+          <thead><tr><th>時刻</th><th>天気</th><th>気温<small>℃</small></th><th>降水<small>確率%</small></th><th>降水<small>mm</small></th><th>降雪<small>cm</small></th><th>風速<small>m/s</small></th></tr></thead>
+          <tbody>${trs}</tbody></table>
+        <small class="df-note">現地時刻の予報（Open-Meteo）。降水・降雪は各時刻から1時間の量です。降水量は雪の水換算を含みます。— はデータ不足です。</small>`;
+    }
+    function bindDayHours(day,data,index,date,block){
+      const panel=day.querySelector('.df-panel');
+      let hours=null;
+      const show=which=>{
+        if(!hours)hours=dayHourRows(data,index,date);
+        dayHoursPanel(panel,data,date,hours,which);
+      };
+      day.addEventListener('toggle',()=>{
+        if(day.open&&!panel.hasChildNodes())show(block);
+      });
+      panel.addEventListener('click',e=>{
+        const button=e.target.closest('button[data-part]');
+        if(!button)return;
+        const which=+button.dataset.part;
+        show(which);
+        panel.querySelector(`[data-part="${which}"]`)?.focus({preventScroll:true});
+      });
+      if(day.open)show(block);
+    }
+
+
     function renderDailyList(city,data) {
       const d=data.daily||{}, dates=(d.time||[]).slice(1,11);
       const list=wxEl('dailyForecastList'), trend=wxEl('dailyTrendBox'), btn=wxEl('dailyExtraToggle');
       const same=list.dataset.city===String(city.id);
-      const expanded=new Set(same ? Array.from(list.querySelectorAll('details[open]'),el=>el.dataset.date):[]);
+      const expanded=new Map(same ? Array.from(list.querySelectorAll('details[open]'),el=>
+        [el.dataset.date,Number(el.querySelector('.df-panel')?.dataset.block)]):[]);
       list.dataset.city=city.id;
       list.replaceChildren();
       trend.hidden=!dates.length;
       btn.hidden=!dates.length;
+      wxEl('dayRevisionsNote').parentElement.style.display=dates.length?'':'none';
+      wxEl('dayRevisionsNote').hidden=true;
       if (!dates.length) { wxEl('summary10Days').textContent=list.textContent='予報データがありません'; return; }
       const eff=getEffectiveTodayTemps(city,data);
       const jmaEntry=cachedJmaTemps(city), jma=jmaEntry?.data;
@@ -6066,8 +6255,13 @@
         const source=i===0 ? (adj?'本日の実測を反映。モデル予想は最低 '+fmtNum(eff.modelMin,1,'—')+'℃、最高 '+fmtNum(eff.modelMax,1,'—')+'℃':'気温はOpen-Meteoの予報')
           : (jma?.min[date]!=null || jma?.max[date]!=null) ?
             '気象庁「'+jma.name+'」'+(jma.min[date]!=null?' 最低（朝）':' 最低はOpen-Meteo')+(jma.max[date]!=null?' 最高（日中）':' 最高はOpen-Meteo') : '気温はOpen-Meteoの予報';
-        return {date,short,wd,holiday,min:wxValue(min),max:wxValue(max),code,pop,snow,precip,source};
+        const tempSource=(key,adjusted)=>i===0 ? (adjusted?null:'model'):
+          jma?.[key]?.[date]!=null?'jma:'+jma.name:'model';
+        return {date,short,wd,holiday,min:wxValue(min),max:wxValue(max),code,pop,snow,precip,source,
+          minSrc:tempSource('min',eff.minAdjusted),maxSrc:tempSource('max',eff.maxAdjusted)};
       });
+      const hourlyIndex=wxIndex(data);
+      const previous=dayHistory(city,data,rows);
       const extreme=(key,fn)=>{
         const values=rows.map(r=>r[key]).filter(Number.isFinite);
         return values.length?fn(...values):null;
@@ -6118,10 +6312,11 @@
         notes.push(Math.abs(change)<0.05?'前半と後半の平均最高気温はほぼ同じです。':`後半の最高気温は前半より平均${Math.abs(change).toFixed(1)}℃${change<0?'低く':'高く'}なる予想です。`);
       }
       if(!amountsReady) notes.push(amountName+'量に欠測があるため、取得できた日だけを比較しています。');
-      notes.push('天気名は略称です。日付をタップすると詳しい予報が開きます。降水確率は50%以上を青字、80%以上を背景色で強調。気温は最低・最高とも同じ配色で、−20℃以下は紫、−10℃以下は青、0℃未満は水色、10℃・20℃・30℃から緑・オレンジ・赤です。');
+      notes.push('天気名は略称です。日付をタップすると1時間ごとの予報が開きます。降水確率は50%以上を青字、80%以上を背景色で強調。気温は最低・最高とも同じ配色で、−20℃以下は紫、−10℃以下は青、0℃未満は水色、10℃・20℃・30℃から緑・オレンジ・赤です。');
       notes.push(amountName+'量の棒は表示期間の最大値を基準にしています。－ は0'+unit+'、不明は未取得です。詳細の横棒は気温の幅、縦線は0℃、●は現在気温です。');
       if(snowy) notes.push('降雪量の色は1・5・10cmで変わります。');
       notes.push('色分けと前日比3.5℃以上の冷え込み表示はボード独自の目安です。');
+      notes.push('↑↓ はこのブラウザで過去24時間以内に表示した前回の同じ日の予報との比較です。気温3℃、降水確率20ポイント、降雪量3cm、降水量5mm以上の変化を表示します。情報源の異なる気温や実測補正値は比較しません。');
       wxEl('dailyTrendPoints').textContent=notes.join(' ');
       const head=document.createElement('div');
       head.className='day-cols day-labels';
@@ -6147,18 +6342,25 @@
         const amountText=amount===null?'不明':escapeHtml(wxAmount(amount));
         const mini=amount>0?`<i class="day-bar" style="--amount:${100*amount/maxAmount}%" aria-hidden="true"></i>`:'';
         const wet=r.pop>=80?'high':r.pop>=50?'some':'low';
+        const changes=dayRevisions(r,previous,snowy);
+        const rev=key=>changes[key]?` data-rev="${changes[key].arrow}" title="前回比　${escapeHtml(changes[key].text)}"`:'';
+        const changeText=Object.values(changes).map(c=>c.text).join('、');
         const aria=escapeHtml(`${r.short} ${weekday}曜日 ${r.holiday?'祝休日':''} ${info.label} 降水確率 ${pop} 最低 ${temp(r.min)}℃ 最高 ${temp(r.max)}℃ ${amountName}量 ${amount===null?'不明':wxAmount(amount)+unit}`);
-        day.innerHTML=`<summary class="day-cols" aria-label="${aria}">
+        day.innerHTML=`<summary class="day-cols" aria-label="${aria}${changeText?'　前回比 '+escapeHtml(changeText):''}">
           <span>${name}<small class="${dateClass}${r.holiday?' day-off':''}">${weekday}${r.holiday?'祝':''}</small></span>
           <span class="day-icon" data-fog="${r.code===45||r.code===48}">${weatherSymbol(info,30)}<em>${escapeHtml(weatherShort(info))}</em></span>
-          <span class="day-pop" data-wet="${wet}">${pop}</span>
-          <span data-temp="${dailyTempTone(r.min)}">${temp(r.min)}</span><span data-temp="${dailyTempTone(r.max)}">${temp(r.max)}</span>
-          <span class="day-amount" data-snow="${snowy?wxSnowTone(amount):amount?'plain':'zero'}">${amount===0?'－':amountText}${mini}</span><span aria-hidden="true" class="day-arrow"></span></summary>
+          <span class="day-pop" data-wet="${wet}"${rev('pop')}>${pop}</span>
+          <span data-temp="${dailyTempTone(r.min)}"${rev('min')}>${temp(r.min)}</span><span data-temp="${dailyTempTone(r.max)}"${rev('max')}>${temp(r.max)}</span>
+          <span class="day-amount"${rev(amountKey)} data-snow="${snowy?wxSnowTone(amount):amount?'plain':'zero'}">${amount===0?'－':amountText}${mini}</span><span aria-hidden="true" class="day-arrow"></span></summary>
           <div class="day-more"><b>${r.short}（${weekday}${r.holiday?'・祝休日':''}） ${info.label}</b>　降水確率 ${pop}　予想${amountName}量 ${amountText}${amount===null?'':' '+unit}
-          <div>${bar}</div><p>${escapeHtml(description)}</p><small>${escapeHtml(r.source)}</small></div>`;
+          ${dayChangeDetails(changes,previous,data)}
+          <div>${bar}</div><p>${escapeHtml(description)}</p><small>${escapeHtml(r.source)}</small>
+          <div class="df-panel"></div></div>`;
         day.open=expanded.has(r.date);
+        bindDayHours(day,data,hourlyIndex,r.date,expanded.get(r.date));
         list.appendChild(day);
       });
+      wxEl('dayRevisionsNote').hidden=!list.querySelector('[data-rev]');
       syncDayToggle();
     }
     function syncDayToggle(){
@@ -9127,7 +9329,7 @@
       ]);
       if (wData) {
         weatherDataByCity[site.id] = wData;
-        writeCache(weatherDataByCity);
+        writeCache(weatherDataByCity,[site.id]);
       }
       if (aqMap[site.id]) airQualityByCity[site.id] = aqMap[site.id];
       if (amMap[site.id]) amedasLatestByCity[site.id] = amMap[site.id];
@@ -9755,6 +9957,7 @@
       }
       if (city) { renderAccum(city,data); wxCompare(city,data,amedasLatestByCity[city.id]); }
       renderHourlyStrip(data);
+      if(city) renderDailyList(city,data);
       if (activeTab==='site') renderWorkDays(getSelectedCity(),data);
     }
     setInterval(wxTick, 30000);
@@ -10234,7 +10437,7 @@
             if (aqMap['current_location']) airQualityByCity['current_location'] = aqMap['current_location'];
             if (amMap['current_location']) amedasLatestByCity['current_location'] = amMap['current_location'];
             lastFetchedAt = new Date();
-            writeCache(weatherDataByCity);
+            writeCache(weatherDataByCity,['current_location']);
             msgEl.textContent = '現在地を表示しました。';
             setTimeout(() => msgEl.classList.add('hidden'), 3000);
             renderAll();
@@ -10402,7 +10605,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v19.9';
+    const BOARD_VERSION = 'v20.0';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

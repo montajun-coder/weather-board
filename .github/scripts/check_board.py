@@ -175,6 +175,101 @@ def test_ten_days(page,width):
     print(f'{width}px ten-day weather symbols and snow totals OK',flush=True)
 
 
+def test_daily_hours(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    page.evaluate("""() => {
+      const city=getSelectedCity(),src=weatherDataByCity[city.id];
+      const data=structuredClone(src), d=data.daily, h=data.hourly;
+      const ok=(v,s)=>{if(!v)throw Error(s)};
+      window.dayTestSource=src;
+      localStorage.removeItem(dayHistoryKey);
+      weatherDataByCity[city.id]=data;
+      const base={date:d.time[2],min:0,max:0,pop:33,snow:0,precip:0,minSrc:'model',maxSrc:'model'};
+      const p={values:[base]};
+      const diff=part=>Object.keys(dayRevisions({...base,...part},p,true)).length;
+      ok(!diff({pop:52,min:2.9,snow:2.9,max:null}),'below thresholds');
+      ok(!diff({minSrc:'jma:札幌',min:-5,maxSrc:null,max:5}),'source and observations');
+      ok(!diff({date:d.time[3],pop:99}),'different date');
+      ok(dayRevisions({...base,precip:5},p,false).precip.arrow==='↑','rain threshold');
+      data.boardFetchedAt=Date.now()-3600000;
+      d.temperature_2m_min[2]=-18.3;
+      d.temperature_2m_max[2]=0;
+      d.precipitation_probability_max[2]=80;
+      d.snowfall_sum[2]=0;
+      renderDailyList(city,data);
+      ok(!document.querySelector('#dailyForecastList [data-rev]'),'first visit');
+      data.boardFetchedAt=Date.now();
+      d.temperature_2m_min[2]=-21.3;
+      d.temperature_2m_max[2]=3;
+      d.precipitation_probability_max[2]=100;
+      d.snowfall_sum[2]=3;
+      for(const k of OM_HOURLY_VARS) h[k].fill(0,48,72);
+      h.snowfall[62]=2; h.snowfall[63]=1;
+      h.precipitation[62]=1.5;h.precipitation[63]=0.8;
+      h.temperature_2m[61]=-21.3;h.wind_speed_10m[61]=12.3;
+      h.precipitation_probability[62]=100;h.weather_code[61]=85;
+      h.weather_code[62]=45;h.precipitation[72]=2.5;h.rain[72]=2.5;
+      const rows=dayHourRows(data,wxIndex(data),d.time[2]);
+      ok(dayFocus(rows,0).title.includes('13〜15時'),'period ending');
+      ok(dayFocus(rows,15).hour===23,'next rain');
+      ok(dayFocus(rows.map(r=>({...r,snow:null,precip:0,rain:0})),0).title.includes('欠測'),'missing snow');
+      renderDailyList(city,data);renderDailyList(city,data);
+      ok(dayHistory({...city,lat:city.lat+1},data,[])===null,'different coordinates');
+      localStorage.removeItem(dayHistoryKey);
+    }""")
+    day='.day-entry:nth-of-type(2) '
+    expect(q(day+'[data-rev]')).to_have_count(4)
+    expect(q(day+'.day-pop')).to_have_attribute('data-rev','↑')
+    expect(q(day+'[data-temp=polar]')).to_have_attribute('data-rev','↓')
+    expect(q('#dayRevisionsNote')).to_be_visible()
+    q(day+'summary').click()
+    expect(q(day+'.df-changes')).to_contain_text('80% → 100%')
+    expect(q(day+'.df-title')).to_contain_text('13〜15時')
+    expect(q(day+'[data-part="2"]')).to_have_attribute('aria-pressed','true')
+    expect(q(day+'.df-hours tbody tr')).to_have_count(6)
+    expect(q(day+'.df-hours tbody tr:nth-child(2)')).to_contain_text('にわか雪')
+    expect(q(day+'.df-hours tbody tr:nth-child(2) .df-snow')).to_have_text('2')
+    expect(q(day+'.df-hours tbody tr:nth-child(3)')).to_contain_text('霧')
+    def fits():
+        issues=page.evaluate("""() => [...document.querySelectorAll('.df-hours td,.df-hours th,.df-switch button,.day-cols > span')]
+          .filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>[e.textContent,e.clientWidth,e.scrollWidth])""")
+        check(not issues, f'hourly clipping {issues}')
+        check(page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'hourly overflow')
+    fits()
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        fits()
+        page.set_viewport_size({'width':390,'height':844})
+    q(day+'[data-part="3"]').click()
+    expect(q(day+'tbody tr:last-child .df-rain')).to_have_text('2.5')
+    page.evaluate("renderDailyList(getSelectedCity(),weatherDataByCity[selectedCityId])")
+    expect(q(day+'[data-part="3"]')).to_have_attribute('aria-pressed','true')
+    q(day+'summary').click()
+    q('.day-entry:first-of-type summary').click()
+    expect(q('.df-now')).to_contain_text('7時')
+    q('.day-entry:first-of-type summary').click()
+    q('.day-entry:last-of-type summary').click()
+    q('.day-entry:last-of-type [data-part="3"]').click()
+    expect(q('.day-entry:last-of-type tbody tr:last-child')).to_contain_text('—')
+    q('.day-entry:last-of-type summary').click()
+    page.evaluate("""() => {
+      const city=getSelectedCity();
+      const d=weatherDataByCity[city.id];
+      wxOffline=true;
+      try {
+        renderDailyList(city,d);
+        if(document.querySelector('#dailyForecastList [data-rev]'))throw Error('offline comparison');
+      } finally {wxOffline=false}
+      localStorage.removeItem(dayHistoryKey);
+      weatherDataByCity[city.id]=window.dayTestSource;
+      delete window.dayTestSource;
+      renderDailyList(city,weatherDataByCity[city.id]);
+    }""")
+    print(f'{width}px daily hours and revisions OK',flush=True)
+
+
+
 def test_dayview(page,width):
     from playwright.sync_api import expect
     q=page.locator
@@ -818,6 +913,7 @@ def smoke(version):
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
             test_ten_days(page,w)
+            test_daily_hours(page,w)
             test_dayview(page,w)
             test_charts(page,w)
             test_radar(page,w,assets)
