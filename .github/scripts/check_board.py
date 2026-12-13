@@ -427,6 +427,80 @@ def test_city_scenes(page,width):
 
 
 
+def test_gallery(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    before=page.evaluate("() => [selectedCityId,wxEl('currentTemp').textContent,wxEl('wxSky').dataset.scene]")
+    q('#openSceneGallery').click()
+    modal=q('#sceneGallery')
+    expect(modal).to_be_visible()
+    expect(q('#galleryCity')).to_have_value('sapporo')
+    expect(q('#galleryArt svg')).to_be_visible()
+    expect(q('#galleryArt text')).to_have_text(q('#wxScenery text').text_content())
+    expect(q('#galleryCity option')).to_have_count(10)
+    def fits():
+        check(page.evaluate("""() => {
+            const m=wxEl('sceneGallery'), frame=wxEl('galleryFrame'), svg=wxEl('galleryArt').firstElementChild;
+            return m.scrollWidth<=m.clientWidth+1 && frame.clientWidth>230 &&
+              Math.abs(frame.clientHeight-svg.clientHeight)<2 && Math.abs(frame.clientWidth-svg.clientWidth)<2 &&
+              m.getBoundingClientRect().right<=innerWidth+1;
+        }"""),'gallery layout')
+    fits()
+    if width==390:
+        page.set_viewport_size({'width':320,'height':640})
+        fits()
+        page.set_viewport_size({'width':844,'height':390})
+        fits()
+        page.set_viewport_size({'width':390,'height':844})
+    for stage in ['dawn','day','dusk','night']:
+        q('#galleryTime [data-stage="'+stage+'"]').click()
+        expect(q('#galleryFrame')).to_have_attribute('data-stage',stage)
+        expect(q('#galleryTime [aria-pressed=true]')).to_have_count(1)
+    expect(q('#galleryArt text')).to_have_text('21:00')
+    q('#gallerySeason').select_option('autumn')
+    q('#galleryWeather').select_option('snow')
+    page.emulate_media(reduced_motion='reduce')
+    expect(q('#galleryArt')).to_have_attribute('data-motion','off')
+    page.emulate_media(reduced_motion='no-preference')
+    expect(q('#galleryArt')).to_have_attribute('data-motion','on')
+    for city in page.evaluate("DEFAULT_CITIES.map(c=>c.id)"):
+        q('#galleryCity').select_option(city)
+        expect(q('#galleryFrame')).to_have_attribute('data-scene',city)
+        expect(q('#galleryFrame')).to_have_attribute('data-season','autumn')
+        expect(q('#galleryFrame')).to_have_attribute('data-sky','snow')
+        check(page.evaluate("""() => {
+            const ids=Array.from(document.querySelectorAll('#galleryArt [id],#wxScenery [id]'),e=>e.id);
+            return ids.length===new Set(ids).size && !/NaN|undefined|Infinity/.test(wxEl('galleryArt').innerHTML)
+              && wxEl('galleryPlace').textContent.length>0;
+        }"""),'gallery SVG '+city)
+    q('#galleryNext').click()
+    expect(q('#galleryCity')).to_have_value('sapporo')
+    q('#galleryPrev').click()
+    expect(q('#galleryCity')).to_have_value('tokyo')
+    page.keyboard.press('ArrowRight')
+    expect(q('#galleryCity')).to_have_value('sapporo')
+    q('#galleryFrame').evaluate("""el=>{
+        for(const [type,clientX] of [['pointerdown',160],['pointerup',50]])
+          el.dispatchEvent(new PointerEvent(type,{isPrimary:true,pointerId:2,clientX,clientY:80,button:0}));
+    }""")
+    expect(q('#galleryCity')).to_have_value('hakodate')
+    q('#galleryReset').click()
+    expect(q('#galleryCity')).to_have_value('sapporo')
+    q('#galleryWeather').select_option('rain')
+    q('#galleryNext').click()
+    page.keyboard.press('Escape')
+    expect(modal).to_be_hidden()
+    expect(q('#openSceneGallery')).to_be_focused()
+    q('#openSceneGallery').click()
+    expect(q('#galleryCity')).to_have_value('sapporo')
+    expect(q('#galleryFrame')).to_have_attribute('data-sky',q('#wxSky').get_attribute('data-sky'))
+    q('#galleryClose').click()
+    expect(modal).to_be_hidden()
+    check(page.evaluate("() => [selectedCityId,wxEl('currentTemp').textContent,wxEl('wxSky').dataset.scene]")==before,'gallery isolation')
+    print(f'{width}px gallery layout, navigation and isolation OK',flush=True)
+
+
+
 def test_forecast(page, width):
     """Deterministic local forecast, no accounts, location or API traffic."""
     from playwright.sync_api import expect
@@ -977,6 +1051,7 @@ def smoke(version):
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
             test_city_scenes(page,w)
+            test_gallery(page,w)
             test_jma_week(page,w)
             test_dayview(page,w)
             test_charts(page,w)

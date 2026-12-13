@@ -594,23 +594,23 @@
     #wxSky .wx-temp {max-width:76%}
     #wxSky .wx-temp > div:last-child {min-width:0}
     #wxSky .wx-now,#wxSky #wxCompare,#wxSky #currentRegionBadge {text-shadow:0 1px 4px #011d39,0 0 4px #011d39}
-    #wxScenery::after {mask-image:linear-gradient(to right,#0003 15%,#0006 46%,#000 75%);content:"";position:absolute;inset:-100px -50px 0;pointer-events:none;opacity:.6;animation-play-state:paused}
-    #wxSky[data-sky=snow] #wxScenery::after {background:
+    :is(#wxScenery,#galleryArt)::after {mask-image:linear-gradient(to right,#0003 15%,#0006 46%,#000 75%);content:"";position:absolute;inset:-100px -50px 0;pointer-events:none;opacity:.6;animation-play-state:paused}
+    :is(#wxSky,#galleryFrame)[data-sky=snow] :is(#wxScenery,#galleryArt)::after {background:
       radial-gradient(circle at 10% 27%,#fff 1.6px,transparent 2px) 0 0/71px 90px,
       radial-gradient(circle at 68% 52%,#fffb 1px,transparent 1.6px) 0 0/41px 45px,
       radial-gradient(circle at 72% 82%,#fff 1.1px,transparent 1.6px) 0 0/97px 90px;
       animation:scSnow 7s linear infinite paused}
-    #wxSky[data-sky=snow][data-heavy=true] #wxScenery::after {opacity:.94;background-size:41px 45px,27px 30px,49px 45px;animation-duration:3.3s}
-    #wxSky:is([data-sky=rain],[data-sky=storm]) #wxScenery::after {
+    :is(#wxSky,#galleryFrame)[data-sky=snow][data-heavy=true] :is(#wxScenery,#galleryArt)::after {opacity:.94;background-size:41px 45px,27px 30px,49px 45px;animation-duration:3.3s}
+    :is(#wxSky,#galleryFrame):is([data-sky=rain],[data-sky=storm]) :is(#wxScenery,#galleryArt)::after {
       background:linear-gradient(110deg,transparent 0 46%,#b3deff92 49% 51%,transparent 54%) 0 0/29px 30px,
         linear-gradient(110deg,transparent 0 47%,#b3deff88 49% 51%,transparent 53%) 10px 3px/21px 18px;
       animation:scRain 1.1s linear infinite paused}
-    #wxSky[data-sky=fog] #wxScenery::after {background:linear-gradient(175deg,transparent 38%,#e5f5ff73 60%,transparent 75%);animation:scFog 10s ease-in-out infinite alternate paused}
+    :is(#wxSky,#galleryFrame)[data-sky=fog] :is(#wxScenery,#galleryArt)::after {background:linear-gradient(175deg,transparent 38%,#e5f5ff73 60%,transparent 75%);animation:scFog 10s ease-in-out infinite alternate paused}
     @keyframes scSnow {0%{transform:translateY(0)}50%{transform:translate(-9px,45px)}100%{transform:translateY(90px)}}
     @keyframes scRain {to{transform:translateY(90px)}}
     @keyframes scFog {to{transform:translate(5%,13%);opacity:.2}}
     @media(prefers-reduced-motion:no-preference){
-      #wxSky[data-sky] #wxScenery[data-motion=on]::after {animation-play-state:running}
+      :is(#wxSky,#galleryFrame)[data-sky] :is(#wxScenery,#galleryArt)[data-motion=on]::after {animation-play-state:running}
     }
     @media(max-width:639px),(max-width:1024px) and (orientation:portrait){
       #toolbarExtras.is-open {max-height:70vh;overflow:auto}
@@ -1014,6 +1014,44 @@
       #tenTrend #tenJump {padding:4px 7px;font-size:12px}
       #tenCanvas text {font-size:10px}
     }
+    #openSceneGallery[hidden] {display:none}
+    #wxSky :is(.wx-now,#wxCompare,#currentRegionBadge) {padding-right:34px}
+    #openSceneGallery {position:absolute;bottom:3px;right:4px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:#fff}
+    #openSceneGallery svg {background:#071c35aa;border:1px solid #f4fbff59;border-radius:50%;width:32px;height:32px;padding:6px}
+    #openSceneGallery:hover svg {background:#0e597e}
+    html:has(#sceneGallery[open]) {overflow:hidden}
+    #sceneGallery {color-scheme:dark;background:#0f223b;color:#eef7ff;width:min(94vw,830px,119vh);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+      padding:0;margin:auto;border:1px solid #a3cdf133;border-radius:20px;box-shadow:0 20px 65px #010c22aa;text-align:center}
+    #sceneGallery::backdrop {background:#020e20c9}
+    #sceneGallery header {display:flex;align-items:center;gap:8px;padding:5px 7px 5px 16px;position:sticky;top:0;z-index:1;background:#0f223b}
+    #galleryTitle {font-size:17px;font-weight:700;margin-right:auto}
+    #sceneGallery :is(button,select) {color:inherit;min-height:42px;border-radius:10px;font-weight:600;cursor:pointer}
+    #sceneGallery :is(button,select):focus-visible,#openSceneGallery:focus-visible {outline:2px solid #fff;outline-offset:-2px}
+    #sceneGallery #galleryReset {font-size:12px;color:#89dcff;padding:0 5px}
+    #galleryClose {width:42px;font-size:18px}
+    #galleryFrame {position:relative;aspect-ratio:396/220;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none}
+    #galleryArt {position:absolute;inset:0;pointer-events:none}
+    #galleryArt svg {display:block;width:100%;height:100%}
+    #galleryFrame #galleryArt::after {mask-image:none}
+    #sceneGallery .gallery-controls {max-width:560px;padding:10px 14px 14px;margin:auto}
+    .gallery-nav {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
+    .gallery-nav button {font-size:29px;line-height:1;background:#1b3856}
+    #sceneGallery #galleryCity {background:#0f223b;font-size:19px;max-width:100%;text-align:center;padding:0 6px;border:0}
+    #galleryPlace {font-size:13px;color:#c4d8eb;line-height:1.4;overflow-wrap:anywhere}
+    #galleryTime,.gallery-options {display:grid;gap:4px;margin-top:12px}
+    #galleryTime {grid-template-columns:repeat(4,1fr);background:#08192e;border-radius:13px;padding:3px;font-size:15px}
+    #galleryTime button[aria-pressed=true] {background:#90e3ff;color:#092540}
+    .gallery-options {grid-template-columns:1fr 1.22fr;gap:10px}
+    .gallery-options label {display:flex;align-items:center;gap:6px;font-size:13px;color:#b6d1e4}
+    #sceneGallery .gallery-options select {min-width:0;flex:1;padding:0 5px;font-size:16px;background:#1b3856;color:white;border:1px solid #38546d}
+    #sceneGallery button:hover:not([aria-pressed=true]) {background:#225474}
+    #galleryNote {font-size:12px;color:#b5cbdd;line-height:1.6;text-wrap:balance;margin-top:12px}
+    @media(max-height:460px) and (orientation:landscape){
+      #sceneGallery[open] {display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,36%);width:96vw;align-items:center}
+      #sceneGallery header {grid-column:1/-1}
+      #sceneGallery .gallery-controls {width:100%;padding:5px 10px 10px}
+      #galleryNote,#galleryTime,.gallery-options {margin-top:6px}
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -1182,6 +1220,9 @@
       <section class="card" id="nowCard">
         <div class="wx-sky" id="wxSky">
           <div id="wxScenery" aria-hidden="true"></div>
+          <button type="button" id="openSceneGallery" aria-label="街の風景を拡大" title="街の風景を拡大" aria-controls="sceneGallery" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          </button>
           <div class="wx-place"><h2 id="currentCityName"></h2><span id="wxStamp"></span></div>
           <div class="wx-temp">
             <div><strong id="currentTemp">--</strong><sup>℃</sup></div>
@@ -2329,6 +2370,45 @@
       </div>
     </div>
 
+    <dialog id="sceneGallery" aria-labelledby="galleryTitle" aria-describedby="galleryNote">
+      <header>
+        <h2 id="galleryTitle">街の風景</h2>
+        <button id="galleryReset" type="button">元の風景に戻す</button>
+        <button id="galleryClose" type="button" aria-label="閉じる" autofocus>✕</button>
+      </header>
+      <div id="galleryFrame">
+        <div id="galleryArt" role="img"></div>
+      </div>
+      <div class="gallery-controls">
+        <div class="gallery-nav">
+          <button type="button" id="galleryPrev" aria-label="前の都市">‹</button>
+          <div>
+            <select id="galleryCity" aria-label="風景の都市"></select>
+            <p id="galleryPlace" aria-live="polite"></p>
+          </div>
+          <button type="button" id="galleryNext" aria-label="次の都市">›</button>
+        </div>
+        <div id="galleryTime" role="group" aria-label="時間帯">
+          <button type="button" data-stage="dawn">朝</button>
+          <button type="button" data-stage="day">昼</button>
+          <button type="button" data-stage="dusk">夕方</button>
+          <button type="button" data-stage="night">夜</button>
+        </div>
+        <div class="gallery-options">
+          <label>季節<select id="gallerySeason">
+            <option value="spring">春</option><option value="summer">夏</option>
+            <option value="autumn">秋</option><option value="winter">冬</option>
+          </select></label>
+          <label>天気<select id="galleryWeather">
+            <option value="clear">晴れ</option><option value="partly">一部曇り</option>
+            <option value="cloud">曇り</option><option value="rain">雨</option>
+            <option value="snow">雪</option><option value="fog">霧</option><option value="storm">雷雨</option>
+          </select></label>
+        </div>
+        <p id="galleryNote">鑑賞用のイラストです。天気画面の設定は変わりません。</p>
+      </div>
+    </dialog>
+
     <div id="settingsTransferModal" role="dialog" aria-modal="true" aria-labelledby="settingsTransferTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="card w-full max-w-lg flex flex-col overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
@@ -2399,7 +2479,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v21.0 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v21.1 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -10098,7 +10178,7 @@
       return {id,stage,kind,season,heavy:[65,75,82,86,96,99].includes(code),partly:code===1||code===2,
         clock:String(hour).padStart(2,'0')+':'+String(mm).padStart(2,'0')};
     }
-    function cityArtwork(scene,w){
+    function cityArtwork(scene,w,wide=false){
       const {id,stage,kind,season,clock,heavy,partly}=scene;
       const night=stage==='night',evening=stage==='dusk',dawn=stage==='dawn',twilight=dawn||evening;
       const lit=night||twilight,wet=kind==='rain'||kind==='storm',fog=kind==='fog',snow=kind==='snow';
@@ -10128,7 +10208,7 @@
       const grad=(name,stops)=>`<linearGradient id="sc-${name}" x2="0" y2="1">${stops.map(([at,c])=>`<stop offset="${at}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
       const url=name=>'url(#sc-'+name+')';
       const glow=(x,y,r)=>dot(x,y,r,url('glow'));
-      const sunX=Math.round(w*(id==='chitose'? .63:id==='kushiro'? .77:id==='hakodate'? .59:.665)),sunY=twilight?98:46;
+      const sunX=Math.round(w*(wide?(['asahikawa','obihiro','wakkanai','abashiri'].includes(id)? .83:.23):id==='chitose'? .63:id==='kushiro'? .77:id==='hakodate'? .59:.665)),sunY=twilight?(wide?78:98):46;
       let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 220" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" focusable="false">
         <defs>${grad('sky',[[0,sky],[36,mid],[64,horizon],[100,far]])}
         ${grad('water',[[0,ridge],[28,city],[100,ink]])}
@@ -10149,7 +10229,7 @@
       if(!clear||partly)out+=cloud(w*.54,55,1.35,.65)+cloud(w*.95,42,1.3,.5);
       if(!clear)out+=cloud(w*.82,73,2,.39)+path(`M0 0H${w}V47q-24 10 -72 -1t-99 -10t-138 -3T0 35Z`,sky,.48);
       if(kind==='storm')out+=path(`M${sunX} 43l-19 34 12 -4 -19 41 38 -51 -14 4 15 -24Z`,'#ffedbc',.83);
-      const cx=Math.round(w*.822), k=Math.min(1,w/485);
+      const cx=Math.round(w*(wide?(id==='wakkanai'? .72:.59):.822)), k=wide?1:Math.min(1,w/485);
       const hills=(base,amp,c)=>{
         let d='M-100 '+base;
         for(let x=-95;x<w+100;x+=23)d+='L'+x+' '+Math.round(base-amp*(rand()*.55+.23+.2*Math.cos(x/45)));
@@ -10170,7 +10250,7 @@
       const woods=(y,h,n)=>count(n,i=>pine(Math.floor(i*w/(n-1)),y,Math.round(h*(.46+.72*rand()))));
       function skyline(y,height,c){
         let b='';
-        for(let x=Math.floor(w*.22);x<w;){
+        for(let x=wide?0:Math.floor(w*.22);x<w;){
           const a=Math.round(8+rand()*16),h=Math.round(11+rand()*height),top=y-h;
           b+=box(x,top,a,h,c)+box(x+a-5,top,5,h,ink,.43)+box(x+3,top-3,5,3,c);
           if(ice)b+=box(x-1,top,a+1,1.4,cap,.69);
@@ -10256,7 +10336,7 @@
               focus(line(span,'#163e4c',8)+line(span,lit?'#6eab9a':'#7ab9a8',4)+
                 count(17,i=>{const t=(i+1)/18;return line(`M${-142+234*t} 158V${158-260*t*(1-t)}`,'#255156',2)})+
                 line('M-125 142Q-25 62 75 142','#29565d',2)+
-                box(-200,154,400,9,'#1b5454')+box(-200,154,400,2,ice?cap:'#7eb6a5')+
+                box(-250,154,450,9,'#1b5454')+box(-250,154,450,2,ice?cap:'#7eb6a5')+
                 count(2,i=>box(i*228-149,163,19,21,ink))+count(6,i=>light(i*46-140,154,.59)))+
               pine(w-6,212,82);
           }
@@ -10270,10 +10350,10 @@
           }
           case 'kushiro':{
             const statue=path('M-4 0L-2 -15 -5 -23 -3 -26 0 -25 8 -35 9 -33 3 -23 5 -10 10 -5 3 -7 2 0Z',ink)+dot(-1,-29,3,ink)+line('M-3 -24L-13 -18 -16 -21',ink,2);
-            return skyline(142,22,city)+water(142)+focus(path('M-205 144L143 126V146L-205 155Z',ink)+
-              line('M-205 143L143 125',lit?lamp:'#db9263',3)+count(3,i=>group(-117+89*i,149-5*i,1,box(-9,0,18,28,ink)+
+            return skyline(142,22,city)+water(142)+focus(path('M-250 146L180 124V145L-250 156Z',ink)+
+              line('M-250 145L180 123',lit?lamp:'#db9263',3)+count(3,i=>group(-117+89*i,149-5*i,1,box(-9,0,18,28,ink)+
                 box(-8,-22,16,17,city)+box(-10,-23,20,4,ink)+group(0,-23,.7+i*.3,statue)+light(-20,-8,1)))+
-              line('M-215 135L150 116',ink,1.5)+count(25,i=>line(`M${-190+13*i} ${134-i*.67}v9`,ink,1.3))+
+              line('M-250 137L180 114.5',ink,1.5)+count(33,i=>line(`M${-242+13*i} ${136.68-i*.67}v9`,ink,1.3))+
               gull(-68,55,.85)+gull(-28,45,.5)+gull(-8,58,.7));
           }
           case 'kitami':
@@ -10290,7 +10370,7 @@
               path('M-91 150H43L26 167H-74Z',lit?'#b64539':'#da6041')+box(-72,135,82,15,cap)+box(-54,125,52,11,glint)+
               box(-64,118,8,17,ink)+line('M-25 125V98M-35 109H-15',ink,1.6)+count(9,i=>box(-66+i*8,138,5,4,city))+
               gull(25,57,.9)+gull(55,46,.55))+
-              (ice?count(24,i=>group(Math.round(w*.41+rand()*w*.64),155+i*3,.25+i*.043,
+              (ice?count(24,i=>group(Math.round(w*(wide?rand():.41+rand()*.64)),155+i*3,.25+i*.043,
                 path('M-27 0L-9 -5 25 -3 35 1 10 8 -22 6Z',far)+path('M-28 -2L-9 -7 26 -6 36 0 9 4 -23 2Z',cap))):'');
           case 'wakkanai':
             return peak(cx-80,54,1,ice)+water(155)+focus(
@@ -10323,6 +10403,7 @@
       }
       if(fog||snow||wet)out+=box(0,0,w,220,night?mid:cap,fog? .47:snow&&heavy? .31:.12);
       if(fog)out+=count(5,i=>box(w*(.47+i*.03),71+i*24,w*.6,5+i*1.2,cap,.23));
+      if(wide)return (out+'</svg>').replaceAll('sc-','gallery-sc-');
       return out+box(0,0,w,220,url('shade'))+box(0,142,w,78,url('base'))+'</svg>';
     }
 
@@ -10332,6 +10413,7 @@
     function syncSceneMotion(){
       const active=sceneMotion&&!reducedSceneMotion.matches;
       sceneHost.dataset.motion=active?'on':'off';
+      wxEl('galleryArt').dataset.motion=sceneHost.dataset.motion;
       motionButton.setAttribute('aria-pressed',String(active));
       motionButton.disabled=reducedSceneMotion.matches;
       wxEl('sceneMotionLabel').textContent='背景の動き '+(reducedSceneMotion.matches?'OFF（端末設定）':active?'ON':'OFF');
@@ -10359,6 +10441,7 @@
     }
     function updateScene(city,data,now=new Date()){
       sceneData=sceneConditions(city,data,now);
+      wxEl('openSceneGallery').hidden=typeof wxEl('sceneGallery').showModal!=='function';
       const {id,stage,kind,season,heavy}=sceneData;
       Object.assign(wxEl('wxSky').dataset,{sky:kind,night:String(stage==='night'),scene:id,season,stage,heavy:String(heavy)});
       paintScene();
@@ -10366,6 +10449,99 @@
     if(typeof ResizeObserver!=='undefined')new ResizeObserver(paintScene).observe(sceneHost);
     else window.addEventListener('resize',paintScene);
 
+
+    // 鑑賞用の値はダイアログ内だけで保持し、都市選択や予報データには書き戻さない。
+    function setupSceneGallery(){
+      const modal=wxEl('sceneGallery'),frame=wxEl('galleryFrame'),art=wxEl('galleryArt');
+      const cities=wxEl('galleryCity'),season=wxEl('gallerySeason'),weather=wxEl('galleryWeather');
+      const stages=wxEl('galleryTime').querySelectorAll('button');
+      const landmarks={
+        sapporo:'さっぽろテレビ塔と大通公園',hakodate:'函館山と赤レンガ倉庫',
+        asahikawa:'旭橋と大雪山連峰',obihiro:'十勝平野と日高山脈',
+        kushiro:'幣舞橋と釧路川',kitami:'北見ハッカ記念館',
+        abashiri:'オホーツク海の船',wakkanai:'北防波堤ドームと利尻富士',
+        chitose:'支笏湖と樽前山',tokyo:'東京タワーと東京スカイツリー',
+        landscape:'山並みと森'
+      };
+      const times={dawn:'06:00',day:'12:00',dusk:'17:00',night:'21:00'};
+      let view,swipe;
+      function draw(){
+        const {id,stage,kind,heavy,partly}=view;
+        cities.value=id;
+        weather.value=partly?'partly':kind;
+        season.value=view.season;
+        for(const b of stages)b.setAttribute('aria-pressed',String(b.dataset.stage===stage));
+        const when=wxEl('galleryTime').querySelector('[aria-pressed=true]').textContent;
+        const label=landmarks[id];
+        wxEl('galleryPlace').textContent=label;
+        art.setAttribute('aria-label',[cities.selectedOptions[0].text,label,season.selectedOptions[0].text,when,weather.selectedOptions[0].text].join('、'));
+        Object.assign(frame.dataset,{sky:kind,heavy:String(heavy),scene:id,stage,season:view.season});
+        art.innerHTML=cityArtwork(view,396,true);
+      }
+      function reset(){
+        view={...sceneData};
+        cities.replaceChildren(...DEFAULT_CITIES.map(c=>new Option(c.name,c.id)));
+        if(view.id==='landscape')cities.add(new Option(getSelectedCity()?.name||'その他の地域','landscape'));
+        draw();
+      }
+      function advance(step){
+        const n=cities.length;
+        view.id=cities.options[(cities.selectedIndex+step+n)%n].value;
+        draw();
+      }
+      wxEl('openSceneGallery').addEventListener('click',()=>{
+        if(!sceneData||modal.open)return;
+        reset();
+        modal.showModal();
+        modal.scrollTop=0;
+      });
+      wxEl('galleryReset').addEventListener('click',reset);
+      wxEl('galleryClose').addEventListener('click',()=>modal.close());
+      modal.addEventListener('close',()=>{
+        swipe=null;
+        if(!modal.open)art.replaceChildren();
+      });
+      modal.addEventListener('click',e=>{
+        if(e.target!==modal)return;
+        const r=modal.getBoundingClientRect();
+        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();
+      });
+      wxEl('galleryPrev').addEventListener('click',()=>advance(-1));
+      wxEl('galleryNext').addEventListener('click',()=>advance(1));
+      cities.addEventListener('change',()=>{view.id=cities.value;draw()});
+      season.addEventListener('change',()=>{view.season=season.value;draw()});
+      weather.addEventListener('change',()=>{
+        view.partly=weather.value==='partly';
+        view.kind=view.partly?'clear':weather.value;
+        view.heavy=false;
+        draw();
+      });
+      for(const b of stages)b.addEventListener('click',()=>{
+        view.stage=b.dataset.stage;
+        view.clock=times[view.stage];
+        draw();
+      });
+      modal.addEventListener('keydown',e=>{
+        if(e.target.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey)return;
+        if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+          e.preventDefault();
+          advance(e.key==='ArrowRight'?1:-1);
+        }
+      });
+      frame.addEventListener('pointerdown',e=>{
+        swipe=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+        if(swipe&&frame.hasPointerCapture(e.pointerId)===false&&e.isTrusted)frame.setPointerCapture(e.pointerId);
+      });
+      frame.addEventListener('pointercancel',()=>{swipe=null});
+      frame.addEventListener('pointerup',e=>{
+        const start=swipe;
+        swipe=null;
+        if(!start||e.pointerId!==start.id)return;
+        const dx=e.clientX-start.x,dy=e.clientY-start.y;
+        if(Math.abs(dx)>Math.max(40,1.5*Math.abs(dy)))advance(dx<0?1:-1);
+      });
+    }
+    setupSceneGallery();
 
     function renderBrief(data) {
       const cur=data.current||{};
@@ -11121,7 +11297,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v21.0';
+    const BOARD_VERSION = 'v21.1';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
