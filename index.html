@@ -2317,6 +2317,15 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <a href="https://info-road.hdb.hkd.mlit.go.jp/snowplow/sp/top.html" target="_blank" rel="noopener noreferrer"
+            class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
+            <div>
+              <p class="font-bold text-sm text-slate-900 dark:text-white">🚜 国道の除雪状況（北海道開発局）</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">北海道の国道の除雪作業状況をスマートフォン向けページで確認します</p>
+            </div>
+            <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
+          </a>
+
           <a href="https://northern-road.ceri.go.jp/navi/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
@@ -2769,7 +2778,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.0 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.1 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -12364,7 +12373,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.0';
+    const BOARD_VERSION = 'v22.1';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -12634,6 +12643,7 @@
       { cat: 'quake', name: '気象庁 津波', url: 'https://www.jma.go.jp/bosai/map.html#contents=tsunami', desc: '津波警報・注意報・観測状況', kw: '津波' },
       { cat: 'quake', name: '気象庁 火山', url: 'https://www.jma.go.jp/bosai/map.html#contents=volcano', desc: '噴火警報・噴火警戒レベル', kw: '火山 噴火 警戒レベル' },
       { cat: 'quake', name: 'USGS 地震情報', url: 'https://earthquake.usgs.gov/earthquakes/map/', desc: '世界の最近の地震を地図で', kw: '世界 地震 米国地質調査所' },
+      { cat: 'road', name: '国道の除雪状況', url: 'https://info-road.hdb.hkd.mlit.go.jp/snowplow/sp/top.html', desc: '北海道開発局の除雪作業情報（スマホ版）', kw: '除雪車 冬道 雪道 じょせつ 除雪マップ 国道' },
       { cat: 'road', name: '北海道地区 道路情報', url: 'https://info-road.hdb.hkd.mlit.go.jp/RoadInfo/index.htm', desc: '国道の通行止め・規制（北海道開発局）', kw: '通行止め 国道 規制' },
       { cat: 'road', name: '北の道ナビ', url: 'https://northern-road.ceri.go.jp/navi/', desc: '峠の気象・道路画像・冬道情報', kw: '峠 冬道 道路画像' },
       { cat: 'road', name: '道路情報提供システム', url: 'https://www.road-info-prvs.mlit.go.jp/roadinfo/', desc: '全国の通行止め・チェーン規制（国交省）', kw: '通行止め 全国 規制' },
