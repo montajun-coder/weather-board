@@ -588,18 +588,34 @@
     #nowCard {--pad:20px; padding:0 var(--pad) var(--pad); border:0; }
     .wx-sky {position:relative;isolation:isolate;overflow:hidden; margin:0 calc(-1 * var(--pad));border-radius:20px 20px 0 0;
       color:#fff; background:linear-gradient(150deg,#214f80 10%,#3a96be 62%,#ffd39a);padding:18px var(--pad) 16px}
-    .wx-sky[data-sky=cloud] {background:linear-gradient(145deg,#284868,#668da4 68%,#bfd4db)}
-    .wx-sky[data-sky=snow] {background:linear-gradient(145deg,#254069,#628cb4 63%,#cce5ef)}
-    .wx-sky[data-sky=rain] {background:linear-gradient(145deg,#263249,#496680 65%,#71a2a9)}
-    .wx-sky[data-night=true] {background:linear-gradient(160deg,#0b2043,#233c70 62%,#82759d)}
-    .wx-sky::after {content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(95deg,#06213fd9,transparent 96%),linear-gradient(0deg,#061d35de,transparent 52%)}
-    .wx-ridge {position:absolute; right:0; bottom:0; width:100%; height:72%;z-index:-3}
-    .wx-orb {position:absolute;right:12%;top:16%;width:52px;height:52px;border-radius:50%;background:#fff4cd;box-shadow:0 0 0 10px #ffe8a322,0 0 0 23px #ffe8a312,0 0 60px #fff3ae80;z-index:-4}
-    .wx-sky[data-night=true] .wx-orb {background:#deeffd;box-shadow:0 0 0 12px #b8deff12,0 0 42px #aacfff66}
-    .wx-sky:not([data-sky=clear]) .wx-orb {opacity:.28;filter:blur(6px)}
-    .wx-sky[data-sky=snow]::before,.wx-sky[data-sky=rain]::before {content:'';position:absolute;inset:0;z-index:-2;
-      background:radial-gradient(circle at 25% 20%,#ffffffae 1.5px,transparent 2px) 0 0/61px 51px,radial-gradient(circle at 70% 60%,#fff9 1px,transparent 1.5px) 0 0/39px 37px}
-    .wx-sky[data-sky=rain]::before {background:repeating-linear-gradient(112deg,transparent 0 11px,#deedff1a 12px,transparent 13px)}
+    #wxScenery {position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+    #wxScenery svg {display:block;width:100%;height:100%;overflow:hidden}
+    #wxSky {text-shadow:0 1px 5px #041e3b99}
+    #wxSky .wx-temp {max-width:76%}
+    #wxSky .wx-temp > div:last-child {min-width:0}
+    #wxSky .wx-now,#wxSky #wxCompare,#wxSky #currentRegionBadge {text-shadow:0 1px 4px #011d39,0 0 4px #011d39}
+    #wxScenery::after {mask-image:linear-gradient(to right,#0003 15%,#0006 46%,#000 75%);content:"";position:absolute;inset:-100px -50px 0;pointer-events:none;opacity:.6;animation-play-state:paused}
+    #wxSky[data-sky=snow] #wxScenery::after {background:
+      radial-gradient(circle at 10% 27%,#fff 1.6px,transparent 2px) 0 0/71px 90px,
+      radial-gradient(circle at 68% 52%,#fffb 1px,transparent 1.6px) 0 0/41px 45px,
+      radial-gradient(circle at 72% 82%,#fff 1.1px,transparent 1.6px) 0 0/97px 90px;
+      animation:scSnow 7s linear infinite paused}
+    #wxSky[data-sky=snow][data-heavy=true] #wxScenery::after {opacity:.94;background-size:41px 45px,27px 30px,49px 45px;animation-duration:3.3s}
+    #wxSky:is([data-sky=rain],[data-sky=storm]) #wxScenery::after {
+      background:linear-gradient(110deg,transparent 0 46%,#b3deff92 49% 51%,transparent 54%) 0 0/29px 30px,
+        linear-gradient(110deg,transparent 0 47%,#b3deff88 49% 51%,transparent 53%) 10px 3px/21px 18px;
+      animation:scRain 1.1s linear infinite paused}
+    #wxSky[data-sky=fog] #wxScenery::after {background:linear-gradient(175deg,transparent 38%,#e5f5ff73 60%,transparent 75%);animation:scFog 10s ease-in-out infinite alternate paused}
+    @keyframes scSnow {0%{transform:translateY(0)}50%{transform:translate(-9px,45px)}100%{transform:translateY(90px)}}
+    @keyframes scRain {to{transform:translateY(90px)}}
+    @keyframes scFog {to{transform:translate(5%,13%);opacity:.2}}
+    @media(prefers-reduced-motion:no-preference){
+      #wxSky[data-sky] #wxScenery[data-motion=on]::after {animation-play-state:running}
+    }
+    @media(max-width:639px),(max-width:1024px) and (orientation:portrait){
+      #toolbarExtras.is-open {max-height:70vh;overflow:auto}
+    }
+
     .wx-place,.wx-temp,.wx-links,.wx-metrics,.wx-heading,.wx-days,.wx-jump {display:flex;align-items:center;gap:8px}
     .wx-place,.wx-links {flex-wrap:wrap}
     #currentCityName {font-size:clamp(21px,4vw,28px);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
@@ -660,7 +676,6 @@
       #mainTabsNav .tab-btn {font-size:11px;gap:3px}
       .wx-metrics {font-size:11px}
       .wx-sky {padding-top:14px}
-      .wx-orb {width:40px;height:40px}
     }
     @media(max-width:639px),(max-width:1024px) and (orientation:portrait) {
       #appContainer #mainTabsNav {border-radius:16px 16px 0 0;margin:0!important}
@@ -684,7 +699,6 @@
     #wxSky .wx-temp {margin:10px 0 16px;line-height:1.22}
     #wxSky .wx-temp > div:first-child {white-space:nowrap}
     #wxSky .wx-temp > div:last-child {text-shadow:0 1px 5px #0b2545}
-    #wxSky .wx-orb {right:9%;top:14%}
     #wxSky #wxFeel {font-size:15px}
     .wx-now {display:flex;align-items:baseline;gap:4px 24px;flex-wrap:wrap;color:#d5eafa;font-size:13px}
     .wx-now span {white-space:nowrap}
@@ -728,7 +742,6 @@
       #wxSky .wx-temp {gap:9px}
       #wxSky .wx-temp strong {font-size:clamp(37px,14cqw,50px)}
       #wxSky .wx-temp sup {font-size:17px}
-      #wxSky .wx-orb {top:12px;width:31px;height:31px}
       #wxSky #currentCondition,#wxSky #wxFeel {font-size:14px}
       #wxSky #currentIcon {display:none}
       .wx-now {gap:4px 16px}
@@ -1068,6 +1081,11 @@
             <span id="themeIcon">☀️</span>
             <span id="themeLabel">ライト</span>
           </button>
+          <button id="sceneMotion" type="button" aria-pressed="true" title="雨・雪・霧の背景アニメーションを切替"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 19h20L14 6l-5 8-3-4-4 9Z M11 11l3 2 3-2"/><circle cx="5" cy="5" r="2.3"/></svg>
+            <span id="sceneMotionLabel">背景の動き</span>
+          </button>
           <button id="autoRefreshToggleBtn" type="button" aria-pressed="false"
             title="15分ごとに気象・レーダー・地震情報を自動更新します（画面を見ていない間は停止し、戻ったときに15分以上たっていればすぐ更新）"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
@@ -1163,16 +1181,7 @@
       <div id="forecastLeftCol" class="space-y-5">
       <section class="card" id="nowCard">
         <div class="wx-sky" id="wxSky">
-          <div class="wx-orb" aria-hidden="true"></div>
-          <svg class="wx-ridge" viewBox="0 0 600 176" preserveAspectRatio="none" aria-hidden="true">
-            <path fill="#b6daeb" opacity=".55" d="M0 103L65 60 105 90 145 70 187 97 275 55 312 79 384 32 440 74 522 46 600 79V176H0Z"/>
-            <path fill="#5986a6" d="M0 128L63 87 127 110 205 80 280 114 359 72 384 79 423 49 459 19 477 37 490 40 549 89 600 61V176H0Z"/>
-            <path fill="#d9eff8" d="M382 81L423 49 459 19 477 37 490 40 529 73 496 55 499 64 467 42 446 59 454 42 423 67 425 58Z"/>
-            <path fill="#315a80" d="M459 19L477 37 490 40 549 89 578 88 529 128 466 70 478 76 459 49 471 54Z"/>
-            <path fill="#214c70" d="M0 116Q99 88 212 126T405 108L470 95 519 100 600 72V176H0Z"/>
-            <path fill="#123854" d="M0 115L98 138 204 128 313 164 480 123 600 109V176H0Z"/>
-            <path fill="#092c46" d="M384 176V175.3l3 -1 -2 0 4 -5.1 -2 1 6 -5.4 6 5.4 -2 -1 4 5.1 2 1V176Z M392 176V173.4l3 -1 -2 0 4 -7.1 -2 1 6 -7.6 6 7.6 -2 -1 4 7.1 2 1V176Z M400 176V171.4l3 -1 -2 0 4 -4.2 -2 1 6 -4.4 6 4.4 -2 -1 4 4.2 2 1V176Z M408 176V169.5l3 -1 -2 0 4 -6.4 -2 1 6 -6.7 6 6.7 -2 -1 4 6.4 2 1V176Z M416 176V167.6l3 -1 -2 0 4 -8.8 -2 1 6 -9.3 6 9.3 -2 -1 4 8.8 2 1V176Z M424 176V165.7l3 -1 -2 0 4 -5.1 -2 1 6 -5.4 6 5.4 -2 -1 4 5.1 2 1V176Z M432 176V163.8l3 -1 -2 0 4 -7.7 -2 1 6 -8.1 6 8.1 -2 -1 4 7.7 2 1V176Z M440 176V161.8l3 -1 -2 0 4 -10.5 -2 1 6 -11.1 6 11.1 -2 -1 4 10.5 2 1V176Z M448 176V159.9l3 -1 -2 0 4 -6.0 -2 1 6 -6.4 6 6.4 -2 -1 4 6.0 2 1V176Z M456 176V158.0l3 -1 -2 0 4 -9.0 -2 1 6 -9.5 6 9.5 -2 -1 4 9.0 2 1V176Z M464 176V156.1l3 -1 -2 0 4 -12.2 -2 1 6 -12.9 6 12.9 -2 -1 4 12.2 2 1V176Z M472 176V154.2l3 -1 -2 0 4 -6.9 -2 1 6 -7.3 6 7.3 -2 -1 4 6.9 2 1V176Z M480 176V152.2l3 -1 -2 0 4 -10.3 -2 1 6 -10.9 6 10.9 -2 -1 4 10.3 2 1V176Z M488 176V150.3l3 -1 -2 0 4 -13.9 -2 1 6 -14.7 6 14.7 -2 -1 4 13.9 2 1V176Z M496 176V148.4l3 -1 -2 0 4 -7.8 -2 1 6 -8.3 6 8.3 -2 -1 4 7.8 2 1V176Z M504 176V146.5l3 -1 -2 0 4 -11.6 -2 1 6 -12.2 6 12.2 -2 -1 4 11.6 2 1V176Z M512 176V144.6l3 -1 -2 0 4 -15.5 -2 1 6 -16.4 6 16.4 -2 -1 4 15.5 2 1V176Z M520 176V142.6l3 -1 -2 0 4 -8.7 -2 1 6 -9.2 6 9.2 -2 -1 4 8.7 2 1V176Z M528 176V140.7l3 -1 -2 0 4 -12.9 -2 1 6 -13.6 6 13.6 -2 -1 4 12.9 2 1V176Z M536 176V138.8l3 -1 -2 0 4 -17.2 -2 1 6 -18.2 6 18.2 -2 -1 4 17.2 2 1V176Z M544 176V136.9l3 -1 -2 0 4 -9.7 -2 1 6 -10.2 6 10.2 -2 -1 4 9.7 2 1V176Z M552 176V135.0l3 -1 -2 0 4 -14.1 -2 1 6 -15.0 6 15.0 -2 -1 4 14.1 2 1V176Z M560 176V133.0l3 -1 -2 0 4 -18.9 -2 1 6 -20.0 6 20.0 -2 -1 4 18.9 2 1V176Z M568 176V131.1l3 -1 -2 0 4 -10.6 -2 1 6 -11.2 6 11.2 -2 -1 4 10.6 2 1V176Z M576 176V129.2l3 -1 -2 0 4 -15.4 -2 1 6 -16.3 6 16.3 -2 -1 4 15.4 2 1V176Z M584 176V127.3l3 -1 -2 0 4 -20.6 -2 1 6 -21.8 6 21.8 -2 -1 4 20.6 2 1V176Z M592 176V125.4l3 -1 -2 0 4 -11.5 -2 1 6 -12.1 6 12.1 -2 -1 4 11.5 2 1V176Z M600 176V123.4l3 -1 -2 0 4 -16.7 -2 1 6 -17.7 6 17.7 -2 -1 4 16.7 2 1V176Z"/>
-          </svg>
+          <div id="wxScenery" aria-hidden="true"></div>
           <div class="wx-place"><h2 id="currentCityName"></h2><span id="wxStamp"></span></div>
           <div class="wx-temp">
             <div><strong id="currentTemp">--</strong><sup>℃</sup></div>
@@ -2390,7 +2399,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v20.3 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v21.0 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -2735,6 +2744,7 @@
     const wxLimitValue=value=>[1,3,5,10,15,20].includes(value)?value:5;
     let snowLimit=wxLimitValue(initialUiState.snowLimit);
     let hourList=initialUiState.hourList===true;
+    let sceneMotion=initialUiState.sceneMotion!==false;
     let tenTrendOpen=initialUiState.tenTrendOpen===true;
     let selectedCityId = (initialUiState.selectedCityId && cities.some((c) => c.id === initialUiState.selectedCityId))
       ? initialUiState.selectedCityId
@@ -3081,7 +3091,7 @@
       try {
         localStorage.setItem(UI_STATE_KEY, JSON.stringify({
           selectedCityId,
-          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen,
+          radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen, sceneMotion,
           radarSpeedMs,
           autoRefreshEnabled,
           showRadarCityPins,
@@ -8889,7 +8899,7 @@
         exportedAt: new Date().toISOString(),
         theme: isDark ? 'dark' : 'light',
         selectedCityId,
-        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen,
+        radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, tenTrendOpen, sceneMotion,
         radarSpeedMs,
         autoRefreshEnabled,
         showRadarCityPins,
@@ -8977,6 +8987,7 @@
 
         if ('snowLimit' in parsed) snowLimit=wxLimitValue(parsed.snowLimit);
         if ('hourList' in parsed) hourList=parsed.hourList===true;
+        if(typeof parsed.sceneMotion==='boolean'){sceneMotion=parsed.sceneMotion;syncSceneMotion();}
         if ('tenTrendOpen' in parsed) tenTrendOpen=parsed.tenTrendOpen===true;
         if (parsed.metPrefs) {
           metPrefs = metPreferences(parsed.metPrefs);
@@ -10063,12 +10074,302 @@
       wxEl('wxOpenSite').dataset.day = String(r.dayIdx);
     }
 
+    // 天気カード用の風景。画面に出ている1都市だけ描き、画像の外部取得はしない。
+    function sceneConditions(city,data,now){
+      const {day,hour}=wxClock(data,now);
+      const dateIndex=data.daily?.time?.indexOf(day)??-1;
+      const minutes=iso=>typeof iso==='string'&&iso.startsWith(day+'T')?
+        Number(iso.slice(11,13))*60+Number(iso.slice(14,16)):NaN;
+      const rise=minutes(data.daily?.sunrise?.[dateIndex]),set=minutes(data.daily?.sunset?.[dateIndex]);
+      const offset=wxValue(data.utc_offset_seconds)??-now.getTimezoneOffset()*60;
+      const mm=new Date(now.getTime()+offset*1000).getUTCMinutes(),t=hour*60+mm;
+      const cur=data.current||{},code=wxValue(cur.weather_code);
+      const stage=Number.isFinite(rise)&&Number.isFinite(set)&&rise<set?
+        (t<rise-30||t>=set+30?'night':t<rise+50?'dawn':t>=set-55?'dusk':'day'):
+        (cur.is_day===0||cur.is_day==null&&(hour<6||hour>=18)?'night':'day');
+      const kind=code===null?'cloud':code>=95?'storm':[71,73,75,77,85,86].includes(code)?'snow':
+        code>=51?'rain':code===45||code===48?'fog':code===3?'cloud':'clear';
+      const area=String(city?.areaName||'');
+      const match=DEFAULT_CITIES.find(c=>c.id===city?.id||c.name===city?.name||area===c.name||
+        (c.id==='sapporo'&&area.startsWith('札幌市'))||(c.id==='tokyo'&&/^131\d\d$/.test(city?.muniCd)));
+      const id=match?.id||'landscape';
+      const month=Number(day.slice(5,7));
+      const season=month===12||month<=2||month===3&&id!=='tokyo'?'winter':month<=5?'spring':month<=8?'summer':'autumn';
+      return {id,stage,kind,season,heavy:[65,75,82,86,96,99].includes(code),partly:code===1||code===2,
+        clock:String(hour).padStart(2,'0')+':'+String(mm).padStart(2,'0')};
+    }
+    function cityArtwork(scene,w){
+      const {id,stage,kind,season,clock,heavy,partly}=scene;
+      const night=stage==='night',evening=stage==='dusk',dawn=stage==='dawn',twilight=dawn||evening;
+      const lit=night||twilight,wet=kind==='rain'||kind==='storm',fog=kind==='fog',snow=kind==='snow';
+      const clear=kind==='clear',winter=season==='winter'&&id!=='tokyo',ice=winter||snow;
+      const colors=night?['#091836','#23467b','#a584a1','#425779','#283f62','#152f51','#0b203b','#7194bf']:
+        kind==='storm'?['#192742','#556283','#aba6af','#77829d','#4f607f','#28415d','#132a47','#afc4d6']:
+        wet?['#203959','#557795','#b4cad2','#7196aa','#46718a','#2e516f','#142f4e','#abcad8']:
+        evening?['#302f63','#cf7184','#ffcb83','#bd7790','#815877','#493d62','#211e45','#efb6a2']:
+        dawn?['#354b88','#ef9d9d','#ffe5ae','#b78394','#7d6b8c','#514f76','#243254','#f7d6c2']:
+        fog?['#6a869f','#b3c4d0','#d8e4e3','#95b0bc','#7e9ba8','#52758d','#314d68','#e2eced']:
+        snow||!clear?['#486e99','#97b8d0','#e5edf2','#95b3c6','#678eac','#456687','#1e435e','#e6f4ff']:
+        ['#1168a8','#63c2ea','#fff0c3','#86b8cb','#548eb1','#2c6585','#123e5c','#f2fbff'];
+      const [sky,mid,horizon,far,ridge,city,ink,cap]=colors;
+      const lamp=lit?'#ffe4a0':'#ffdb99',glint=night?'#96d6ff':twilight?'#ffe9b4':'#effaff';
+      const leaves=lit?[ink,city]:ice?['#22536a','#478096']:season==='autumn'?['#bb4c37','#f89e36']:
+        season==='spring'?['#e491ac','#ffd1d5']:['#186958','#77ae5b'];
+      const land=ice?(night?'#526a97':twilight?'#b999b4':'#b0d1e6'):lit?city:season==='autumn'?'#b17c36':'#75a563';
+      // 固定の種で同じ都市を再描画しても窓や樹木の位置は変わらない。
+      let seed=351;
+      const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+      const count=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+      const path=(d,c,o=1)=>`<path d="${d}" fill="${c}" opacity="${o}"/>`;
+      const line=(d,c,size=1,o=1)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${size}" opacity="${o}" stroke-linejoin="round"/>`;
+      const box=(x,y,b,h,c,o=1)=>`<rect x="${x}" y="${y}" width="${b}" height="${h}" fill="${c}" opacity="${o}"/>`;
+      const dot=(x,y,r,c,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}"/>`;
+      const group=(x,y,k,body)=>`<g transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
+      const grad=(name,stops)=>`<linearGradient id="sc-${name}" x2="0" y2="1">${stops.map(([at,c])=>`<stop offset="${at}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
+      const url=name=>'url(#sc-'+name+')';
+      const glow=(x,y,r)=>dot(x,y,r,url('glow'));
+      const sunX=Math.round(w*(id==='chitose'? .63:id==='kushiro'? .77:id==='hakodate'? .59:.665)),sunY=twilight?98:46;
+      let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 220" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" focusable="false">
+        <defs>${grad('sky',[[0,sky],[36,mid],[64,horizon],[100,far]])}
+        ${grad('water',[[0,ridge],[28,city],[100,ink]])}
+        ${grad('peak',[[0,ridge],[100,city]])}
+        ${grad('metal',[[0,lit?'#ffc373':'#fa6a43'],[55,lit?'#ff6736':'#df3524'],[100,lit?'#e63c41':'#922844']])}
+        <radialGradient id="sc-glow"><stop stop-color="${lamp}" stop-opacity=".84"/><stop offset="1" stop-color="${lamp}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="sc-shade"><stop stop-color="#051e39" stop-opacity=".9"/><stop offset=".4" stop-color="#082642" stop-opacity=".74"/><stop offset=".61" stop-color="#082642" stop-opacity=".56"/><stop offset=".79" stop-color="#082642" stop-opacity=".04"/><stop offset="1" stop-color="#082642" stop-opacity=".06"/></linearGradient>
+        <linearGradient id="sc-base" x2="0" y2="1"><stop stop-color="#051c36" stop-opacity="0"/><stop offset="1" stop-color="#051c36" stop-opacity=".79"/></linearGradient>
+        </defs>`+box(0,0,w,220,url('sky'));
+      if(night&&clear)out+=count(62,()=>dot(Math.round(rand()*w),Math.round(rand()*101),rand()>.85?1.1:.6,cap,.82));
+      if(clear||fog||kind==='cloud'){
+        const r=twilight?26:night?15:19;
+        out+=glow(sunX,sunY,r*3.8)+dot(sunX,sunY,r+6,glint,.1)+(night?group(sunX,sunY,1,path('M-5 -14A15 15 0 1 1 -14 6A13 13 0 0 0 -5 -14Z','#fff6d4',clear?1:.31)):dot(sunX,sunY,r,'#fff3cc',clear?1:.31));
+      }
+      // 雲と遠くの山並み
+      const cloud=(x,y,k,o)=>group(x,y,k,path('M-88 0Q-76 -8 -55 -6Q-48 -19 -30 -15Q-5 -47 20 -19Q37 -23 50 -8Q66 -8 86 0Z',glint,o)+path('M-56 5Q-27 1 26 4L58 6Z',glint,o*.65));
+      out+=cloud(w*.46,78,1.3,.25)+cloud(w*.95,66,.85,.32)+cloud(w*.73,90,.6,.28);
+      if(!clear||partly)out+=cloud(w*.54,55,1.35,.65)+cloud(w*.95,42,1.3,.5);
+      if(!clear)out+=cloud(w*.82,73,2,.39)+path(`M0 0H${w}V47q-24 10 -72 -1t-99 -10t-138 -3T0 35Z`,sky,.48);
+      if(kind==='storm')out+=path(`M${sunX} 43l-19 34 12 -4 -19 41 38 -51 -14 4 15 -24Z`,'#ffedbc',.83);
+      const cx=Math.round(w*.822), k=Math.min(1,w/485);
+      const hills=(base,amp,c)=>{
+        let d='M-100 '+base;
+        for(let x=-95;x<w+100;x+=23)d+='L'+x+' '+Math.round(base-amp*(rand()*.55+.23+.2*Math.cos(x/45)));
+        return path(d+`V220H-100Z`,c);
+      };
+      out+=hills(145,54,far)+hills(157,40,ridge);
+      function peak(x,y,s,white=true){
+        return group(x,y,s,path('M-156 93L-97 67 -62 50 -34 29 -24 26 0 0 19 13 34 31 53 39 83 62 137 81 172 110H-169Z',url('peak'))+
+          path('M0 0L19 13 34 31 53 39 83 62 130 80 68 73 35 50 41 61 6 35 12 39 -4 22Z',city,.68)+
+          (white?path('M-84 61L-34 29 -24 26 0 0 19 13 34 31 53 39 70 52 35 36 42 48 15 24 23 40 2 14 -13 30 -10 20 -39 48 -33 37Z',cap,.94)+
+            path('M0 0L19 13 34 31 53 39 70 52 35 36 42 48 15 24 23 40 2 14Z',far,.56):''));
+      }
+      const pine=(x,y,h)=>group(x,y,h/40,box(-1,-9,2,10,ink)+path('M0 -40L-7 -25 -4 -26 -10 -15 -6 -16 -13 -4 13 -4 6 -16 10 -15 4 -26 7 -25Z',ink)+
+        path('M0 -40L-7 -25 -4 -26 -10 -15 -6 -16 -13 -5 0 -10Z',leaves[0],.9)+
+        (ice?path('M0 -40L-7 -25 0 -29 7 -25ZM-4 -24L-10 -15 0 -19 10 -15 5 -22 5 -19 0 -22 -5 -19ZM-6 -14L-13 -4 0 -10 13 -4 7 -12 7 -9 0 -13 -7 -9Z',cap,.88):''));
+      const tree=(x,y,h)=>group(x,y,h/40,box(-1,-23,2,24,ink)+dot(0,-23,13,leaves[0])+dot(-5,-27,10,leaves[1])+dot(4,-31,9,leaves[1])+
+        line('M0 -6V-25M0 -12L9 -22M0 -18L-7 -28',ink,1.45,.85)+(ice?path('M-15 -26Q-14 -38 -5 -37Q2 -45 11 -36L14 -30 4 -33 -5 -29 -9 -31Z',cap):''));
+      const woods=(y,h,n)=>count(n,i=>pine(Math.floor(i*w/(n-1)),y,Math.round(h*(.46+.72*rand()))));
+      function skyline(y,height,c){
+        let b='';
+        for(let x=Math.floor(w*.22);x<w;){
+          const a=Math.round(8+rand()*16),h=Math.round(11+rand()*height),top=y-h;
+          b+=box(x,top,a,h,c)+box(x+a-5,top,5,h,ink,.43)+box(x+3,top-3,5,3,c);
+          if(ice)b+=box(x-1,top,a+1,1.4,cap,.69);
+          let d='';
+          for(let j=top+4;j<y-1;j+=5)for(let p=x+2;p<x+a-3;p+=4)if(rand()<.53)d+=`M${p} ${j}h2`;
+          b+=line(d,lit?lamp:glint,1.6,lit? .86:.39);
+          x+=a+Math.floor(rand()*4);
+        }
+        return b;
+      }
+      const water=(y)=>{
+        const sx=twilight?sunX:cx-35;
+        let body=box(0,y,w,220-y,url('water'));
+        for(let j=0;j<56;j++){
+          const r=Math.round(rand()*(218-y)),x=Math.round(rand()*w);
+          body+=line(`M${x} ${y+r}h${Math.round(7+rand()*43)}`,j%2?far:glint,1,.32);
+          if(j%3===0)body+=line(`M${Math.round(sx+(rand()-.7)*(r+6))} ${y+r}h${Math.round(3+rand()*18)}`,lit?lamp:cap,1.6,.67);
+        }
+        return body;
+      };
+      const gull=(x,y,s)=>group(x,y,s,line('M-11 -3Q-4 -4 0 1Q4 -5 10 -5',ink,1.8,.92));
+      const light=(x,y,s)=>group(x,y,s,box(-1,-22,2,22,ink)+box(-3,-28,6,7,ink)+box(-2,-27,4,5,lamp)+path('M-5 -28L0 -32 5 -28Z',ink)+(lit?glow(0,-25,12):''));
+      const focus=(body,s=1,dx=0)=>group(cx+dx*k,0,1,`<g transform="scale(${k*s} 1)">${body}</g>`);
+
+      // 大通公園の塔と東京タワーは、展望台・電光時計と脚の形を描き分ける。
+      function tower(sapporo){
+        const red=lit?'#ff7344':'#d3412d',edge=lit?'#ffd97e':'#ff9162',dark='#8b3240';
+        const deck=sapporo?80:94;
+        const levels=sapporo?[[53,3],[75,6],[96,8],[112,10],[129,14],[146,19],[166,29],[184,38]]:
+          [[46,3],[64,5],[86,8],[104,10],[119,12],[138,18],[156,28],[184,52]];
+        let b=box(-1.25,13,2.5,44,red)+line('M0 9V21M0 31V38M0 43V47','#fff1d4',2)+dot(0,10,2,'#ff5448');
+        if(lit)b+=glow(0,10,9);
+        b+=path('M-4 54L-2 37H2L4 54Z',red)+box(-5,51,10,3,ink);
+        for(let i=1;i<levels.length;i++){
+          const [a,u]=levels[i-1],[y,v]=levels[i];
+          const color=!sapporo&&(i===1||i===4||i===6)?'#fff1e0':red;
+          const z=i<4?1.55:2.6;
+          b+=line(`M-${u} ${a}L${v} ${y}H-${v}L${u} ${a}Z`,color,1.45)+
+            line(`M-${u} ${a}L-${v} ${y}M${u} ${a}L${v} ${y}`,dark,z+1.4)+line(`M-${u} ${a}L-${v} ${y}M${u} ${a}L${v} ${y}`,color,z);
+          if(i>3)b+=line(`M-${u} ${a}L-${Math.round(v*.55)} ${y}L0 ${a}L${Math.round(v*.55)} ${y}L${u} ${a}`,red,1.1);
+        }
+        b+=box(-14,deck-8,28,15,dark)+box(-15,deck-9,30,3,edge)+box(-13,deck-5,26,7,sapporo?'#28665f':ink)+
+          count(8,i=>box(-12+i*3.1,deck-4,2.3,5,lit?lamp:'#96cada',.9))+box(-15,deck+3,30,2,edge)+
+          path(`M-13 ${deck+5}h26l-5 5h-16Z`,red);
+        if(sapporo)b+=box(-15,102,30,14,dark)+box(-14,103,28,11,'#103144')+
+          `<text x="0" y="111.4" font-family="monospace" font-weight="bold" font-size="8.6" fill="#ffdf82" text-anchor="middle">${clock}</text>`+
+          box(-20,142,40,6,red)+box(-19,143,38,2,edge)+box(-32,165,64,17,'#34636d')+box(-34,164,68,3,cap)+
+          count(10,i=>box(i*6-29,169,4,6,lit?lamp:'#9bd5d7'));
+        else b+=box(-6,52,12,8,edge)+box(-5,53,10,5,ink)+line('M-40 182Q0 120 40 182',red,4);
+        return b;
+      }
+      const scenery=()=>{
+        switch(id){
+          case 'sapporo':{
+            let s=path(`M0 154L${cx-218} 126q36 -11 64 -29t53 3l53 24 53 -22 41 20 91 -7V193H0Z`,url('peak'));
+            s+=skyline(174,47,city)+skyline(181,27,ink)+box(0,181,w,39,land);
+            s+=focus(tower(true)+path('M-6 182H5L48 220H-96Z',ice?cap:'#c3a795')+line('M-12 182L-123 220M10 182L72 220',glint,1.4,.8));
+            for(let i=0;i<6;i++)for(const dir of [-1,1]){
+              const dx=dir*(30+i*15)*k,y=184+3*i;
+              s+=(ice?pine:tree)(cx+dx,y,20+i*7)+light(cx+dx*.77,y+1,.54+i*.11);
+            }
+            return s+pine(cx+105*k,218,103)+pine(cx-146*k,218,74);
+          }
+          case 'tokyo':
+            return skyline(176,71,city)+focus(path('M-94 172L-84 67H-80L-72 172Z',glint)+line('M-82 34V75',cap,2.3)+
+              path('M-91 71H-73L-77 80H-87ZM-95 92H-69L-73 103H-91Z',city)+box(-91,96,18,3,lit?'#c793ff':glint)+
+              line('M-89 142L-78 110 -88 116 -75 142',ridge,1.4)+tower(false))+
+              skyline(217,53,ink)+box(0,215,w,5,ink);
+          case 'hakodate':{
+            const shed=(x,y,s)=>group(x,y,s,path('M-34 0V-34L0 -56 34 -34V0Z',night?'#783b44':'#b7553c')+
+              path('M34 0V-34L0 -56H36L70 -34V0Z','#743849')+line('M-37 -33L0 -57 37 -33',ice?cap:ink,4)+
+              box(-34,-34,68,2,'#fcd498')+dot(0,-41,4,ink)+dot(0,-41,2,lamp)+
+              count(3,i=>group(i*21-21,0,1,path('M-6 0V-20Q0 -28 6 -20V0Z',ink)+box(-4,-18,8,6,lamp,.95)+line('M0 -19V0',ink,1)))+
+              box(-37,-3,74,3,city));
+            return focus(path('M-290 151Q-212 146 -173 117L-120 84 -92 77 -78 59 -40 55 -9 69 6 89 36 97 62 128 174 152V187H-290Z',url('peak'))+
+              line('M-61 57V30M-69 58V41M-52 57V36',ink,2)+box(-76,54,34,5,ink)+dot(-61,30,1.5,lamp))+
+              skyline(160,19,ink)+water(160)+focus(shed(62,172,.73)+shed(22,178,.88)+shed(-27,184,1)+box(-82,184,215,5,ink)+
+              line('M-121 205V124L-87 180H-151L-121 127',ink,1.6)+path('M-154 190H-80L-91 201H-144Z',ink)+light(-76,190,1.1));
+          }
+          case 'asahikawa':{
+            const span=`M-142 157Q-25 27 92 157`;
+            return peak(cx-109,54,.95)+peak(cx+20,73,.86)+woods(152,22,45)+water(152)+
+              focus(line(span,'#163e4c',8)+line(span,lit?'#6eab9a':'#7ab9a8',4)+
+                count(17,i=>{const t=(i+1)/18;return line(`M${-142+234*t} 158V${158-260*t*(1-t)}`,'#255156',2)})+
+                line('M-125 142Q-25 62 75 142','#29565d',2)+
+                box(-200,154,400,9,'#1b5454')+box(-200,154,400,2,ice?cap:'#7eb6a5')+
+                count(2,i=>box(i*228-149,163,19,21,ink))+count(6,i=>light(i*46-140,154,.59)))+
+              pine(w-6,212,82);
+          }
+          case 'obihiro':{
+            let s=peak(cx-90,42,1.2)+peak(cx+10,68,.93)+peak(cx+85,80,.8)+box(0,149,w,72,land);
+            s+=path(`M0 187Q${cx} 121 ${w} 172V220H0Z`,ice?cap:leaves[1])+
+              path(`M${cx} 156L${cx-170} 220H${cx-30}Z`,ice?far:'#cb963e');
+            s+=focus(box(-36,142,42,20,'#b3483c')+path('M-40 142L-29 128H-6L10 142Z',ice?cap:ink)+box(-25,145,10,17,ink)+
+              box(-6,124,10,32,glint)+path('M-7 124Q-1 112 5 124Z','#b24638'));
+            return s+count(10,i=>pine(cx+(11+10*i)*k,165+i*4,30+i*6))+count(9,i=>pine(cx-(55+12*i)*k,161+i*2,15+i*3));
+          }
+          case 'kushiro':{
+            const statue=path('M-4 0L-2 -15 -5 -23 -3 -26 0 -25 8 -35 9 -33 3 -23 5 -10 10 -5 3 -7 2 0Z',ink)+dot(-1,-29,3,ink)+line('M-3 -24L-13 -18 -16 -21',ink,2);
+            return skyline(142,22,city)+water(142)+focus(path('M-205 144L143 126V146L-205 155Z',ink)+
+              line('M-205 143L143 125',lit?lamp:'#db9263',3)+count(3,i=>group(-117+89*i,149-5*i,1,box(-9,0,18,28,ink)+
+                box(-8,-22,16,17,city)+box(-10,-23,20,4,ink)+group(0,-23,.7+i*.3,statue)+light(-20,-8,1)))+
+              line('M-215 135L150 116',ink,1.5)+count(25,i=>line(`M${-190+13*i} ${134-i*.67}v9`,ink,1.3))+
+              gull(-68,55,.85)+gull(-28,45,.5)+gull(-8,58,.7));
+          }
+          case 'kitami':
+            return box(0,157,w,65,land)+woods(167,56,29)+focus(
+              box(-96,112,162,66,lit?'#c39475':'#f0e3c3')+path('M-109 114L-81 76H55L79 114Z',ice?cap:'#345967')+
+              box(-100,112,170,5,ink)+count(7,i=>group(-86+i*22,127,1,box(-3,-2,15,30,city)+box(0,1,9,24,lit?lamp:'#7ca1ad')+line('M4 0V26M0 8H9',ink,1)))+
+              path('M-44 179V105L-11 64 22 105V179Z','#f9e4ba')+line('M-50 108L-11 60 28 108',ink,6)+
+              line('M-41 107H20M-11 64V108M-32 83L-11 105 8 82M-37 108V177M15 108V177M-41 120H21','#5b4140',4)+
+              box(-25,128,28,52,ink)+box(-21,132,20,21,lit?lamp:'#85bfc4')+line('M-11 131V168M-22 142H1',ink,2)+box(-31,174,40,6,city)+
+              path('M-27 180H6L47 220H-111Z',ice?cap:'#d3b579'))+
+              tree(cx+61*k,194,82)+pine(cx-109*k,199,91)+tree(cx+98*k,211,116);
+          case 'abashiri':
+            return peak(cx-95,73,.65)+peak(cx-12,68,.85)+water(137)+focus(
+              path('M-91 150H43L26 167H-74Z',lit?'#b64539':'#da6041')+box(-72,135,82,15,cap)+box(-54,125,52,11,glint)+
+              box(-64,118,8,17,ink)+line('M-25 125V98M-35 109H-15',ink,1.6)+count(9,i=>box(-66+i*8,138,5,4,city))+
+              gull(25,57,.9)+gull(55,46,.55))+
+              (ice?count(24,i=>group(Math.round(w*.41+rand()*w*.64),155+i*3,.25+i*.043,
+                path('M-27 0L-9 -5 25 -3 35 1 10 8 -22 6Z',far)+path('M-28 -2L-9 -7 26 -6 36 0 9 4 -23 2Z',cap))):'');
+          case 'wakkanai':
+            return peak(cx-80,54,1,ice)+water(155)+focus(
+              path('M-82 165L119 81V215L-82 181Z',city)+path('M-82 165L119 116V214L-82 180Z',ink)+
+              count(12,i=>group(-79+1.42*i*i,181+.24*i*i,.18+.009*i*i,
+              box(-2,-72,7,72,far)+path('M-5 -76H12V-69H-4Z M-4 -7H8V0H-4Z',cap)+box(-2,-68,2,61,glint)))+
+              line('M-85 161L132 66',cap,4)+line('M-82 182L111 217',ice?cap:ridge,5)+gull(-15,47,.72));
+          case 'chitose':
+            return focus(path('M-254 148L-129 109 -86 102 -61 92 -15 93 14 102 39 106 113 147Z',city)+
+              path('M-129 109L-86 102 -61 92 -15 93 14 102 39 106 59 118 2 105 -18 103 -34 113 -41 97 -67 115 -59 104Z',ice?cap:ridge))+
+              water(145)+focus(`<g transform="translate(-9 54) rotate(-13)">`+
+              path('M-65 3L-52 0 -68 -18 -58 -18 -33 -1 -10 -2 -35 -35 -25 -35 16 -3 52 -2Q66 0 67 5Q66 9 50 10H14L-29 34 -41 34 -12 9 -44 7Z',ink)+
+              path('M-48 1L42 -2Q60 -1 64 3L-37 5Z',glint)+path('M-55 -1L-66 -16 -59 -16 -38 0Z','#ee5643')+
+              line('M-32 3H44',city,1.5)+box(-3,-20,14,6,ink)+box(-6,18,14,6,ink)+'</g>')+
+              pine(w-32,220,100)+pine(w-6,220,128)+pine(w-52,219,62);
+          default:return peak(cx,52,1.28,ice)+woods(195,51,52)+box(0,195,w,25,ink);
+        }
+      };
+      out+=scenery();
+      if(!ice&&season!=='winter'){
+        // 画面の端だけに季節の枝葉を重ねる。
+        const sprig=line('M1 -18Q-12 -4 -34 4T-65 36M-15 -4Q-18 15 -10 28M-43 8L-61 11',ink,2.5)+
+          count(19,i=>{
+            const x=-Math.round(rand()*58),y=Math.round(-4-x*.35+rand()*13);
+            return group(x,y,.7+rand()*.4,season==='spring'?
+              dot(-4,0,5,leaves[0])+dot(2,-3,5,leaves[1])+dot(5,3,4,leaves[1])+dot(-1,3,5,leaves[1])+dot(0,0,1.3,lamp):
+              path(i%2?'M0 0Q-15 1 -10 14Q-2 11 0 0Z':'M0 0Q13 -3 14 8Q4 11 0 0Z',leaves[i%2]));
+          });
+        out+=group(w,0,.92,sprig);
+      }
+      if(fog||snow||wet)out+=box(0,0,w,220,night?mid:cap,fog? .47:snow&&heavy? .31:.12);
+      if(fog)out+=count(5,i=>box(w*(.47+i*.03),71+i*24,w*.6,5+i*1.2,cap,.23));
+      return out+box(0,0,w,220,url('shade'))+box(0,142,w,78,url('base'))+'</svg>';
+    }
+
+    const sceneHost=wxEl('wxScenery');
+    const motionButton=wxEl('sceneMotion');
+    const reducedSceneMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    function syncSceneMotion(){
+      const active=sceneMotion&&!reducedSceneMotion.matches;
+      sceneHost.dataset.motion=active?'on':'off';
+      motionButton.setAttribute('aria-pressed',String(active));
+      motionButton.disabled=reducedSceneMotion.matches;
+      wxEl('sceneMotionLabel').textContent='背景の動き '+(reducedSceneMotion.matches?'OFF（端末設定）':active?'ON':'OFF');
+    }
+    motionButton.addEventListener('click',()=>{
+      sceneMotion=!sceneMotion;
+      syncSceneMotion();
+      saveUiState();
+    });
+    reducedSceneMotion.addEventListener('change',syncSceneMotion);
+    syncSceneMotion();
+    let sceneKey='',sceneData=null;
+    function paintScene(){
+      if(!sceneData||!sceneHost.clientHeight||!sceneHost.clientWidth)return;
+      const w=Math.min(1500,Math.max(340,Math.round(220*sceneHost.clientWidth/sceneHost.clientHeight)));
+      const {id,stage,kind,season,heavy,partly,clock}=sceneData;
+      const key=[id,stage,kind,season,heavy,partly,w].join('/');
+      if(key!==sceneKey){
+        sceneHost.innerHTML=cityArtwork(sceneData,w);
+        sceneKey=key;
+      }else if(id==='sapporo'){
+        const dial=sceneHost.querySelector('text');
+        if(dial&&dial.textContent!==clock)dial.textContent=clock;
+      }
+    }
+    function updateScene(city,data,now=new Date()){
+      sceneData=sceneConditions(city,data,now);
+      const {id,stage,kind,season,heavy}=sceneData;
+      Object.assign(wxEl('wxSky').dataset,{sky:kind,night:String(stage==='night'),scene:id,season,stage,heavy:String(heavy)});
+      paintScene();
+    }
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(paintScene).observe(sceneHost);
+    else window.addEventListener('resize',paintScene);
+
+
     function renderBrief(data) {
-      const cur = data.current || {}, sky = wxEl('wxSky');
-      const code = wxValue(cur.weather_code);
-      sky.dataset.sky = code === null ? 'cloud' : [71,73,75,77,85,86].includes(code) ? 'snow' :
-        code >= 51 ? 'rain' : code >= 3 ? 'cloud' : 'clear';
-      sky.dataset.night = String(cur.is_day === 0);
+      const cur=data.current||{};
+      updateScene(getSelectedCity(),data);
       wxEl('wxFeel').textContent = '体感 ' + fmtNum(cur.apparent_temperature,1) + '℃';
       const {day,hour} = wxClock(data,new Date());
       const index = wxIndex(data);
@@ -10156,6 +10457,7 @@
       const hour = Math.floor(Date.now()/3600000);
       if (document.hidden) return;
       if (hour===wxLastHour){
+        if(activeTab==='forecast'&&weatherDataByCity[selectedCityId])updateScene(getSelectedCity(),weatherDataByCity[selectedCityId]);
         if(activeTab==='forecast' && dayPlot) wxDrawDay();
         return;
       }
@@ -10819,7 +11121,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v20.3';
+    const BOARD_VERSION = 'v21.0';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

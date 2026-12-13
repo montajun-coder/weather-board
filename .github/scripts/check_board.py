@@ -357,6 +357,76 @@ def test_dayview(page,width):
 
 
 
+def test_city_scenes(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    page.evaluate("""() => {
+      const data=weatherDataByCity[selectedCityId], sky=wxEl('wxSky'), host=wxEl('wxScenery');
+      const city=DEFAULT_CITIES[0], test=(ok,l)=>{if(!ok)throw Error(l)};
+      const at=t=>new Date('2026-01-15T'+t+':00+09:00');
+      for(const [t,value] of [['05:49','night'],['06:20','dawn'],['11:45','day'],['16:05','dusk'],['18:00','night']]){
+        test(sceneConditions(city,data,at(t)).stage===value,'stage '+t);
+      }
+      for(const [m,value] of [['01','winter'],['04','spring'],['07','summer'],['10','autumn']]){
+        test(sceneConditions(city,data,new Date('2026-'+m+'-15T01:00:00Z')).season===value,'month '+m);
+      }
+      test(sceneConditions({id:'current_location',areaName:'札幌市中央区'},data,at('12:15')).id==='sapporo','ward');
+      test(sceneConditions({id:'another'},data,at('12:00')).id==='landscape','default view');
+      const pics=new Set();
+      for(const spot of DEFAULT_CITIES){
+        updateScene(spot,data,at('12:15'));
+        const svg=host.querySelector('svg');
+        test(sky.dataset.scene===spot.id&&svg&&svg.clientHeight>0&&svg.clientWidth>0,'city '+spot.id);
+        test(!/NaN|undefined|Infinity/.test(svg.outerHTML),'invalid SVG '+spot.id);
+        test(svg.querySelectorAll('path').length>5&&!svg.querySelector('image,script,foreignObject'),'local artwork');
+        pics.add(svg.innerHTML);
+      }
+      test(pics.size===10,'distinct city artwork');
+      for(const [weather_code,kind] of [[0,'clear'],[1,'clear'],[3,'cloud'],[45,'fog'],[65,'rain'],[75,'snow'],[95,'storm'],[null,'cloud']]){
+        updateScene(city,{...data,current:{...data.current,weather_code}},at('16:05'));
+        test(sky.dataset.sky===kind,'weather '+kind);
+      }
+      updateScene(city,data,at('07:20'));
+      const svg=host.firstElementChild;
+      updateScene(city,data,at('07:21'));
+      test(svg===host.firstElementChild&&host.querySelector('text').textContent==='07:21','tower clock');
+      updateScene(getSelectedCity(),data);
+    }""")
+    expect(q('#wxSky')).to_have_attribute('data-scene','sapporo')
+    expect(q('#wxScenery svg')).to_be_visible()
+    expect(q('#wxScenery')).to_have_attribute('aria-hidden','true')
+    expect(q('#wxScenery')).to_have_attribute('data-motion','on')
+    if not q('#sceneMotion').is_visible():
+        q('#toolbarMenuBtn').click()
+    q('#sceneMotion').click()
+    expect(q('#wxScenery')).to_have_attribute('data-motion','off')
+    check(page.evaluate("!loadUiState().sceneMotion&&!buildSettingsPayload().sceneMotion"),'motion saved')
+    check(page.evaluate("getComputedStyle(wxEl('wxScenery'),'::after').animationPlayState==='paused'"),'paused')
+    q('#sceneMotion').click()
+    expect(q('#wxScenery')).to_have_attribute('data-motion','on')
+    check(page.evaluate("getComputedStyle(wxEl('wxScenery'),'::after').animationPlayState==='running'"),'running')
+    page.emulate_media(reduced_motion='reduce')
+    expect(q('#wxScenery')).to_have_attribute('data-motion','off')
+    expect(q('#sceneMotion')).to_be_disabled()
+    page.emulate_media(reduced_motion='no-preference')
+    expect(q('#wxScenery')).to_have_attribute('data-motion','on')
+    page.keyboard.press('Escape')
+    def fit():
+        check(page.evaluate("""() => {
+          const rect=wxEl('wxSky').getBoundingClientRect(),svg=wxEl('wxScenery').firstElementChild.getBoundingClientRect();
+          return Math.abs(rect.width-svg.width)<2&&Math.abs(rect.height-svg.height)<2&&
+            document.documentElement.scrollWidth<=innerWidth+1&&
+            ['currentTemp','currentCondition','wxFeel'].every(id=>wxEl(id).getBoundingClientRect().right<rect.left+rect.width*.8);
+        }"""),'city background layout')
+    fit()
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        fit()
+        page.set_viewport_size({'width':390,'height':844})
+    print(f'{width}px city scenes, weather, seasons and reduced motion OK',flush=True)
+
+
+
 def test_forecast(page, width):
     """Deterministic local forecast, no accounts, location or API traffic."""
     from playwright.sync_api import expect
@@ -906,6 +976,7 @@ def smoke(version):
             page.reload()
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
+            test_city_scenes(page,w)
             test_jma_week(page,w)
             test_dayview(page,w)
             test_charts(page,w)
