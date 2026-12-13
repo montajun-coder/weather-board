@@ -1078,8 +1078,8 @@
       display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;padding:0 6px;white-space:nowrap;font-variant-numeric:tabular-nums}
     #wxDock button,#dockCity {min-height:44px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--sea)}
     #dockTop {font-size:22px;min-width:36px}
-    #dockCity {min-width:0;position:relative;gap:4px}
-    #dockName {overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+    #dockCity {min-width:4.9em;position:relative;gap:4px}
+    #dockName {min-width:3.4em;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
     #dockSelect {cursor:pointer;position:absolute;inset:0;width:100%;height:100%;opacity:0}
     #dockSnow {font-size:12px;color:var(--mute)}
     #dockSnow:empty {display:none}
@@ -1090,7 +1090,7 @@
     #wxDock #dockAlert[data-state=advisory] {background:#ffdb84;color:#503100}
     #dockJump {min-width:42px}
     @media(max-width:480px){#wxDock{gap:4px;padding:0 3px}#wxDock #dockCity{padding:0 2px}#wxDock:has(#dockAlert:not([hidden])) #dockSnow {display:none}}
-    @media(max-width:359px){#wxDock #dockSnow,#wxDock #dockIcon {display:none}#wxDock {font-size:13px}}
+    @media(max-width:359px){#wxDock #dockSnow,#wxDock #dockIcon {display:none}#wxDock {font-size:14px}}
     html:has(#boardMenu[open]) {overflow:hidden}
     #boardMenu {padding:14px 16px 17px;border-radius:20px;width:min(94vw,420px);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;margin:auto}
     #boardMenu::backdrop {background:#031026b5}
