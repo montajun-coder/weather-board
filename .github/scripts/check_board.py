@@ -141,6 +141,91 @@ def test_ten_days(page,width):
     print(f'{width}px compact ten-day summary and snow totals OK',flush=True)
 
 
+def test_dayview(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    page.evaluate("renderHourlyStrip(weatherDataByCity[selectedCityId])")
+    expect(q('#dayPlotArt .dp-curve')).to_have_count(1)
+    expect(q('#dayPlotArt .dp-current')).to_be_visible()
+    expect(q('#dayPlotArt .dp-trip')).to_have_count(6)
+    expect(q('#dayPlotArt .dp-night').first).to_be_visible()
+    expect(q('#dayPlotSnow')).to_have_attribute('aria-pressed','true')
+    expect(q('#dayPlotArt .dp-deep')).to_have_count(1)
+    q('#dayPlotNext').click()
+    q('#dayPlotNext').click()
+    expect(q('#dayPlotTitle')).to_contain_text('今日9〜10時')
+    expect(q('#dayPlotNumbers')).to_contain_text('2.5cm')
+    q('#dayPlotRain').click()
+    expect(q('#dayPlotNumbers')).to_contain_text('2.0mm')
+    q('#dayPlotCursor').press('End')
+    expect(q('#dayPlotTitle')).to_contain_text('明日6〜7時')
+    expect(q('#dayPlotNumbers')).to_contain_text('—')
+    q('#dayPlotNow').click()
+    expect(q('#dayPlotCursor')).to_have_value('0')
+    q('#dayListBtn').click()
+    expect(q('#dayGraph')).to_be_hidden()
+    expect(q('#hourlyStripContainer')).to_be_visible()
+    expect(q('[data-forecast-hour="9"]')).to_contain_text('2.5')
+    check(page.evaluate('buildSettingsPayload().hourList'),'hour list preference')
+    q('#dayGraphBtn').click()
+    q('#dayPlotSnow').click()
+    expect(q('#dayGraph')).to_be_visible()
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'graph overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    page.evaluate("""() => {
+      const city=getSelectedCity(), src=weatherDataByCity[city.id], d=structuredClone(src);
+      const check=(ok,msg)=>{if(!ok) throw Error(msg)};
+      const old=amedas10mCache, el=wxEl('wxCompare');
+      try {
+        const am={stationId:'s',ymd:'20260115',timeStr:'07:10',temp:-6,wind:2};
+        amedas10mCache={[city.id+'_yesterday']:{stationId:'s',ymd:'20260114',
+          rows10m:[{time:'07:10',temp:-3,wind:1.5}]}};
+        wxCompare(city,d,am);
+        check(!el.hidden&&el.textContent.includes('−3.0℃')&&el.textContent.includes('+0.5m/s'),'same time');
+        for(const part of [{timeStr:'07:00'},{stationId:'other'},{ymd:'20260114'}]){
+          wxCompare(city,d,{...am,...part});
+          check(el.hidden,'incorrect comparison');
+        }
+      } finally {amedas10mCache=old}
+      const plan=(hour=7)=>wxSnowPlan(d,{day:'2026-01-15',hour});
+      check(plan().total===null,'incomplete snow');
+      const h=d.hourly;
+      h.snowfall.fill(0);
+      h.snowfall[52]=3;h.snowfall[53]=3;h.temperature_2m[55]=-6;
+      h.snowfall[45]=12;h.snowfall[56]=14;
+      check(plan().total===6 && plan().peakTime==='3時〜5時' && plan().atSeven===-6,'peak');
+      check(plan(6).total===0,'before 7');
+      h.snowfall[51]=null;
+      check(plan().total===null,'missing 1h snow');
+      h.snowfall[51]=0;
+      try {wxOffline=true;check(plan().total===null,'offline snow')} finally {wxOffline=false}
+      h.snowfall[40]=0.5;h.wind_speed_10m[41]=9;
+      wxHighlights(d,city);
+      check(wxEl('wxChanges').textContent.includes('15時台')&&wxEl('wxChanges').childElementCount===2,'changes');
+      window.testDayOriginal=src;
+      weatherDataByCity[city.id]=d;
+      wxShowPlan(d,true);
+    }""")
+    expect(q('#planResult')).to_have_attribute('data-over','true')
+    q('#snowPlan > summary').click()
+    expect(q('#planPeak')).to_contain_text('3時〜5時')
+    q('#snowLimit').select_option('10')
+    expect(q('#planResult')).to_have_attribute('data-over','false')
+    check(page.evaluate('buildSettingsPayload().snowLimit===10'),'snow setting')
+    q('#snowLimit').select_option('5')
+    q('#snowPlan > summary').click()
+    page.evaluate("""() => {
+      const city=getSelectedCity(), data=window.testDayOriginal;
+      weatherDataByCity[city.id]=data;
+      delete window.testDayOriginal;
+      renderAccum(city,data);wxHighlights(data,city);
+    }""")
+    print(f'{width}px dayview, comparisons and overnight snow OK',flush=True)
+
+
+
 def test_forecast(page, width):
     """Deterministic local forecast, no accounts, location or API traffic."""
     from playwright.sync_api import expect
@@ -691,6 +776,7 @@ def smoke(version):
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
             test_ten_days(page,w)
+            test_dayview(page,w)
             test_charts(page,w)
             test_radar(page,w,assets)
             check(not errors, str(errors))
