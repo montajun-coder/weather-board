@@ -53,7 +53,7 @@ def local_asset(route):
     path = ROOT / name
     route.fulfill(body=path.read_bytes(), content_type=TYPES[path.suffix])
 
-def test_ten_days(page,width):
+def test_jma_week(page,width):
     from playwright.sync_api import expect
     page.evaluate("""() => {
       const city=getSelectedCity(),data=structuredClone(weatherDataByCity[city.id]);
@@ -63,7 +63,6 @@ def test_ten_days(page,width):
         precipitation_probability_max:[0,18,100,100,0,71,91,45,30,31,null],
         snowfall_sum:[0,0,4.7,null,0,0.2,0.5,0,1,12,24],
         weather_code:[0,85,85,71,45,85,85,3,71,71,73]});
-      renderDailyList(city,data);
       const test=(v,l)=>{if(!v) throw Error(l)};
       const codes=[0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99];
       for(const code of codes){
@@ -77,21 +76,55 @@ def test_ten_days(page,width):
       }
       test(decodeWeatherCode(null).label==='不明'&&weatherShort(decodeWeatherCode(48))==='着氷霧','fog and missing');
       test([-20,-10,-0.1,0,10,20,30,null].map(dailyTempTone).join()==='polar,frost,cold,cool,mild,warm,hot,missing','temperature boundary');
-      const full=structuredClone(data);
-      full.daily.snowfall_sum[3]=0;
-      renderDailyList(city,full);
-      test(wxEl('dailyLead').textContent.includes('降雪最多')&&wxEl('dailyLead').textContent.includes('24 cm'),'snow highlight');
-      renderDailyList(city,data);
-      const key=jmaCityKey(city),oldEntry=jmaTempsStore[key];
-      try {
-        jmaTempsStore[key]={ts:Date.now(),data:{name:'札幌',min:{},max:{[d.time[4]]:8}}};
+      const key=jmaCityKey(city);
+      const tt=d.time.slice(2,9).map(v=>v+'T00:00:00+09:00');
+      const date=tt[0].slice(0,10);
+      const station={name:'札幌',code:'14163'};
+      const fc=[{reportDatetime:'2026-01-15T05:00:00+09:00',timeSeries:[
+        {timeDefines:[0,6,12,18].map(h=>date+'T'+String(h).padStart(2,'0')+':00:00+09:00'),
+         areas:[{area:{code:'016020',name:'空知地方'},pops:['100','100','100','100']},
+                {area:{code:'016010',name:'石狩地方'},pops:['0','20','40','30']}]},
+        {timeDefines:[tt[0],date+'T09:00:00+09:00'],areas:[{area:station,temps:['-4','-2']}]}
+      ]},{reportDatetime:'2026-01-15T05:00:00+09:00',timeSeries:[
+        {timeDefines:tt,areas:[{area:{code:'016000',name:'石狩・空知・後志地方'},
+          weatherCodes:['216','200','209','206','260','204','204'],
+          pops:['','80','0','50','60','50','60'],reliabilities:['','','A','C','B','C','B']}]},
+        {timeDefines:tt,areas:[{area:station,tempsMin:['','-7','-3','-3','-3','-5','-5'],
+          tempsMax:['','-1','4','6','4','-1','-1']}]}
+      ]}];
+      const week=jmaWeek(fc,'016010');
+      test(week.rows.length===7&&week.rows[0].slots[0].v===0&&week.rows[0].min===-4,'JMA short range');
+      test(week.rows[2].pop===0&&week.rows[0].pop===null,'probability and gaps');
+      const split=structuredClone(fc);
+      split[1].timeSeries[0].areas.unshift({area:{code:'016010'},weatherCodes:['100']});
+      const rules=[{week:'016000',srf:'016020',amedas:'14163'}];
+      test(jmaWeek(split,'016020',rules).station==='札幌','area mapping');
+      test(jmaWeek(split,'999999',rules)===null,'unknown territory');
+      test(jmaWeek([fc[0]],'016010')===null,'no weekly bulletin');
+      const missing=structuredClone(fc);
+      missing[1].timeSeries[1].areas[0].tempsMin[2]='';
+      const gap=jmaWeek(missing,'016010');
+      test(gap.rows[2].min===null,'blank not zero');
+      const render=week=>{
+        jmaTempsStore[key]={ts:Date.now(),week,data:null};
         renderDailyList(city,data);
-        test(wxEl('summary10Days').textContent.includes('最高 8.0℃') && wxEl('dailyMetrics').textContent.includes('8.0℃'),'JMA temperatures agree');
-        test(!wxEl('summary10Days').textContent.includes('予想降雪量'),'no partial snowfall sum');
-      } finally {
-        if(oldEntry) jmaTempsStore[key]=oldEntry; else delete jmaTempsStore[key];
-        renderDailyList(city,data);
-      }
+      };
+      localStorage.removeItem(dayHistoryKey);
+      render(gap);
+      test(document.querySelector('.day-entry:nth-of-type(3) [data-temp=missing]').textContent==='—','no model fill');
+      render(null);
+      test(!wxEl('dailyForecastList').childElementCount&&wxEl('tenTrend').hidden&&
+        wxEl('summary10Days').textContent.includes('取得できません'),'no model fallback');
+      const earlier=structuredClone(week);
+      earlier.clock='2026-01-14T17:00:00+09:00';
+      earlier.rows[1].min=-3;
+      earlier.rows[1].pop=60;
+      localStorage.removeItem(dayHistoryKey);
+      render(earlier);render(week);render(week);
+      test(wxEl('summary10Days').textContent.includes('最高 6℃')&&wxEl('summary10Days').textContent.includes('最低 -7℃'),'weekly summary');
+      test(!/21[.]3|22[.]2|Open-Meteo|降雪量|16[.]3℃/.test(wxEl('dayBoard').textContent),'no external daily values');
+      test(!wxEl('dailyForecastList').querySelector('[data-date="'+d.time[9]+'"]'),'cutoff');
+
       test(wxHolidays.has('20260922') && wxHolidays.has('20270322'),'Japanese holidays');
       test(!buildDailyComment(71,-3,0,0,0).includes('真冬日'),'0 degree boundary');
       const sample=(ymd,next,end,value,stationId='s')=>{
@@ -120,25 +153,47 @@ def test_ten_days(page,width):
       } finally {amedas10mCache=old;}
     }""")
     q=page.locator
-    expect(q('#dailyForecastList details')).to_have_count(10)
+    expect(q('#dailyForecastList details')).to_have_count(7)
     expect(q('#dailyForecastList details[open]')).to_have_count(0)
-    expect(q('#dailyMetrics')).to_contain_text('-22.2℃')
-    expect(q('#dailyMetrics')).to_contain_text('5日')
-    expect(q('.day-entry:nth-of-type(2) summary')).to_contain_text('4.7')
-    expect(q('.day-entry:nth-of-type(3) .day-amount')).to_have_text('不明')
-    expect(q('.day-entry:nth-of-type(4) .day-amount')).to_have_text('－')
-    expect(q('.day-entry:nth-of-type(4) .day-icon em')).to_have_text('霧')
-    expect(q('.day-entry:nth-of-type(4) .wx-mist')).to_be_visible()
-    expect(q('.day-entry:nth-of-type(2) .day-icon em')).to_have_text('にわか雪')
-    expect(q('.day-entry:nth-of-type(3) .day-icon em')).to_have_text('弱い雪')
-    expect(q('.day-entry:nth-of-type(2) [data-wet=high]')).to_have_text('100%')
-    expect(q('.day-entry:nth-of-type(5) [data-wet=some]')).to_have_text('71%')
-    expect(q('.day-entry:nth-of-type(9) [data-temp=polar]')).to_have_text('-21.3')
-    expect(q('.day-entry:nth-of-type(4) [data-temp=cool]')).to_have_text('5.0')
-    expect(q('.day-entry:nth-of-type(2) .day-bar')).to_be_visible()
-    expect(q('.day-entry:nth-of-type(4) .day-bar')).to_have_count(0)
-    expect(q('#dailyLead')).to_contain_text('13.0℃')
-    expect(q('#dailyLead')).not_to_contain_text('降雪最多')
+    expect(q('#weekSource')).to_contain_text('気温は札幌')
+    expect(q('#dailyMetrics')).to_contain_text('-7℃')
+    expect(q('#dailyMetrics')).to_contain_text('4日')
+    expect(q('.day-entry:first-of-type summary')).to_contain_text('明日')
+    expect(q('.day-entry:nth-of-type(3) .day-icon em')).to_have_text('霧')
+    expect(q('.day-entry:nth-of-type(3) .wx-mist')).to_be_visible()
+    expect(q('.day-entry:nth-of-type(4) .day-icon em')).to_have_text('曇一時雨か雪')
+    expect(q('.day-entry:nth-of-type(2) [data-wet=high]')).to_have_text('80%')
+    expect(q('.day-entry:nth-of-type(5) [data-wet=some]')).to_have_text('60%')
+    expect(q('.day-entry:nth-of-type(2) [data-rev="↓"]')).to_have_text('-7')
+    expect(q('.day-entry:nth-of-type(2) .df-changes')).to_contain_text('60% → 80%')
+    expect(q('#dailyLead')).to_contain_text('5.0℃')
+    q('.day-entry:first-of-type summary').click()
+    expect(q('.week-slots b')).to_have_text(['0%','20%','40%','30%'])
+    q('.day-entry:first-of-type summary').click()
+    expect(q('#tenMini svg')).to_be_visible()
+    q('#tenTrend > summary').click()
+    plot=q('#tenCanvas')
+    expect(plot.locator('.tt-max')).to_have_count(1)
+    expect(plot.locator('.tt-min')).to_have_attribute('stroke-dasharray','5 4')
+    expect(plot.locator('.tt-zero')).to_have_count(1)
+    expect(plot.locator('.wx-glyph')).to_have_count(7)
+    check(page.evaluate("buildSettingsPayload().tenTrendOpen"),'trend setting')
+    plot.press('End')
+    expect(q('#tenRead')).to_contain_text('最低 -5℃')
+    expect(q('#tenNext')).to_be_disabled()
+    box=plot.bounding_box()
+    plot.click(position={'x':29+(box['width']-29)*.35,'y':60})
+    expect(q('#tenRead')).to_contain_text('霧')
+    plot.press('Home')
+    q('#tenNext').click()
+    expect(q('#tenRead')).to_contain_text('最低 -7℃')
+    q('#tenJump').click()
+    expect(q('.day-entry:nth-of-type(2) .day-more')).to_be_visible()
+    q('.tt-back').click()
+    expect(plot).to_be_focused()
+    q('.day-entry:nth-of-type(2) summary').click()
+    q('#tenTrend > summary').click()
+
     expect(q('.day-entry[data-weekend=sat]').first).to_be_visible()
     expect(q('.day-entry[data-weekend=sun]').first).to_be_visible()
     expect(q('#cityButtons .wx-glyph').first).to_be_visible()
@@ -152,10 +207,10 @@ def test_ten_days(page,width):
     q('#snowStrip > summary').click()
     q('.day-entry:nth-of-type(2) summary').click()
     expect(q('.day-entry:nth-of-type(2) .temp-bar-track')).to_be_visible()
-    expect(q('.day-entry:nth-of-type(2) .day-more')).to_contain_text('弱いにわか雪')
+    expect(q('.day-entry:nth-of-type(2) .day-more')).to_contain_text('曇り')
     expect(q('.day-entry[open]')).to_have_count(1)
     q('#dailyExtraToggle').click()
-    expect(q('.day-entry[open]')).to_have_count(10)
+    expect(q('.day-entry[open]')).to_have_count(7)
     q('#dailyExtraToggle').click()
     expect(q('.day-entry[open]')).to_have_count(0)
     def fits():
@@ -172,170 +227,11 @@ def test_ten_days(page,width):
       const city=getSelectedCity(),data=weatherDataByCity[city.id];
       renderDailyList(city,data);renderAccum(city,data);
     }""")
-    print(f'{width}px ten-day weather symbols and snow totals OK',flush=True)
-
-
-def test_ten_trend(page,width):
-    from playwright.sync_api import expect
-    q=page.locator
     page.evaluate("""() => {
-      const city=getSelectedCity(),data=structuredClone(weatherDataByCity[city.id]),d=data.daily,h=data.hourly;
-      d.temperature_2m_min=[0,-7.8,-4,-5,-3,-4,-4,-4,-8.3,-21.3,-22.2];
-      d.temperature_2m_max=[0,-0.9,-2,0,5,5,4,1,-3.9,-5.6,-2.1];
-      d.weather_code[4]=45;
-      h.temperature_2m.fill(-6,48,72);
-      h.temperature_2m[69]=-9.2;
-      h.temperature_2m[61]=-1;
-      h.temperature_2m[72]=null;
-      const key=jmaCityKey(city),old=jmaTempsStore[key];
-      try {
-        jmaTempsStore[key]={ts:Date.now(),data:{name:'札幌',min:{[d.time[2]]:-4},max:{[d.time[2]]:-2},
-          src:{['min'+d.time[2]]:'short',['max'+d.time[2]]:'short'}}};
-        renderDailyList(city,data);
-      } finally {if(old)jmaTempsStore[key]=old;else delete jmaTempsStore[key]}
-      if(tenBounds([{min:null,max:null}])!==null)throw Error('no temperatures');
-      const rows=[0,null,0].map((min,i)=>({date:d.time[i],min,max:0}));
-      const el=document.createElement('div');
-      el.innerHTML=tenArt(rows,tenBounds(rows),138,0,true);
-      if(/NaN|Infinity/.test(el.innerHTML)||el.querySelector('.tt-min').getAttribute('d').includes('L'))
-        throw Error('gap or flat range');
+        delete jmaTempsStore[jmaCityKey(getSelectedCity())];
+        localStorage.removeItem(dayHistoryKey);
     }""")
-    expect(q('#tenMini svg')).to_be_visible()
-    q('#tenTrend > summary').click()
-    plot=q('#tenCanvas')
-    expect(plot.locator('.tt-max')).to_have_count(1)
-    expect(plot.locator('.tt-min')).to_have_attribute('stroke-dasharray','5 4')
-    expect(plot.locator('.tt-zero')).to_have_count(1)
-    expect(plot.locator('.wx-glyph')).to_have_count(10)
-    check(page.evaluate("buildSettingsPayload().tenTrendOpen"),'trend setting')
-    plot.press('End')
-    expect(q('#tenRead')).to_contain_text('最低 -22.2℃')
-    expect(q('#tenNext')).to_be_disabled()
-    if width==390:
-        page.set_viewport_size({'width':320,'height':720})
-        check(page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'trend overflow')
-        page.set_viewport_size({'width':390,'height':844})
-    box=plot.bounding_box()
-    plot.click(position={'x':29+(box['width']-29)*.35,'y':60})
-    expect(q('#tenRead')).to_contain_text('霧')
-    plot.press('Home')
-    q('#tenNext').click()
-    expect(q('#tenRead')).to_contain_text('最低 -4.0℃')
-    q('#tenJump').click()
-    day='.day-entry:nth-of-type(2) '
-    expect(q(day+'.df-source')).to_contain_text('予報元')
-    low=q(day+'button[data-extreme="21"]')
-    expect(low).to_contain_text('-9.2℃')
-    low.click()
-    expect(q(day+'.df-mark th')).to_have_text('21時')
-    q(day+'button[data-extreme="13"]').click()
-    expect(q(day+'.df-mark th')).to_have_text('13時')
-    q(day+'.tt-back').click()
-    expect(plot).to_be_focused()
-    q(day+'summary').click()
-    q('#tenTrend > summary').click()
-    day='.day-entry:nth-of-type(3) '
-    q(day+'summary').click()
-    expect(q(day+'.df-source')).to_contain_text('欠測')
-    expect(q(day+'.df-extremes')).to_have_count(0)
-    q(day+'summary').click()
-    page.evaluate('renderDailyList(getSelectedCity(),weatherDataByCity[selectedCityId])')
-    print(f'{width}px ten-day trend and hourly extremes OK',flush=True)
-
-
-def test_daily_hours(page,width):
-    from playwright.sync_api import expect
-    q=page.locator
-    page.evaluate("""() => {
-      const city=getSelectedCity(),src=weatherDataByCity[city.id];
-      const data=structuredClone(src), d=data.daily, h=data.hourly;
-      const ok=(v,s)=>{if(!v)throw Error(s)};
-      window.dayTestSource=src;
-      localStorage.removeItem(dayHistoryKey);
-      weatherDataByCity[city.id]=data;
-      const base={date:d.time[2],min:0,max:0,pop:33,snow:0,precip:0,minSrc:'model',maxSrc:'model'};
-      const p={values:[base]};
-      const diff=part=>Object.keys(dayRevisions({...base,...part},p,true)).length;
-      ok(!diff({pop:52,min:2.9,snow:2.9,max:null}),'below thresholds');
-      ok(!diff({minSrc:'jma:札幌',min:-5,maxSrc:null,max:5}),'source and observations');
-      ok(!diff({date:d.time[3],pop:99}),'different date');
-      ok(dayRevisions({...base,precip:5},p,false).precip.arrow==='↑','rain threshold');
-      data.boardFetchedAt=Date.now()-3600000;
-      d.temperature_2m_min[2]=-18.3;
-      d.temperature_2m_max[2]=0;
-      d.precipitation_probability_max[2]=80;
-      d.snowfall_sum[2]=0;
-      renderDailyList(city,data);
-      ok(!document.querySelector('#dailyForecastList [data-rev]'),'first visit');
-      data.boardFetchedAt=Date.now();
-      d.temperature_2m_min[2]=-21.3;
-      d.temperature_2m_max[2]=3;
-      d.precipitation_probability_max[2]=100;
-      d.snowfall_sum[2]=3;
-      for(const k of OM_HOURLY_VARS) h[k].fill(0,48,72);
-      h.snowfall[62]=2; h.snowfall[63]=1;
-      h.precipitation[62]=1.5;h.precipitation[63]=0.8;
-      h.temperature_2m[61]=-21.3;h.wind_speed_10m[61]=12.3;
-      h.precipitation_probability[62]=100;h.weather_code[61]=85;
-      h.weather_code[62]=45;h.precipitation[72]=2.5;h.rain[72]=2.5;
-      const rows=dayHourRows(data,wxIndex(data),d.time[2]);
-      ok(dayFocus(rows,0).title.includes('13〜15時'),'period ending');
-      ok(dayFocus(rows,15).hour===23,'next rain');
-      ok(dayFocus(rows.map(r=>({...r,snow:null,precip:0,rain:0})),0).title.includes('欠測'),'missing snow');
-      renderDailyList(city,data);renderDailyList(city,data);
-      ok(dayHistory({...city,lat:city.lat+1},data,[])===null,'different coordinates');
-      localStorage.removeItem(dayHistoryKey);
-    }""")
-    day='.day-entry:nth-of-type(2) '
-    expect(q(day+'[data-rev]')).to_have_count(4)
-    expect(q(day+'.day-pop')).to_have_attribute('data-rev','↑')
-    expect(q(day+'[data-temp=polar]')).to_have_attribute('data-rev','↓')
-    expect(q('#dayRevisionsNote')).to_be_visible()
-    q(day+'summary').click()
-    expect(q(day+'.df-changes')).to_contain_text('80% → 100%')
-    expect(q(day+'.df-title')).to_contain_text('13〜15時')
-    expect(q(day+'[data-part="2"]')).to_have_attribute('aria-pressed','true')
-    expect(q(day+'.df-hours tbody tr')).to_have_count(6)
-    expect(q(day+'.df-hours tbody tr:nth-child(2)')).to_contain_text('にわか雪')
-    expect(q(day+'.df-hours tbody tr:nth-child(2) .df-snow')).to_have_text('2')
-    expect(q(day+'.df-hours tbody tr:nth-child(3)')).to_contain_text('霧')
-    def fits():
-        issues=page.evaluate("""() => [...document.querySelectorAll('.df-hours td,.df-hours th,.df-switch button,.day-cols > span')]
-          .filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>[e.textContent,e.clientWidth,e.scrollWidth])""")
-        check(not issues, f'hourly clipping {issues}')
-        check(page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'hourly overflow')
-    fits()
-    if width==390:
-        page.set_viewport_size({'width':320,'height':720})
-        fits()
-        page.set_viewport_size({'width':390,'height':844})
-    q(day+'[data-part="3"]').click()
-    expect(q(day+'tbody tr:last-child .df-rain')).to_have_text('2.5')
-    page.evaluate("renderDailyList(getSelectedCity(),weatherDataByCity[selectedCityId])")
-    expect(q(day+'[data-part="3"]')).to_have_attribute('aria-pressed','true')
-    q(day+'summary').click()
-    q('.day-entry:first-of-type summary').click()
-    expect(q('.df-now')).to_contain_text('7時')
-    q('.day-entry:first-of-type summary').click()
-    q('.day-entry:last-of-type summary').click()
-    q('.day-entry:last-of-type [data-part="3"]').click()
-    expect(q('.day-entry:last-of-type tbody tr:last-child')).to_contain_text('—')
-    q('.day-entry:last-of-type summary').click()
-    page.evaluate("""() => {
-      const city=getSelectedCity();
-      const d=weatherDataByCity[city.id];
-      wxOffline=true;
-      try {
-        renderDailyList(city,d);
-        if(document.querySelector('#dailyForecastList [data-rev]'))throw Error('offline comparison');
-      } finally {wxOffline=false}
-      localStorage.removeItem(dayHistoryKey);
-      weatherDataByCity[city.id]=window.dayTestSource;
-      delete window.dayTestSource;
-      renderDailyList(city,weatherDataByCity[city.id]);
-    }""")
-    print(f'{width}px daily hours and revisions OK',flush=True)
-
+    print(f'{width}px JMA weekly forecast, chart, gaps, revisions and snow totals OK',flush=True)
 
 
 def test_dayview(page,width):
@@ -579,7 +475,7 @@ def test_forecast(page, width):
       renderDailyList(getSelectedCity(),summer);
     }""")
     expect(page.locator('#accValues')).to_contain_text('今日の降水')
-    expect(page.locator('.day-labels')).to_contain_text('降水mm')
+    expect(page.locator('#dailyForecastList details')).to_have_count(0)
     expect(page.locator('#wxNowLabel')).to_have_text('湿度')
     expect(page.locator('#wxNowValue')).to_have_text('73')
     page.clock.set_fixed_time("2026-01-14T22:20:00Z")
@@ -980,9 +876,7 @@ def smoke(version):
             page.reload()
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
-            test_ten_days(page,w)
-            test_ten_trend(page,w)
-            test_daily_hours(page,w)
+            test_jma_week(page,w)
             test_dayview(page,w)
             test_charts(page,w)
             test_radar(page,w,assets)
