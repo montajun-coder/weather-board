@@ -1135,6 +1135,16 @@ def test_radar(page, width, assets):
           radarPreferences({radarOpacity:0}).radarOpacity!==0 ||
           radarPreferences({radarStyle:'night',radarInk:'night',radarOpacity:.65}).radarOpacity!==.65)
         throw Error('opacity migration');
+      const old={radarStyle:'rain',radarLevels:{rain:.35},radarOpacity:1,radarInk:'clear',radarOutline:true,radarLabels:true};
+      for(const prefs of [{},old,radarPreferences(old)]){
+        const d=radarPreferences(prefs);
+        if(d.radarStyle!=='gray'||d.radarInk!=='mist'||d.radarOutline||d.radarOpacity!==1||d.radarLevels.gray!==1)
+          throw Error('grey radar default');
+      }
+      for(const override of [{radarLabels:false},{radarOutline:false},{radarInk:'contrast'},{radarOpacity:0},
+        {radarLevels:{rain:.21}},{radarLevels:{rain:.35,gray:1}}]){
+        if(radarPreferences({...old,...override}).radarStyle!=='rain')throw Error('radar customization lost');
+      }
       initRadarMap({lat:43.06,lon:141.35,name:'札幌'});
       ++radarLoadSeq;
       clearRadarFrameLayers();
@@ -1166,15 +1176,35 @@ def test_radar(page, width, assets):
             document.getElementById('radarSlider').getBoundingClientRect().bottom<=innerHeight+1;
         }""")
     expect(loc('#radarClock')).to_contain_text('07:20')
-    check(page.evaluate("""radarBaseLayer.options.opacity===.35 && radarOverlayLayer.options.opacity===1 &&
+    check(page.evaluate("""radarBaseLayer.options.opacity===1 && radarOverlayLayer.options.opacity===1 &&
+        radarStyle==='gray' && radarInk==='mist' && !radarOutline &&
         getComputedStyle(radarMap.getPane('tilePane')).filter.includes('grayscale') &&
-        getComputedStyle(radarMap.getPane('radarPrecip')).mixBlendMode==='normal'"""),'rain contrast')
+        getComputedStyle(radarMap.getPane('tilePane')).filter.includes('brightness(0.66)') &&
+        getComputedStyle(radarMap.getPane('radarPrecip')).filter==='none' &&
+        getComputedStyle(radarMap.getPane('radarPrecip')).mixBlendMode==='normal'"""),'gray background only')
+    expect(loc('#radarMap .r-location span')).to_have_text('札幌')
+    expect(loc('#radarMap .r-location span')).to_be_visible()
+    expect(loc('#radarCard .r-words')).to_contain_text('猛烈')
+    expect(loc('[data-radar-preset="gray"]')).to_have_attribute('aria-pressed','true')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':700})
+        check(loc('#radarMap').evaluate('e=>e.clientHeight>=396'),'taller mobile radar')
+        check(page.evaluate("""['.r-tools','.r-words','.r-key'].every(s=>{
+          const e=document.querySelector('#radarCard '+s);
+          return e.scrollWidth<=e.clientWidth+1;
+        })"""),'narrow radar toolbar')
+        page.set_viewport_size({'width':390,'height':844})
     loc('#radarExpand').click()
     fullscreen()
     loc('#radarNextBtn').click()
     expect(loc('#radarClock')).to_contain_text('予想07:25')
-    def palette(key):
-        loc('[data-radar-ink="'+key+'"]').click()
+    def palette(key,preset=None):
+        if preset:
+            b=loc('[data-radar-preset="'+preset+'"]')
+            b.click()
+            expect(b).to_have_attribute('aria-pressed','true')
+        else:
+            loc('[data-radar-ink="'+key+'"]').click()
         page.wait_for_function("""k => {
           const c=radarOverlayLayer.getContainer().querySelector('canvas.leaflet-tile-loaded');
           if (!c || !radarSources.has(c)) return false;
@@ -1188,16 +1218,18 @@ def test_radar(page, width, assets):
             && (rgb(10,10)!==rgb(10,20))===(k!=='original' && radarOutline)
             && rgb(138,10)===0xfaf500;
         }""",arg=key)
-    palette('clear')
-    palette('original')
-    palette('contrast')
-    palette('night')
+    palette('mist','gray')
+    check(page.evaluate("RADAR_INKS.mist.colors.join(',')==='#e0e1ea,#a2c8e8,#218cff,#0041ff'"),'reference colors')
+    palette('clear','rain')
+    check(page.evaluate("radarBaseLayer.options.opacity===.35 && radarOutline"),'legacy rain profile')
+    palette('original','detail')
+    palette('night','night')
     check(page.evaluate("radarStyle==='night'"),'night base')
-    palette('clear')
+    palette('clear','rain')
     loc('#radarRingsBtn').click()
     check(page.evaluate("""() => {
       const circles=radarRingLayer.getLayers().filter(l=>l instanceof L.Circle);
-      return circles.length===4 && circles.every((c,i)=>c.getRadius()===[5000,10000,20000,50000][i]
+      return circles.length===3 && circles.every((c,i)=>c.getRadius()===[10000,30000,50000][i]
         && c.getLatLng().equals(radarCityMarker.getLatLng()));
     }"""),'distances and center')
     loc('#radarRingsBtn').click()
@@ -1205,17 +1237,23 @@ def test_radar(page, width, assets):
     loc('#radarRingsBtn').click()
     print(f'{width}px radar pixel colors, legend, boundary mask and distances OK',flush=True)
 
+    loc('#radarSettings summary').click()
+    palette('original')
+    palette('mist')
+    palette('contrast')
+    palette('night')
+    palette('clear')
     style('night')
     style('blank')
     check(page.evaluate("radarBaseLayer.options.source==='blank' && radarPlaceLayer.getLayers().length>0"), 'blank')
     style('detail')
     check(page.evaluate("radarBaseLayer.options.source==='pale' && radarBaseLayer.options.opacity===1"),'detail')
     style('rain')
-    loc('#radarSettings summary').click()
     loc('#radarOutline').uncheck()
     palette('contrast')
     loc('#radarLabels').uncheck()
     check(page.evaluate("radarBaseLayer.options.source==='blank'"),'labels off')
+    expect(loc('#radarMap .r-location span')).to_be_hidden()
     level('Base',20)
     level('Rain',0)
     expect(loc('#radarClock')).to_contain_text('非表示')
@@ -1247,7 +1285,7 @@ def test_radar(page, width, assets):
     }''',fixture)
     loc('#radarSettings summary').click()
     loc('#radarDefault').click()
-    check(page.evaluate('radarLevels.rain===.35 && radarOpacity===1 && radarLabels && !radarRings && radarOutline && radarInk==="clear"'),'reset radar preferences')
+    check(page.evaluate('radarStyle==="gray" && radarLevels.gray===1 && radarOpacity===1 && radarLabels && !radarRings && !radarOutline && radarInk==="mist"'),'reset radar preferences')
     print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
 
 
