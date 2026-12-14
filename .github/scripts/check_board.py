@@ -686,6 +686,72 @@ def test_past(page,width):
     upload(sample,'cp932')
     expect(q('#pbSource')).to_contain_text('3/31日分')
     expect(q('#pbGrid button')).to_have_count(31)
+    expect(q('#pbMetric')).to_have_value('weather')
+    expect(q('#pbGrid button').first).to_contain_text('晴れ')
+    expect(q('#pbGrid button').nth(2)).to_contain_text('要確認')
+    expect(q('#pbCounts')).to_contain_text('3日分')
+    check(page.evaluate(r"""() => {
+      const verify=(value,label)=>{if(!value)throw Error(label)};
+      const cols='1|3.5|2.5|0.5|16.2|17.9|14.7|91|66|0.7|2.3|南|3.9|南南東|南|0.0|0|0'.split('|');
+      const html='<h3>新得（十勝地方)　2025年12月（日ごとの値）</h3><table><tr><th>降水量 気温 風速 積雪</th></tr><tr><td>'+cols.join('</td><td>')+'</td></tr></table>';
+      const s=pbHtml(html,'shintoku','2025-12'),d='2025-12-01',row=s.rows[d];
+      verify(!row.sky&&row.sun.num===0&&row.gust.num===3.9&&pbReport(s,d,'simple').text==='雨（推定）','Shintoku column order');
+      verify(pbReport(s,d,'raw').text===''&&pbFromUrl(s.origin).key==='shintoku','raw / station URL');
+      let reject=false;
+      try{pbFromUrl('https://example.com/stats/etrn/?prec_no=20&block_no=0113')}catch{reject=true}
+      verify(reject,'reject third-party URL');
+      for(const [sky,main,label] of [['晴後一時曇','晴れ','晴れのち一時曇り'],['曇時々晴','曇り','曇り時々晴れ'],['曇一時雨','曇り','曇り一時雨'],['雨後晴','雨','雨のち晴れ'],['雪時々曇','雪','雪時々曇り'],['霧雨','雨','霧雨'],['霧','霧','霧'],['快晴','晴れ','快晴']]){
+        const w=pbAuto({sky:pbCell('sky',sky)});
+        verify(w.short===main&&w.long===label,sky);
+      }
+      const guess=(r,h,n)=>pbAuto({rain:pbCell('rain',r),sun:pbCell('sun',h),snow:pbCell('snow',n)}).short;
+      verify(guess('0','6','0')==='晴れ'&&guess('0','1','0')==='曇り'&&guess('0','3','0')==='要確認'&&guess('0','7]','0')==='要確認'&&guess('1','3','1')==='雪','daily estimates');
+      verify(pbAuto({night:{value:'晴'}}).short==='要確認'&&pbAuto({...row,sky:pbCell('sky','晴','4')}).short==='要確認','missing/quality');
+      const csv=pbReadCsv(',新得,新得,新得,新得\n年月日,日照時間(時間),日照時間(時間),降水量の合計(mm),降水量の合計(mm)\n,,品質情報,,品質情報\n2025/12/1,8.0,8,0,8\n');
+      verify(pbReport(csv,d,'simple').text==='晴れ（推定）','sunshine CSV');
+      const src=pbStore.get(pbToken()),dates=pbDates();
+      const rows=pbTSV(src,dates,'simple','weather').split('\r\n');
+      verify(rows.length===31&&rows.slice(0,4).join('|')==='晴れ|雪|要確認|'&&rows[30]==='','Excel vertical alignment');
+      verify(pbTSV(src,dates,'simple','date').startsWith('2025/12/01\t晴れ\r\n2025/12/02\t雪')&&pbTSV(src,dates,'simple','all').split('\r\n').length===32,'Excel full paste');
+      verify(pbSafe('=1+2')==="'=1+2"&&pbSafe('-3.0')==='-3.0','formula protection');
+      return true;
+    }"""),'monthly weather and nearby stations')
+    q('#pbGrid button').first.click()
+    q('#pbEditor [data-weather="霧"]').click()
+    expect(q('#pbSelection')).to_contain_text('手動')
+    expect(q('#pbGrid button').first).to_contain_text('霧')
+    check(page.evaluate("""() => {
+      const src=pbStore.get(pbToken()),d=pbFocus;
+      return pbManual(src,d)==='霧'&&!pbManual({...src,name:'網走'},d)&&!pbManual({...src,station:'sapporo'},d)&&pbCSV(src,pbDates()).includes('"霧","手動","晴"');
+    }"""),'manual attribution')
+    q('#pbFormat').select_option('raw')
+    expect(q('#pbSelection')).to_contain_text('晴')
+    expect(q('#pbEditor')).to_be_hidden()
+    q('#pbFormat').select_option('long')
+    q('#pbFree').fill('曇りのち雪')
+    q('#pbSave').click()
+    expect(q('#pbSelection')).to_contain_text('曇りのち雪')
+    q('#pbUndo').click()
+    q('#pbFormat').select_option('simple')
+    expect(q('#pbSelection')).to_contain_text('晴れ')
+    if width==390:
+        page.evaluate("""() => {
+          Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.copiedWeather=t}}});
+        }""")
+        q('#pbCopy [data-copy=weather]').click()
+        expect(q('#pbCopyStatus')).to_contain_text('コピーしました')
+        check(page.evaluate('window.copiedWeather').splitlines()[:3]==['晴れ','雪','要確認'],'copy button')
+        page.evaluate('delete navigator.clipboard')
+        q('#pbPlace summary').click()
+        q('#pbNameInput').fill('テスト')
+        q('#pbUrlInput').fill('https://www.data.jma.go.jp/stats/etrn/index.php?prec_no=20&block_no=0000')
+        q('#pbAdd').click()
+        expect(q('#pbStation')).to_have_value('jma_20_0000')
+        q('#pbPlace summary').click()
+        q('#pbRemove').click()
+        expect(q('#pbStation option[value=jma_20_0000]')).to_have_count(0)
+        q('#pbPlace summary').click()
+        q('#pbStation').select_option('file')
     q('#pbMetric').select_option('rain')
     q('#pbGrid button').first.click()
     expect(q('#pbDetail')).to_contain_text('現象なし')
