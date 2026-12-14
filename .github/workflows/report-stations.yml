@@ -1,10 +1,6 @@
 name: Build report station index
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/scripts/build_stations.py'
-      - '.github/workflows/report-stations.yml'
 permissions:
   contents: read
 jobs:
