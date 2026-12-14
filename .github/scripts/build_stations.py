@@ -22,14 +22,16 @@ def read_area(p):
             with urlopen(Request(url,headers={'User-Agent':'weather-board station index/1.0'}),timeout=30) as f:
                 page = unescape(f.read().decode('utf8'))
             result = {}
-            for match in re.finditer(r'viewPoint\s*\(([^;]+?)\)\s*;', page):
-                fields = re.findall(r"'([^']*)'", match[1])
+            if p==11:
+                print('map',len(page),re.findall(r'<area [^>]+>',page,re.I)[:1],re.findall(r'viewPoint.{1,240}',page)[:1],flush=True)
+            for match in re.finditer(r'viewPoint\s*\(([^;]+?)\)', page):
+                fields = [x.strip().strip(chr(34)+chr(39)) for x in match[1].split(',')]
                 if len(fields)<17 or fields[0] not in ('s','a'):
                     continue
                 kind,code,name,kana,lat,lm,lon,ln=fields[:8]
                 if not re.fullmatch(r'\d{5}' if kind=='s' else r'\d{4}', code):
                     continue
-                if fields[14] != '9999':
+                if '9999' not in fields[13:19]:
                     continue
                 y,x = float(lat)+float(lm)/60,float(lon)+float(ln)/60
                 if not (19<y<47 and 122<x<155 and name and len(name)<50):
