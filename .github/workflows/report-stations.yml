@@ -1,0 +1,23 @@
+name: Build report station index
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/scripts/build_stations.py'
+      - '.github/workflows/report-stations.yml'
+permissions:
+  contents: read
+jobs:
+  stations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 .github/scripts/build_stations.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-stations
+          path: report-stations.json
+          retention-days: 7
