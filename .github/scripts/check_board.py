@@ -659,6 +659,97 @@ def test_overview(page,width):
 
 
 
+def test_places(page,width,assets):
+    from playwright.sync_api import expect
+    q=page.locator
+    page.add_style_tag(content=assets[0])
+    page.add_script_tag(content=assets[1])
+    page.evaluate("""() => {
+      const real=window.fetch;
+      const table=(name,cols)=>'<h3>'+name+'（十勝地方）2025年12月（日ごとの値）</h3><table><tr><th>降水量 気温 風速 積雪</th></tr><tr><td>'+cols.split('|').join('</td><td>')+'</td></tr></table>';
+      window.fetch=async (url,...args)=>{
+        if(String(url).includes('address-search/AddressSearch'))return new Response(JSON.stringify([{properties:{title:'北海道新得町'},geometry:{coordinates:[142.84,43.07667]}}]));
+        if(String(url).includes('block_no=0113'))return new Response(table('新得','1|3.5|2.5|0.5|16.2|17.9|14.7|91|66|0.7|2.3|南|3.9|南南東|南|0.0|0|0'));
+        if(String(url).includes('block_no=47417'))return new Response(table('帯広','1|1006.3|1009.5|1.5|1.0|0.5|6.7|14.7|1.5|59|42|5.1|12.4|西|25.0|西南西|5.5|--|--|晴時々曇|曇'));
+        return real(url,...args);
+      };
+      Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition:cb=>cb({coords:{latitude:43.07667,longitude:142.84}})}});
+      wxEl('pbOpen').click();
+      pbMonth.value='2025-12';pbChangeMonth();
+    }""")
+    expect(q('#pbStation option[value=shintoku]')).to_have_count(0)
+    check(page.evaluate("""() => {
+      if(pbCatalog.size<1000||new Set([...pbCatalog.values()].map(s=>s.region)).size!==60)return false;
+      for(const s of pbCatalog.values()){
+        if(!pbCoords(s.lat,s.lon)||!s.region||pbFromUrl(pbUrl(s.k,'2025-12')).key!==s.k)return false;
+      }
+      return pbFind('さっぽろ')[0].name==='札幌'&&pbFind('新得町')[0].k==='shintoku'&&
+        pbFind('おびひろ')[0].name==='帯広'&&pbFind('那覇')[0].name==='那覇'&&
+        !pbReference({name:'池田'})&&pbReference({name:'新得'}).k==='shintoku';
+    }"""),'station roster and names')
+    q('#pbPlace > summary').click()
+    q('#pbQuery').fill('しんとく')
+    expect(q('#pbHits strong').first).to_contain_text('新得')
+    q('#pbQuery').fill('新得町')
+    q('#pbTown').click()
+    q('#pbTowns button').filter(has_text='北海道新得町').click()
+    expect(q('#pbHits strong').first).to_contain_text('100 m未満')
+    q('#pbHere').click()
+    expect(q('#pbFindNote')).to_contain_text('現在地')
+    q('#pbLat').fill('43.07667')
+    q('#pbLon').fill('142.84')
+    q('#pbCoord').click()
+    expect(q('#pbHits strong').first).to_contain_text('新得')
+    q('#pbMapToggle').click()
+    expect(q('#pbMap')).to_be_visible()
+    page.evaluate("pbMap.fire('click',{latlng:L.latLng(43.07667,142.84)})")
+    expect(q('#pbFindNote')).to_contain_text('地図')
+    q('#pbMapToggle').click()
+    q('[data-check=shintoku]').click()
+    expect(q('#pbHits .pb-check').first).to_contain_text('天気推定可 1日')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':700})
+        check(q('#pastBoard').evaluate('e=>e.scrollWidth<=e.clientWidth+1'),'320px station search')
+        page.set_viewport_size({'width':390,'height':844})
+    q('[data-pick=shintoku]').click()
+    expect(q('#pbSelection')).to_contain_text('雨（推定）')
+    q('#pbCompare summary').click()
+    q('#pbNeighbor').select_option('obihiro')
+    q('#pbMatch').click()
+    expect(q('#pbCompareRows .pb-diff')).to_contain_text('晴時々曇')
+    expect(q('#pbSelection')).to_contain_text('雨（推定）')
+    check(page.evaluate("""() => !pbCSV(pbStore.get(pbToken()),pbDates()).includes('晴時々曇')"""),'compare never changes report')
+    q('#pbManage summary').click()
+    q('#pbUp').click()
+    q('#pbStar').click()
+    expect(q('#pbStation option').nth(1)).to_have_text('★ 新得（北海道・十勝）')
+    q('#pbJobName').fill('地点テスト')
+    q('#pbJobSave').click()
+    q('#pbRemove').click()
+    expect(q('#pbManageNote')).to_contain_text('業務に登録中')
+    q('#pbStation').select_option('sapporo')
+    q('#pbProject').select_option('地点テスト')
+    expect(q('#pbStation')).to_have_value('shintoku')
+    expect(q('#pbSelection')).to_contain_text('雨（推定）')
+    check(page.evaluate("""() => {
+      for (const k of pbDefaults.slice(0,7))pbChoose(k);
+      pbChoose('shintoku','地点テスト');
+      const backup=buildSettingsPayload().reportPlaces;
+      if(backup.recent.length!==5||backup.recent[0]!=='shintoku'||backup.jobs.length!==1)return false;
+      const empty=pbPrefs({version:2,stars:[],jobs:[],recent:[],stations:[]});
+      pbImport(empty);
+      if(pbPlaces.order.length)return false;
+      pbImport(pbPrefs(JSON.parse(JSON.stringify(backup))));
+      let rejected=false;
+      try{pbPrefs({...backup,stations:[['x','bad','url']]})}catch{rejected=true}
+      return rejected&&JSON.stringify(pbBackup())===JSON.stringify(backup)&&pbStation.value==='shintoku';
+    }"""),'station preferences backup and validation')
+    q('#pbClose').click()
+    page.reload()
+    check(page.evaluate("pbStation.value==='shintoku'&&pbStarred('shintoku')&&pbPlaces.jobs[0][0]==='地点テスト'"),'station persistence')
+    print(f'{width}px station search, GPS, map, project, comparison and backup OK',flush=True)
+
+
 def test_past(page,width):
     from playwright.sync_api import expect
     from pathlib import Path
@@ -742,15 +833,16 @@ def test_past(page,width):
         expect(q('#pbCopyStatus')).to_contain_text('コピーしました')
         check(page.evaluate('window.copiedWeather').splitlines()[:3]==['晴れ','雪','要確認'],'copy button')
         page.evaluate('delete navigator.clipboard')
-        q('#pbPlace summary').click()
+        q('#pbPlace > summary').click()
+        q('#pbByUrl summary').click()
         q('#pbNameInput').fill('テスト')
         q('#pbUrlInput').fill('https://www.data.jma.go.jp/stats/etrn/index.php?prec_no=20&block_no=0000')
         q('#pbAdd').click()
         expect(q('#pbStation')).to_have_value('jma_20_0000')
-        q('#pbPlace summary').click()
+        q('#pbManage summary').click()
         q('#pbRemove').click()
         expect(q('#pbStation option[value=jma_20_0000]')).to_have_count(0)
-        q('#pbPlace summary').click()
+        q('#pbManage summary').click()
         q('#pbStation').select_option('file')
     q('#pbMetric').select_option('rain')
     q('#pbGrid button').first.click()
@@ -1404,6 +1496,7 @@ def smoke(version):
             test_dayview(page,w)
             test_charts(page,w)
             test_radar(page,w,assets)
+            test_places(page,w,assets)
             check(not errors, str(errors))
             print(f'{w}x{h} OK', flush=True)
             ctx.close()

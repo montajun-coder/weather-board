@@ -1333,6 +1333,27 @@
     #pbResult .pb-row{margin:8px 0}
     #pastBoard summary{padding:4px 0}
     @media(max-width:420px){#pbCopy button{font-size:12px;padding:6px}#pbCopy .pb-main{flex-basis:100%}}
+    #pbPlace .pb-line,#pastBoard .pb-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}
+    #pastBoard .pb-line input{width:auto;min-width:64px;flex:1 1 70px;margin:0}
+    .pb-box{background:var(--soft);padding:10px;border-radius:12px;overflow-wrap:anywhere}
+    #pastBoard .pb-box p{margin:6px 0}
+    #pbMap{height:224px;isolation:isolate;border-radius:10px;margin:8px 0}
+    #pbPlace>summary,#pbManage>summary,#pbCompare>summary{font-size:13px;font-weight:650}
+    #pbHits,#pbCompareRows,#pbJobs{max-height:43dvh;overflow:auto}
+    .pb-hit{border-bottom:1px solid var(--line);padding:8px 0;display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+    .pb-hit>div{flex:1 1 116px;min-width:0}
+    .pb-hit strong,#pbActive,.pb-check{color:var(--ink)}
+    #pastBoard .pb-hit button,#pastBoard #pbQuick button{font-size:12px;padding:5px 7px}
+    #pbQuick:empty,#pbJobs:empty,#pbCompareRows:empty{display:none}
+    #pbQuick{font-size:12px;color:var(--mute)}
+    #pbPersist,#pbManageNote,.pb-diff{color:var(--wb-late);font-size:12px}
+    #pbCompareRows table{width:100%;text-align:left;border-collapse:collapse;font-size:13px}
+    #pbCompareRows :is(td,th){padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+    #pbCompareRows th{position:sticky;top:0;background:var(--wb-card)}
+    #pbCompareRows td:first-child{white-space:nowrap}
+    #pbCompareRows .pb-diff td{background:var(--wb-tint);font-weight:bold}
+    #pastBoard .pb-box select{max-width:100%}
+    #pbTowns:empty{display:none}
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -1371,12 +1392,41 @@
     <header class="pb-row"><b id="pastTitle">過去の気象データ・業務月報</b><button id="pbClose">閉じる</button></header>
     <div class="pb-body">
       <div class="pb-row"><label>観測所 <select id="pbStation"><option value="">地点を選択</option></select></label><div class="pb-row"><button id="pbPrev" aria-label="前月">‹</button><input type="month" aria-label="対象年月" id="pbMonth"><button id="pbNext" aria-label="翌月">›</button></div></div>
-      <details id="pbPlace"><summary>＋ 一覧にない観測所を追加</summary>
-        <p><a href="https://www.data.jma.go.jp/stats/etrn/index.php" target="_blank" rel="noopener">気象庁の過去データ検索 ↗</a> で地点を選択し、観測所名と選択後のページのURLを入力します。月報の一覧にこのブラウザで保存します。</p>
-        <label>観測所名（気象庁の表記）<input id="pbNameInput" maxlength="48" placeholder="例　新得"></label>
-        <label>地点選択後または日ごとの値のURL<input id="pbUrlInput" type="url" placeholder="https://www.data.jma.go.jp/stats/etrn/…"></label>
-        <div class="pb-row"><button id="pbAdd">一覧に追加</button><button hidden id="pbRemove">選択中の地点を外す</button></div>
+      <div class="pb-row" id="pbProjectRow" hidden><label>業務 <select id="pbProject" aria-label="登録業務"></select></label><button id="pbRunJob">この月を表示</button></div>
+      <div id="pbQuick" class="pb-line"></div>
+      <details id="pbPlace"><summary>＋ 観測所を探す・追加</summary>
+        <div class="pb-box">
+          <label for="pbQuery">観測所・市町村・よみがな</label>
+          <div class="pb-line"><input type="search" id="pbQuery" maxlength="60" placeholder="例　帯広市、おびひろ"><button id="pbTown">地名で探す</button></div>
+          <small>「地名で探す」のときだけ入力語を国土地理院に送信します。</small>
+          <div id="pbTowns" class="pb-line"></div>
+          <div class="pb-line"><button id="pbHere">◎ 現在地</button><button id="pbCity">選択都市・現場</button><button id="pbMapToggle" aria-expanded="false" aria-controls="pbMap">地図から</button></div>
+          <div id="pbMap" hidden aria-label="地点をタップして近い観測所を検索"></div>
+          <div class="pb-line"><input id="pbLat" type="number" step="any" placeholder="緯度" aria-label="緯度"><input id="pbLon" type="number" step="any" placeholder="経度" aria-label="経度"><button id="pbCoord">近い順</button></div>
+          <p id="pbFindNote" role="status"></p>
+          <div id="pbHits"></div>
+          <button id="pbMore" hidden>もっと見る</button>
+          <p>出典　<a href="https://www.data.jma.go.jp/stats/etrn/index.php" target="_blank" rel="noopener">気象庁「過去の気象データ検索」</a>の地点情報を加工。距離は直線の概算です。観測項目は対象月の「項目確認」で確認できます。</p>
+        </div>
+        <details id="pbByUrl"><summary>地点が見つからないときはURLで追加</summary>
+          <p>気象庁の過去データ検索で地点を選び、観測所名とページのURLを入力します。</p>
+          <label>観測所名<input id="pbNameInput" maxlength="48"></label>
+          <label>地点選択後のURL<input id="pbUrlInput" type="url" placeholder="https://www.data.jma.go.jp/stats/etrn/…"></label>
+          <button id="pbAdd">一覧に追加</button>
+        </details>
       </details>
+      <details id="pbManage"><summary>★ お気に入り・並べ替え・業務登録</summary>
+        <div class="pb-box">
+          <p id="pbActive"></p>
+          <div class="pb-line"><button id="pbStar">☆ お気に入り</button><button id="pbUp" aria-label="観測所を上へ">↑ 上へ</button><button id="pbDown" aria-label="観測所を下へ">↓ 下へ</button><button id="pbRemove">一覧から外す</button></div>
+          <div class="pb-line"><input id="pbJobName" maxlength="80" placeholder="業務名を入力" aria-label="業務名"><button id="pbJobSave">業務登録</button></div>
+          <div id="pbJobs"></div>
+          <p id="pbManageNote" role="status"></p>
+          <p>このブラウザに保存します。「設定の引継ぎ」で観測所・業務名・お気に入り・順番・最近の地点を移せます。日別データと天気の手動修正は含みません。</p>
+          <button id="pbTransfer">設定の引継ぎを開く</button>
+        </div>
+      </details>
+      <div id="pbPersist" role="status"></div>
       <div class="pb-row"><button id="pbFetch" class="pb-main">気象庁から取得</button><a id="pbLink" target="_blank" rel="noopener">日別原表 ↗</a><button id="pbLoad">日別CSVを読む</button><input id="pbFile" type="file" accept=".csv,text/csv" hidden></div>
       <div id="pbStatus" role="status"></div>
       <details id="pbHelp"><summary>取得できない場合・他の観測所を使う場合</summary>
@@ -1397,6 +1447,13 @@
         <textarea hidden readonly id="pbPaste" rows="4" aria-label="コピー用データ"></textarea>
         <div id="pbGrid"></div>
         <p id="pbGuide">日付をタップで詳細・修正　※ 推定　✎ 手動<br>カレンダーは主な天気を表示。一覧・コピー・CSVは選んだ表記で出力します。</p>
+        <details id="pbCompare"><summary>近隣の天気概況と比較</summary>
+          <div class="pb-box">
+            <div class="pb-line"><select id="pbNeighbor" aria-label="比較する気象官署"></select><button id="pbMatch">比較する</button></div>
+            <p id="pbCompareNote" role="status"></p>
+            <div id="pbCompareRows"></div>
+          </div>
+        </details>
         <details id="pbList"><summary>月報用の日別一覧 ・ 横にスクロール</summary>
           <div id="pbTable" role="region" aria-label="月報の日別観測値" tabindex="0"></div>
         </details>
@@ -2825,7 +2882,7 @@
         <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
           <div>
             <h3 id="settingsTransferTitle" class="text-base font-bold text-slate-900 dark:text-white">💾 設定の引継ぎ（PC ⇔ タブレット）</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">登録都市・現場・並び順・表示状態（選択都市・雨雲濃さ・自動更新）・作業判定基準・YouTubeライブ・テーマ設定を保存／復元できます。</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">月報の観測所・業務名・お気に入り・最近の地点、登録都市・現場・並び順・表示状態（選択都市・雨雲濃さ・自動更新）・作業判定基準・YouTubeライブ・テーマ設定を保存／復元できます。月報の日別データと手動修正は対象外です。業務名を含むためファイルの共有先にご注意ください。</p>
           </div>
           <button type="button" id="settingsTransferClose" aria-label="閉じる（Escキー）" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
         </div>
@@ -2890,7 +2947,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.3 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.4 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -9769,6 +9826,7 @@
       const isDark = document.documentElement.classList.contains('dark');
       return {
         version: 2,
+        reportPlaces: pbBackup(),
         exportedAt: new Date().toISOString(),
         theme: isDark ? 'dark' : 'light',
         selectedCityId,
@@ -9852,6 +9910,7 @@
           .filter((c) => (seenIds.has(c.id) ? false : (seenIds.add(c.id), true)));
         if (validCities.length === 0) throw new Error('有効な都市データがありません');
 
+        if(Object.hasOwn(parsed,"reportPlaces"))pbImport(pbPrefs(parsed.reportPlaces));
         cities = validCities;
         saveStoredCities();
         selectedCityId = (parsed.selectedCityId && cities.some((c) => c.id === parsed.selectedCityId))
@@ -11837,60 +11896,1652 @@
     const pbStations={
       sapporo:['札幌',14,'47412'],hakodate:['函館',23,'47430'],asahikawa:['旭川',12,'47407'],
       obihiro:['帯広',20,'47417'],kushiro:['釧路',19,'47418'],abashiri:['網走',17,'47409'],
-      wakkanai:['稚内',11,'47401'],tokyo:['東京',44,'47662'],kitami:['北見',17,'0074'],chitose:['千歳',14,'1459'],shintoku:['新得',20,'0113']
+      wakkanai:['稚内',11,'47401'],tokyo:['東京',44,'47662'],kitami:['北見',17,'0074'],chitose:['千歳',14,'1459']
     };
-    const pbCustomKey='pb-stations-v1';
+    // 月報の登録先と検索用の全地点は分ける。旧版の手動修正キーも維持。
+    const pbDefaults=Object.keys(pbStations);
+    const pbSettingsKey='pb-places-v2',pbCatalog=new Map();
     function pbStationId(prec,id){
-      if(!/^\d{2}$/.test(prec)||!/^\d{4,5}$/.test(id))throw Error('地点を選択した後のURLを貼ってください。');
-      return 'jma_'+prec+'_'+id;
+      if(!/^\d{2}$/.test(prec)||!/^\d{4,5}$/.test(id))throw Error('地点を選んだ後のURLを貼ってください。');
+      return pbDefaults.find(k=>String(pbStations[k][1])===prec&&pbStations[k][2]===id)||
+        (prec==='20'&&id==='0113'?'shintoku':'jma_'+prec+'_'+id);
     }
     function pbFromUrl(input){
       let u;
       try{u=new URL(input)}catch{}
-      if(u?.origin!=='https://www.data.jma.go.jp'||!u.pathname.startsWith('/stats/etrn/'))throw Error('気象庁「過去の気象データ検索」のURLを指定してください。');
+      if(u?.origin!=='https://www.data.jma.go.jp'||!u.pathname.startsWith('/stats/etrn/'))throw Error('気象庁の過去データ検索のURLを指定してください。');
       const prec=u.searchParams.get('prec_no'),id=u.searchParams.get('block_no');
-      const custom=pbStationId(prec,id);
-      const key=Object.keys(pbStations).find(k=>String(pbStations[k][1])===prec&&pbStations[k][2]===id)||custom;
-      return {key,prec,id};
+      return {key:pbStationId(prec,id),prec,id};
     }
-    function pbSaveStations(){
-      try{
-        localStorage.setItem(pbCustomKey,JSON.stringify(Object.entries(pbStations).filter(([k])=>k.startsWith('jma_')).map(([,v])=>v)));
-        return true;
-      }catch{return false}
+    const pbRegions={};
+    for(const [first,line] of [[11,'宗谷 上川 留萌 石狩 空知 後志 網走・北見・紋別 根室 釧路 十勝 胆振 日高 渡島 檜山'],[31,'青森 秋田 岩手 宮城 山形 福島'],[40,'茨城 栃木 群馬 埼玉 東京 千葉 神奈川'],[48,'長野 山梨 静岡 愛知 岐阜 三重 新潟 富山 石川 福井'],[60,'滋賀 京都 大阪 兵庫 奈良 和歌山 岡山 広島 島根 鳥取'],[71,'徳島 香川 愛媛 高知'],[81,'山口 福岡 大分 長崎 佐賀 熊本 宮崎 鹿児島'],[91,'沖縄']]){
+      line.split(' ').forEach((name,i)=>pbRegions[first+i]=(first===11?'北海道・':'')+name);
     }
-    try{
-      for(const [name,prec,id] of JSON.parse(localStorage.getItem(pbCustomKey)||'[]')){
-        if(typeof name==='string'&&name&&name.length<50&&typeof id==='string'&&typeof prec==='string')pbStations[pbStationId(prec,id)]=[name,prec,id];
+    function pbStationLabel(k){
+      const [name,p,id]=pbStations[k];
+      return pbDefaults.includes(k)?name:name+'（'+(pbRegions[p]||p)+'）';
+    }
+    function pbPrefs(data){
+      const fail=()=>{throw Error('月報の観測所・業務設定を確認してください。')};
+      if(data?.version!==2||!['stations','stars','recent','jobs'].every(f=>Array.isArray(data[f])))fail();
+      const validName=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n&&!/[\x00-\x1f]/.test(s);
+      const order=[],extras={};
+      for(const r of data.stations){
+        if(!Array.isArray(r)||r.length!==3||!validName(r[0],48)||typeof r[1]!=='string'||typeof r[2]!=='string')fail();
+        const k=pbStationId(r[1],r[2]);
+        if(order.includes(k))fail();
+        if(!pbDefaults.includes(k)&&!pbCatalog.has(k))extras[k]=r;
+        order.push(k);
       }
-    }catch{}
-    function pbStationLabel(key){
-      const [name,p,id]=pbStations[key];
-      return key==='shintoku'?'新得（新得町）':key.startsWith('jma_')?name+'（'+p+'-'+id+'）':name;
+      const clean=a=>[...new Set(a.filter(k=>order.includes(k)))];
+      const jobs=[];
+      for(const pair of data.jobs){
+        if(!Array.isArray(pair)||pair.length!==2||!validName(pair[0],80)||!order.includes(pair[1])||jobs.some(j=>j[0]===pair[0]))fail();
+        jobs.push([...pair]);
+      }
+      return {order,stars:clean(data.stars),recent:clean(data.recent).slice(0,5),jobs,extras};
+    }
+    function pbRestore(){
+      try{
+        const saved=localStorage.getItem(pbSettingsKey);
+        if(saved)return pbPrefs(JSON.parse(saved));
+        const legacy=JSON.parse(localStorage.getItem('pb-stations-v1')||'[]');
+        return pbPrefs({version:2,stations:[...pbDefaults.map(k=>pbStations[k].map(String)),...legacy],stars:[],recent:[],jobs:[]});
+      }catch{
+        wxEl('pbPersist').textContent='保存済みの地点設定を読み込めません。';
+        return {order:[...pbDefaults],stars:[],recent:[],jobs:[],extras:{}};
+      }
+    }
+    const pbNorm=s=>toHiragana(s.normalize('NFKC').replace(/[\s・]/g,''));
+    const pbFold=s=>pbNorm(s).replace(/[ぁぃぅぇぉゃゅょっ]/g,c=>String.fromCharCode(c.charCodeAt(0)+1));
+    function pbCatalogLoad(rows){
+      for(const [p,id,name,yomi,lat,lon] of rows){
+        const k=pbStationId(p,id);
+        const region=pbRegions[p]||p;
+        pbCatalog.set(k,{k,name,region,lat,lon,full:id.length===5,tokens:[name,yomi,region,region.split('・').at(-1)].map(pbFold)});
+        if(!pbDefaults.includes(k))pbStations[k]=[name,p,id];
+      }
+    }
+    function pbDistance(a,b){
+      const rad=Math.PI/180;
+      const x=Math.sin((a.lat-b.lat)*rad/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin((a.lon-b.lon)*rad/2)**2;
+      return 12742*Math.asin(Math.min(1,Math.sqrt(x)));
+    }
+    const pbCoords=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=19&&lat<=47&&lon>=122&&lon<=155;
+    function pbNearest(point,onlyFull=false){
+      return [...pbCatalog.values()].filter(s=>!onlyFull||s.full)
+        .map(s=>({...s,km:pbDistance(point,s)})).sort((a,b)=>a.km-b.km);
+    }
+    const pbDistanceText=n=>n<0.1?'100 m未満':(n<20?n.toFixed(1):Math.round(n))+' km';
+    function pbFind(q){
+      const str=pbFold(q);
+      const short=str.length>=3?str.replace(/(市|町|村|区|し|ちょう|まち|むら|そん)$/,''):str;
+      const list=[];
+      if(!str)return list;
+      for(const s of pbCatalog.values()){
+        const has=(t,op)=>s.tokens.some(v=>v[op](t));
+        const rank=s.tokens.includes(str)?0:s.tokens.slice(0,2).includes(short)?1:has(str,'startsWith')?2:has(str,'includes')?3:short&&has(short,'includes')?4:5;
+        if(rank<5)list.push({...s,rank});
+      }
+      return list.sort((a,b)=>a.rank-b.rank);
+    }
+    const pbSearchNote=msg=>wxEl('pbFindNote').textContent=msg;
+    let pbResults=[],pbShown=0,pbSearchSeq=0,pbMap=null,pbPin=null;
+    const pbFetches=new Map();
+    async function pbReadMonth(k,month,reload=false){
+      const token=k+'@'+month;
+      if(!reload&&pbStore.has(token))return pbStore.get(token);
+      if(pbFetches.has(token))return pbFetches.get(token);
+      const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+      const task=(async()=>{
+        const res=await fetch(pbUrl(k,month),{credentials:'omit',cache:'no-store',signal:ctrl.signal});
+        if(!res.ok)throw Error('原表を取得できません。');
+        const src=pbHtml(await res.text(),k,month);
+        pbStore.set(token,src);return src;
+      })();
+      pbFetches.set(token,task);
+      try{return await task}finally{clearTimeout(timer);pbFetches.delete(token)}
+    }
+    function pbAvailable(src,month){
+      const rows=Object.values(src.rows),n=rows.length;
+      const valid=c=>c?.value!=null&&!pbFlag(c);
+      const days=rows.filter(r=>Object.values(r).some(valid)).length;
+      const keys=['sky','hi','rain','wind','sun','snow','depth'];
+      const fields=keys.map(k=>{
+        const num=rows.filter(r=>valid(r[k])).length;
+        return (k==='sky'?'昼概況':pbFields[k][0])+' '+(num?num+'日':'—');
+      });
+      const est=rows.filter(r=>pbAuto(r).kind==='推定').length;
+      return month+'　有効値あり '+days+'日 / '+pbDays(month)+'日　'+fields.join(' ・ ')+(est?'　天気推定可 '+est+'日':'')+'（品質注記を除く。— は有効値なし）';
+    }
+    function pbPaint(list){
+      pbResults=list;pbShown=0;wxEl('pbHits').replaceChildren();pbPage();
+    }
+    function pbPage(){
+      const page=pbResults.slice(pbShown,pbShown+8);
+      for(const s of page){
+        const row=document.createElement('div');row.className='pb-hit';
+        const box=document.createElement('div'),name=document.createElement('strong');
+        name.textContent=s.name+(s.km!=null?'　'+pbDistanceText(s.km):'');
+        box.append(name,document.createElement('br'),s.region+' ・ '+(s.full?'気象官署等':'アメダス'));
+        const add=document.createElement('button');add.className='pb-main';
+        add.textContent=pbPlaces.order.includes(s.k)?'選択':'＋追加';add.dataset.pick=s.k;
+        add.onclick=()=>pbRegister(s.k);
+        const check=document.createElement('button');check.textContent='項目確認';check.dataset.check=s.k;
+        const note=document.createElement('p');note.className='pb-check';note.hidden=true;note.style.width='100%';
+        check.onclick=async()=>{
+          const month=pbMonth.value;
+          note.hidden=false;
+          if(!pbValid(month)){note.textContent='先に対象年月を選んでください。';return}
+          check.disabled=true;note.textContent=month+' 確認中…';
+          try{note.textContent=pbAvailable(await pbReadMonth(s.k,month),month)}
+          catch{note.textContent=month+' の日別値を確認できません。原表の形式や通信状況をご確認ください。'}
+          finally{check.disabled=false}
+        };
+        row.append(box,check,add,note);wxEl('pbHits').append(row);
+      }
+      pbShown+=page.length;wxEl('pbMore').hidden=pbShown>=pbResults.length;
+    }
+    function pbNearby(lat,lon,name){
+      pbSearchSeq++;
+      if(!pbCoords(lat,lon)){pbSearchNote('国内の緯度・経度を十進数で指定してください。');return}
+      wxEl('pbLat').value=lat.toFixed(6);wxEl('pbLon').value=lon.toFixed(6);
+      pbPaint(pbNearest({lat,lon}));pbSearchNote(name+' から近い順　直線距離');
+      wxEl('pbTowns').replaceChildren();
+      if(pbMap&&!wxEl('pbMap').hidden){
+        pbMap.setView([lat,lon],Math.max(9,pbMap.getZoom()));
+        if(pbPin)pbPin.setLatLng([lat,lon]);
+        else pbPin=L.circleMarker([lat,lon],{radius:7,color:'#026d99',fillOpacity:.9}).addTo(pbMap);
+      }
+    }
+    function pbTownOption(name,lat,lon){
+      const btn=document.createElement('button');
+      btn.textContent=name+' 周辺';btn.onclick=()=>pbNearby(lat,lon,name);
+      wxEl('pbTowns').append(btn);
+    }
+    function pbLookup(){
+      pbSearchSeq++;
+      const q=wxEl('pbQuery').value.trim();
+      wxEl('pbTowns').replaceChildren();
+      const list=pbFind(q);
+      pbPaint(list);
+      const names=new Set(),query=pbNorm(q);
+      if(query){
+        for(const [name,[y,x]] of Object.entries(HOKKAIDO_MUNI_COORDS)){
+          if(name===q||name.replace(/[町村市]$/,'')===q){pbTownOption(name,y,x);names.add(name)}
+        }
+        for(const c of LOCAL_CITY_DICT){
+          if(!names.has(c.name)&&[c.name,c.yomi].some(v=>pbNorm(v)===query||pbNorm(v).replace(/(町|市|村|ちょう|し|むら)$/,'')===query)){
+            pbTownOption(c.name,c.lat,c.lon);names.add(c.name);
+          }
+        }
+      }
+      pbSearchNote(q?(list.length?'観測所 '+list.length+'件':'該当する観測所がありません。周辺または地名から探せます。'):'全国 '+pbCatalog.size+'地点。地名で探すボタンを押すと検索語を国土地理院に送信します。');
+    }
+    wxEl('pbQuery').oninput=pbLookup;
+    wxEl('pbMore').onclick=pbPage;
+    wxEl('pbPlace').ontoggle=()=>{
+      if(wxEl('pbPlace').open){
+        pbLookup();
+        if(pbMap)requestAnimationFrame(()=>pbMap.invalidateSize());
+      }else pbSearchSeq++;
+    };
+    wxEl('pbTown').onclick=async()=>{
+      const q=wxEl('pbQuery').value.trim(),seq=++pbSearchSeq;
+      if(!q){pbSearchNote('市町村名を入力してください。');return}
+      pbSearchNote('地名を検索中…');
+      try{
+        const res=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q),{credentials:'omit',signal:AbortSignal.timeout(10000)});
+        if(!res.ok)throw Error();
+        const towns=await res.json();
+        if(seq!==pbSearchSeq)return;
+        const hits=towns.filter(f=>f?.properties?.title&&pbCoords(f.geometry?.coordinates?.[1],f.geometry?.coordinates?.[0])).slice(0,8);
+        if(!hits.length)throw Error();
+        wxEl('pbTowns').replaceChildren();
+        for(const f of hits)pbTownOption(f.properties.title,f.geometry.coordinates[1],f.geometry.coordinates[0]);
+        pbSearchNote('地名を選ぶと周辺の観測所を距離順に表示します。');
+      }catch{if(seq===pbSearchSeq)pbSearchNote('地名を取得できません。観測所名・地図・緯度経度から探せます。')}
+    };
+    wxEl('pbHere').onclick=()=>{
+      const seq=++pbSearchSeq;
+      const fail=()=>{if(seq===pbSearchSeq)pbSearchNote('現在地を取得できません。位置情報の許可や端末の設定をご確認ください。')};
+      if(!navigator.geolocation){fail();return}
+      pbSearchNote('現在地を確認中…');
+      navigator.geolocation.getCurrentPosition(p=>{if(seq===pbSearchSeq)pbNearby(p.coords.latitude,p.coords.longitude,'現在地')},fail,{timeout:12000});
+    };
+    wxEl('pbCoord').onclick=()=>pbNearby(wxEl('pbLat').valueAsNumber,wxEl('pbLon').valueAsNumber,'入力地点');
+    wxEl('pbCity').onclick=()=>{const c=getSelectedCity();pbNearby(c.lat,c.lon,c.name)};
+    wxEl('pbMapToggle').onclick=()=>{
+      if(typeof L==='undefined'){pbSearchNote('地図を読み込めません。緯度経度でも検索できます。');return}
+      const el=wxEl('pbMap');el.hidden=!el.hidden;wxEl('pbMapToggle').setAttribute('aria-expanded',String(!el.hidden));
+      if(el.hidden)return;
+      const c=getSelectedCity(),lat=wxEl('pbLat').valueAsNumber,lon=wxEl('pbLon').valueAsNumber;
+      if(!pbMap){
+        pbMap=L.map(el,{scrollWheelZoom:false}).setView(pbCoords(c.lat,c.lon)?[c.lat,c.lon]:[37,138],8);
+        L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',{maxZoom:18,attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>'}).addTo(pbMap);
+        pbMap.on('click',e=>pbNearby(e.latlng.lat,e.latlng.lng,'地図の地点'));
+      }
+      pbMap.invalidateSize();
+      if(pbCoords(lat,lon))pbNearby(lat,lon,'指定地点');
+      else pbSearchNote('地図上の現場をタップしてください。');
+    };
+    // 出典　気象庁「過去の気象データ検索」の地点情報を加工（2026年12月取得）。
+    // BEGIN REPORT STATION INDEX
+    pbCatalogLoad([
+["11","0002","沓形","クツガタ",45.17833,141.13833],
+["11","0003","浜頓別","ハマトンベツ",45.125,142.35],
+["11","0005","歌登","ウタノボリ",44.84167,142.48],
+["11","1051","中頓別","ナカトンベツ",44.965,142.28],
+["11","1054","豊富","トヨトミ",45.10167,141.78],
+["11","1203","沼川","ヌマカワ",45.24833,141.85167],
+["11","1284","宗谷岬","ソウヤミサキ",45.52,141.935],
+["11","1285","浜鬼志別","ハマオニシベツ",45.335,142.17],
+["11","1512","本泊","モトドマリ",45.24167,141.18667],
+["11","1528","声問","コエトイ",45.40333,141.80167],
+["11","1546","礼文","レブン",45.305,141.045],
+["11","1573","幌延","ホロノベ",45.00667,141.85167],
+["11","47401","稚内","ワツカナイ",45.415,141.67833],
+["11","47402","北見枝幸","キタミエサシ",44.94,142.585],
+["12","0006","美深","ビフカ",44.48,142.34167],
+["12","0008","名寄","ナヨロ",44.37,142.45667],
+["12","0009","西風連","ニシフウレン",44.295,142.35833],
+["12","0010","下川","シモカワ",44.295,142.63667],
+["12","0011","士別","シベツ",44.18667,142.41667],
+["12","0015","上川","カミカワ",43.84667,142.75333],
+["12","0017","瑞穂","ミズホ",43.73667,142.63833],
+["12","0020","白金","シロガネ",43.475,142.65],
+["12","0021","富良野","フラノ",43.33333,142.4],
+["12","1047","朝日","アサヒ",44.11833,142.595],
+["12","1048","比布","ピップ",43.87,142.47],
+["12","1049","層雲峡","ソウウンキョウ",43.75333,142.93],
+["12","1052","美瑛","ビエイ",43.58833,142.49333],
+["12","1053","幌加内","ホロカナイ",44.01,142.16],
+["12","1055","和寒","ワッサム",44.02833,142.41],
+["12","1184","東川","ヒガシカワ",43.70167,142.50833],
+["12","1185","志比内","シビナイ",43.64333,142.58167],
+["12","1188","幾寅","イクトラ",43.16833,142.56833],
+["12","1189","占冠","シムカップ",42.97833,142.395],
+["12","1190","上富良野","カミフラノ",43.455,142.465],
+["12","1191","江丹別","エタンベツ",43.87,142.26],
+["12","1197","音威子府","オトイネップ",44.72667,142.265],
+["12","1201","中川","ナカガワ",44.82833,142.07667],
+["12","1279","朱鞠内","シュマリナイ",44.28167,142.16167],
+["12","1280","麓郷","ロクゴウ",43.30167,142.52167],
+["12","1458","東神楽","ヒガシカグラ",43.67,142.44667],
+["12","1570","小車","オグルマ",44.60833,142.295],
+["12","1572","剣淵","ケンブチ",44.10667,142.35333],
+["12","1574","金山","カナヤマ",43.13833,142.41667],
+["12","47407","旭川","アサヒカワ",43.75667,142.37167],
+["13","0024","天塩","テシオ",44.89333,141.76167],
+["13","0025","遠別","エンベツ",44.71833,141.80667],
+["13","0028","増毛","マシケ",43.84833,141.51],
+["13","1112","古丹別","コタンベツ",44.265,141.72167],
+["13","1213","焼尻","ヤギシリ",44.42833,141.42167],
+["13","1216","初山別","ショサンベツ",44.52333,141.77],
+["13","1217","達布","タップ",44.04833,141.85667],
+["13","1218","幌糠","ホロヌカ",43.85333,141.76],
+["13","47404","羽幌","ハボロ",44.36333,141.7],
+["13","47406","留萌","ルモイ",43.945,141.63167],
+["14","0030","新篠津","シンシノツ",43.22,141.645],
+["14","0031","山口","ヤマグチ",43.14833,141.22167],
+["14","0032","手稲山","テイネヤマ",43.08333,141.20167],
+["14","0034","小金湯","コガネユ",42.96333,141.21667],
+["14","0035","恵庭島松","エニワシママツ",42.92667,141.565],
+["14","0037","支笏湖畔","シコツコハン",42.77167,141.40667],
+["14","1085","石狩","イシカリ",43.19333,141.37],
+["14","1193","浜益","ハママス",43.58167,141.38667],
+["14","1194","厚田","アツタ",43.39667,141.43667],
+["14","1459","千歳","チトセ",42.775,141.69167],
+["14","1507","江別","エベツ",43.11,141.60167],
+["14","47412","札幌","サツポロ",43.06,141.32833],
+["15","0038","石狩沼田","イシカリヌマタ",43.815,141.92667],
+["15","0039","深川","フカガワ",43.71833,142.07333],
+["15","0041","滝川","タキカワ",43.57,141.93833],
+["15","0043","芦別","アシベツ",43.52,142.19],
+["15","0044","美唄","ビバイ",43.36333,141.82667],
+["15","0047","長沼","ナガヌマ",43.01167,141.69333],
+["15","0049","夕張","ユウバリ",43.03833,141.95667],
+["15","0999","月形","ツキガタ",43.33,141.61667],
+["15","1068","栗沢","クリサワ",43.12167,141.745],
+["15","1287","空知吉野","ソラチヨシノ",43.595,141.73167],
+["15","1400","浦臼","ウラウス",43.42833,141.80833],
+["15","1401","鹿島","カシマ",43.08,142.1],
+["15","1402","沼の沢","ヌマノサワ",42.96,142.02],
+["15","1419","新城","シンジョウ",43.61167,142.20333],
+["15","1566","赤平","アカビラ",43.55333,142.06667],
+["15","1567","雨竜","ウリュウ",43.66,141.89167],
+["15","1674","秩父別","チップベツ",43.78,141.96167],
+["15","47413","岩見沢","イワミザワ",43.21167,141.785],
+["16","0051","美国","ビクニ",43.27167,140.56333],
+["16","0052","余市","ヨイチ",43.18167,140.75833],
+["16","0054","共和","キョウワ",42.98,140.60333],
+["16","0055","蘭越","ランコシ",42.81,140.54167],
+["16","0060","喜茂別","キモベツ",42.79333,140.94833],
+["16","0061","黒松内","クロマツナイ",42.66333,140.31],
+["16","1072","真狩","マッカリ",42.775,140.88],
+["16","1091","赤井川","アカイガワ",43.08333,140.82],
+["16","1208","神恵内","カモエナイ",43.145,140.42333],
+["16","1615","ニセコ","ニセコ",42.77833,140.66667],
+["16","47411","小樽","オタル",43.18167,141.015],
+["16","47421","寿都","スツツ",42.795,140.22333],
+["16","47433","倶知安","クツチヤン",42.9,140.75667],
+["17","0063","興部","オコッペ",44.47,143.10833],
+["17","0065","湧別","ユウベツ",44.21333,143.61833],
+["17","0066","滝上","タキノウエ",44.17667,143.06167],
+["17","0067","上藻別","カミモベツ",44.18667,143.335],
+["17","0068","常呂","トコロ",44.115,144.03667],
+["17","0069","遠軽","エンガル",44.05333,143.54],
+["17","0070","佐呂間","サロマ",44.01833,143.76],
+["17","0072","生田原","イクタハラ",43.91667,143.53167],
+["17","0073","仁頃山","ニコロヤマ",43.86,143.74667],
+["17","0074","北見","キタミ",43.77667,143.84167],
+["17","0075","小清水","コシミズ",43.84167,144.485],
+["17","0076","斜里","シャリ",43.885,144.7],
+["17","0077","留辺蘂","ルベシベ",43.74167,143.45],
+["17","0079","美幌","ビホロ",43.77,144.17167],
+["17","0082","津別","ツベツ",43.70167,144.03333],
+["17","0981","宇登呂","ウトロ",44.05167,144.98167],
+["17","1073","西興部","ニシオコッペ",44.33167,142.935],
+["17","1092","白滝","シラタキ",43.865,143.15333],
+["17","1209","境野","サカイノ",43.70667,143.64333],
+["17","1263","東藻琴","ヒガシモコト",43.84,144.285],
+["17","1420","丸瀬布","マルセップ",43.95167,143.32833],
+["17","1460","女満別","メマンベツ",43.88,144.16333],
+["17","1487","紋別小向","モンベツコムカイ",44.30333,143.40333],
+["17","1568","津別二又","ツベツフタマタ",43.58333,143.865],
+["17","1569","置戸常元","オケトツネモト",43.62,143.44],
+["17","1617","山園","ヤマゾノ",43.74333,144.33667],
+["17","47405","雄武","オウム",44.58,142.96333],
+["17","47409","網走","アバシリ",44.01667,144.27833],
+["17","47435","紋別","モンベツ",44.345,143.355],
+["18","0084","羅臼","ラウス",44.02333,145.18667],
+["18","0085","標津","シベツ",43.66167,145.13167],
+["18","0086","中標津","ナカシベツ",43.54333,144.97833],
+["18","0088","別海","ベツカイ",43.38167,145.11833],
+["18","1056","納沙布","ノサップ",43.39333,145.75833],
+["18","1196","厚床","アットコ",43.22,145.22667],
+["18","1266","糸櫛別","イトクシベツ",43.72167,144.98833],
+["18","1489","根室中標津","ネムロナカシベツ",43.57667,144.96],
+["18","1547","上標津","カミシベツ",43.52,144.74667],
+["18","47420","根室","ネムロ",43.33,145.585],
+["19","0090","川湯","カワユ",43.61667,144.45667],
+["19","0091","阿寒湖畔","アカンコハン",43.43667,144.08333],
+["19","0093","標茶","シベチャ",43.29167,144.58667],
+["19","0095","中徹別","ナカテシベツ",43.19833,144.14167],
+["19","0096","阿寒","アカン",43.11333,144.12333],
+["19","0098","白糠","シラヌカ",42.97,144.06167],
+["19","1107","二俣","フタマタ",42.97167,143.875],
+["19","1186","鶴居","ツルイ",43.23167,144.325],
+["19","1187","弟子屈","テシカガ",43.51,144.46667],
+["19","1192","太田","オオタ",43.09,144.77833],
+["19","1195","榊町","サカキマチ",43.12,145.11],
+["19","1283","知方学","チッポマナイ",42.93833,144.735],
+["19","1403","塘路","トウロ",43.14833,144.49667],
+["19","1417","茶内原野","チャナイゲンヤ",43.17333,144.96667],
+["19","1461","鶴丘","ツルオカ",43.04,144.19167],
+["19","47418","釧路","クシロ",42.985,144.37667],
+["20","0101","陸別","リクベツ",43.47167,143.75333],
+["20","0103","ぬかびら源泉郷","ヌカビラゲンセンキョウ",43.36667,143.19167],
+["20","0107","上士幌","カミシホロ",43.24167,143.295],
+["20","0109","足寄","アショロ",43.24333,143.55333],
+["20","0112","本別","ホンベツ",43.13167,143.6],
+["20","0113","新得","シントク",43.07667,142.84],
+["20","0114","鹿追","シカオイ",43.10333,142.995],
+["20","0115","芽室","メムロ",42.9,143.04333],
+["20","0117","池田","イケダ",42.92,143.45833],
+["20","0118","浦幌","ウラホロ",42.80833,143.65667],
+["20","0121","大樹","タイキ",42.5,143.27333],
+["20","1204","駒場","コマバ",43.05,143.18333],
+["20","1210","上札内","カミサツナイ",42.64167,143.09667],
+["20","1211","更別","サラベツ",42.65167,143.195],
+["20","1214","大津","オオツ",42.68667,143.64667],
+["20","1286","糠内","ヌカナイ",42.78667,143.32833],
+["20","1404","小利別","ショウトシベツ",43.58833,143.68],
+["20","1405","押帯","オショップ",43.115,143.44333],
+["20","1409","柏倉","カシワクラ",43.36167,143.45833],
+["20","1410","上螺湾","カミラワン",43.31833,143.80167],
+["20","1418","留真","ルシン",42.91667,143.66167],
+["20","1510","帯広泉","オビヒロイズミ",42.73333,143.21667],
+["20","1571","三股","ミツマタ",43.51,143.14833],
+["20","47417","帯広","オビヒロ",42.92167,143.21167],
+["20","47440","広尾","ヒロオ",42.29333,143.31667],
+["21","0123","安平","アビラ",42.815,141.82833],
+["21","0124","厚真","アツマ",42.73,141.88833],
+["21","0125","穂別","ホベツ",42.76167,142.14333],
+["21","0126","森野","モリノ",42.63,141.24667],
+["21","0128","大岸","オオキシ",42.59,140.64333],
+["21","0130","白老","シラオイ",42.54333,141.35167],
+["21","0131","鵡川","ムカワ",42.59,141.93333],
+["21","0132","伊達","ダテ",42.475,140.84833],
+["21","0134","登別","ノボリベツ",42.45833,141.11833],
+["21","1067","大滝","オオタキ",42.67,141.07833],
+["21","1329","洞爺湖温泉","トウヤコオンセン",42.565,140.80667],
+["21","1429","カルルス","カルルス",42.51667,141.10667],
+["21","47423","室蘭","ムロラン",42.31167,140.975],
+["21","47424","苫小牧","トマコマイ",42.62333,141.54667],
+["22","0136","日高門別","ヒダカモンベツ",42.49667,142.05333],
+["22","0137","新和","シンワ",42.54333,142.33333],
+["22","0139","笹山","ササヤマ",42.43333,142.48167],
+["22","0140","静内","シズナイ",42.34333,142.36167],
+["22","1097","仁世宇","ニセウ",42.77167,142.35833],
+["22","1198","三石","ミツイシ",42.245,142.66167],
+["22","1202","日高","ヒダカ",42.87667,142.44167],
+["22","1264","幌満","ホロマン",42.07667,143.035],
+["22","1276","目黒","メグロ",42.12833,143.31167],
+["22","1288","中杵臼","ナカキネウス",42.22333,142.94833],
+["22","1340","えりも岬","エリモミサキ",41.925,143.24333],
+["22","1430","旭","アサヒ",42.62833,142.39333],
+["22","47426","浦河","ウラカワ",42.16167,142.77667],
+["23","0143","長万部","オシャマンベ",42.51667,140.37333],
+["23","0144","八雲","ヤクモ",42.25167,140.27167],
+["23","0145","森","モリ",42.06667,140.58833],
+["23","0146","大沼","オオヌマ",41.97667,140.715],
+["23","0147","川汲","カックミ",41.90667,140.97],
+["23","0148","北斗","ホクト",41.88667,140.65333],
+["23","0152","松前","マツマエ",41.42333,140.08667],
+["23","0155","熊石","クマイシ",42.12833,139.985],
+["23","0917","木古内","キコナイ",41.68,140.43667],
+["23","1265","千軒","センゲン",41.55833,140.27167],
+["23","1462","高松","タカマツ",41.77,140.82167],
+["23","1543","戸井泊","トイトマリ",41.71667,141.00333],
+["23","1552","知内","シリウチ",41.59833,140.375],
+["23","47430","函館","ハコダテ",41.81667,140.75333],
+["24","0153","せたな","セタナ",42.45,139.85167],
+["24","0154","今金","イマカネ",42.42833,140.00833],
+["24","0156","潮見","シオミ",42.03833,140.08833],
+["24","1199","奥尻","オクシリ",42.24833,139.55667],
+["24","1200","鶉","ウズラ",41.93,140.31167],
+["24","1205","石崎","イシザキ",41.7,140.02833],
+["24","1513","米岡","ヨネオカ",42.07167,139.43167],
+["24","47428","江差","エサシ",41.86667,140.12333],
+["31","0160","蟹田","カニタ",41.045,140.63333],
+["31","0162","野辺地","ノヘジ",40.885,141.16],
+["31","0163","鰺ケ沢","アジガサワ",40.77667,140.205],
+["31","0164","五所川原","ゴショガワラ",40.80833,140.45833],
+["31","0166","弘前","ヒロサキ",40.61167,140.455],
+["31","0167","黒石","クロイシ",40.66667,140.585],
+["31","0169","三沢","ミサワ",40.675,141.375],
+["31","0172","十和田","トワダ",40.60667,141.23333],
+["31","0174","大鰐","オオワニ",40.53,140.555],
+["31","0175","碇ケ関","イカリガセキ",40.48167,140.62],
+["31","0177","休屋","ヤスミヤ",40.42667,140.89833],
+["31","0179","三戸","サンノヘ",40.38333,141.25667],
+["31","1026","今別","イマベツ",41.18,140.48167],
+["31","1027","六ケ所","ロッカショ",40.885,141.27167],
+["31","1041","大間","オオマ",41.52667,140.91167],
+["31","1042","大和山","ヤマトヤマ",40.84833,140.985],
+["31","1079","酸ケ湯","スカユ",40.64833,140.84833],
+["31","1108","岳","ダケ",40.62833,140.26333],
+["31","1119","市浦","シウラ",41.05667,140.34667],
+["31","1122","小田野沢","オダノサワ",41.235,141.39667],
+["31","1124","脇野沢","ワキノサワ",41.145,140.82167],
+["31","1183","七戸","シチノヘ",40.70833,141.12833],
+["31","1272","戸来","ヘライ",40.46833,141.17667],
+["31","1406","温川","ヌルカワ",40.515,140.78333],
+["31","1495","青森大谷","アオモリオオタニ",40.73333,140.68833],
+["31","1559","湯野川","ユノカワ",41.31333,140.95667],
+["31","47574","深浦","フカウラ",40.645,139.93167],
+["31","47575","青森","アオモリ",40.82167,140.76833],
+["31","47576","むつ","ムツ",41.28333,141.21],
+["31","47581","八戸","ハチノヘ",40.52667,141.52167],
+["32","0181","陣場","ジンバ",40.415,140.61],
+["32","0183","能代","ノシロ",40.19833,140.03167],
+["32","0184","鷹巣","タカノス",40.22667,140.37167],
+["32","0185","鹿角","カヅノ",40.215,140.78667],
+["32","0186","湯瀬","ユゼ",40.12,140.84],
+["32","0188","五城目","ゴジョウメ",39.93833,140.115],
+["32","0192","岩見三内","イワミサンナイ",39.70667,140.28667],
+["32","0193","角館","カクノダテ",39.60333,140.55667],
+["32","0194","田沢湖","タザワコ",39.69833,140.73167],
+["32","0195","大曲","オオマガリ",39.49,140.495],
+["32","0196","本荘","ホンジョウ",39.36,140.055],
+["32","0198","横手","ヨコテ",39.32,140.555],
+["32","0199","にかほ","ニカホ",39.255,139.91333],
+["32","0200","矢島","ヤシマ",39.235,140.13667],
+["32","0202","湯沢","ユザワ",39.18667,140.46333],
+["32","0204","湯の岱","ユノタイ",38.96,140.52833],
+["32","0912","大館","オオダテ",40.25167,140.505],
+["32","1035","大潟","オオガタ",40.0,139.95],
+["32","1036","男鹿","オガ",39.91167,139.9],
+["32","1043","八森","ハチモリ",40.41333,139.94833],
+["32","1050","大正寺","ダイショウジ",39.52667,140.23333],
+["32","1109","東成瀬","ヒガシナルセ",39.17833,140.64833],
+["32","1115","比立内","ヒタチナイ",39.90333,140.45],
+["32","1117","東由利","ヒガシユリ",39.305,140.28833],
+["32","1131","阿仁合","アニアイ",39.99333,140.40333],
+["32","1167","鎧畑","ヨロイバタ",39.775,140.665],
+["32","1273","藤里","フジサト",40.32,140.29333],
+["32","1278","桧木内","ヒノキナイ",39.81167,140.585],
+["32","1289","八幡平","ハチマンタイ",40.01333,140.80167],
+["32","1407","笹子","ジネゴ",39.10167,140.28667],
+["32","1408","藤原","フジワラ",40.35333,140.78],
+["32","1422","男鹿真山","オガシンザン",39.93833,139.78167],
+["32","1425","仁別","ニベツ",39.8,140.21667],
+["32","1463","脇神","ワキガミ",40.19167,140.37167],
+["32","1511","雄和","ユウワ",39.615,140.21833],
+["32","1652","田沢湖高原","タザワココウゲン",39.77833,140.76167],
+["32","47582","秋田","アキタ",39.71667,140.09833],
+["33","0205","種市","タネイチ",40.40333,141.7],
+["33","0206","軽米","カルマイ",40.325,141.46667],
+["33","0207","二戸","ニノヘ",40.29833,141.29833],
+["33","0209","久慈","クジ",40.16833,141.74833],
+["33","0211","葛巻","クズマキ",40.04,141.45667],
+["33","0214","岩手松尾","イワテマツオ",39.95167,141.065],
+["33","0218","岩泉","イワイズミ",39.84667,141.795],
+["33","0221","雫石","シズクイシ",39.69667,140.975],
+["33","0226","豊沢","トヨサワ",39.48,140.96833],
+["33","0227","花巻","ハナマキ",39.42833,141.135],
+["33","0228","大迫","オオハサマ",39.47,141.27833],
+["33","0229","湯田","ユダ",39.31,140.77667],
+["33","0230","北上","キタカミ",39.28833,141.11],
+["33","0231","遠野","トオノ",39.33833,141.54333],
+["33","0233","釜石","カマイシ",39.27,141.87833],
+["33","0235","若柳","ワカヤナギ",39.14,141.06333],
+["33","0236","江刺","エサシ",39.18333,141.16167],
+["33","0238","一関","イチノセキ",38.93333,141.125],
+["33","0239","千厩","センマヤ",38.92167,141.33],
+["33","1028","祭畤","マツルベ",39.01167,140.865],
+["33","1032","好摩","コウマ",39.86833,141.16667],
+["33","1033","山田","ヤマダ",39.45,141.95667],
+["33","1037","大野","オオノ",40.28167,141.66667],
+["33","1045","衣川","コロモガワ",39.05,141.045],
+["33","1078","薮川","ヤブカワ",39.78333,141.32833],
+["33","1113","米里","ヨネサト",39.23333,141.31],
+["33","1118","沢内","サワウチ",39.54833,140.84333],
+["33","1120","荒屋","アラヤ",40.10333,141.05],
+["33","1123","普代","フダイ",40.00333,141.88333],
+["33","1128","紫波","シワ",39.54667,141.12667],
+["33","1168","葛根田","カッコンダ",39.77667,140.945],
+["33","1206","住田","スミタ",39.14167,141.57333],
+["33","1212","小本","オモト",39.84667,141.96333],
+["33","1215","奥中山","オクナカヤマ",40.06,141.225],
+["33","1219","山形","ヤマガタ",40.14833,141.57167],
+["33","1224","川井","カワイ",39.59833,141.68167],
+["33","1332","下戸鎖","シモトクサリ",40.085,141.71167],
+["33","1447","区界","クザカイ",39.65,141.35333],
+["33","1508","大槌","オオツチ",39.43833,141.80667],
+["33","1557","大東","ダイトウ",39.03833,141.29667],
+["33","1558","金ケ崎","カネガサキ",39.225,141.015],
+["33","1560","滝沢","タキザワ",39.78,141.09667],
+["33","1563","附馬牛","ツキモウシ",39.45667,141.50667],
+["33","1653","一方井","イッカタイ",39.97333,141.16667],
+["33","47512","大船渡","オオフナト",39.06333,141.71333],
+["33","47584","盛岡","モリオカ",39.69833,141.165],
+["33","47585","宮古","ミヤコ",39.64667,141.965],
+["34","0242","気仙沼","ケセンヌマ",38.90667,141.55667],
+["34","0243","川渡","カワタビ",38.74333,140.76],
+["34","0244","築館","ツキダテ",38.735,141.005],
+["34","0246","志津川","シヅガワ",38.68167,141.44833],
+["34","0247","古川","フルカワ",38.59833,140.91167],
+["34","0248","大衡","オオヒラ",38.47333,140.88833],
+["34","0249","鹿島台","カシマダイ",38.46,141.09167],
+["34","0251","新川","ニッカワ",38.30333,140.63667],
+["34","0256","白石","シロイシ",38.015,140.61167],
+["34","0257","亘理","ワタリ",38.025,140.85833],
+["34","0985","雄勝","オガツ",38.52,141.465],
+["34","1029","米山","ヨネヤマ",38.625,141.18667],
+["34","1030","塩釜","シオガマ",38.33833,141.01333],
+["34","1126","駒ノ湯","コマノユ",38.91333,140.82833],
+["34","1220","丸森","マルモリ",37.93167,140.77833],
+["34","1298","筆甫","ヒッポ",37.82667,140.72833],
+["34","1365","泉ケ岳","イズミガダケ",38.40667,140.72167],
+["34","1464","名取","ナトリ",38.13833,140.91667],
+["34","1526","鴬沢","ウグイスザワ",38.805,140.94833],
+["34","1561","加美","カミ",38.57167,140.72667],
+["34","1564","蔵王","ザオウ",38.12667,140.68],
+["34","1626","女川","オナガワ",38.44667,141.45],
+["34","47590","仙台","センダイ",38.26167,140.89667],
+["34","47592","石巻","イシノマキ",38.42667,141.29833],
+["35","0260","差首鍋","サスナベ",38.91833,140.2],
+["35","0262","金山","カネヤマ",38.87833,140.33167],
+["35","0263","鶴岡","ツルオカ",38.735,139.82833],
+["35","0264","狩川","カリカワ",38.8,139.97333],
+["35","0266","瀬見","セミ",38.755,140.41333],
+["35","0268","櫛引","クシビキ",38.67167,139.84833],
+["35","0272","左沢","アテラザワ",38.37,140.19167],
+["35","0275","長井","ナガイ",38.105,140.015],
+["35","0277","小国","オグニ",38.07833,139.735],
+["35","0278","高峰","タカミネ",37.99,139.95333],
+["35","0279","米沢","ヨネザワ",37.91167,140.14333],
+["35","0910","向町","ムカイマチ",38.75833,140.51667],
+["35","1039","尾花沢","オバナザワ",38.60833,140.41167],
+["35","1040","鼠ケ関","ネズガセキ",38.56667,139.55167],
+["35","1125","肘折","ヒジオリ",38.60667,140.16333],
+["35","1132","高畠","タカハタ",38.00333,140.20667],
+["35","1291","飛島","トビシマ",39.18333,139.54333],
+["35","1292","大井沢","オオイサワ",38.39,139.99333],
+["35","1372","中津川","ナカツガワ",37.91,139.84333],
+["35","1465","浜中","ハマナカ",38.81167,139.78667],
+["35","1488","東根","ヒガシネ",38.41167,140.37],
+["35","1539","村山","ムラヤマ",38.46,140.34833],
+["35","1562","上山中山","カミノヤマナカヤマ",38.11667,140.21333],
+["35","1664","酒田大沢","サカタオオサワ",38.965,139.99833],
+["35","1678","上田沢","カミタザワ",38.52333,139.78833],
+["35","47520","新庄","シンジヨウ",38.75667,140.31167],
+["35","47587","酒田","サカタ",38.90833,139.84333],
+["35","47588","山形","ヤマガタ",38.255,140.345],
+["36","0281","梁川","ヤナガワ",37.85167,140.58833],
+["36","0285","相馬","ソウマ",37.78333,140.925],
+["36","0286","喜多方","キタカタ",37.65833,139.86333],
+["36","0288","原町","ハラマチ",37.63833,140.98333],
+["36","0290","猪苗代","イナワシロ",37.55167,140.10833],
+["36","0291","二本松","ニホンマツ",37.58333,140.43],
+["36","0294","船引","フネヒキ",37.435,140.57667],
+["36","0295","浪江","ナミエ",37.49167,140.965],
+["36","0297","只見","タダミ",37.34333,139.31333],
+["36","0299","郡山","コオリヤマ",37.36833,140.33],
+["36","0300","富岡","トミオカ",37.34667,141.01667],
+["36","0301","南郷","ナンゴウ",37.265,139.53667],
+["36","0303","田島","タジマ",37.20667,139.795],
+["36","0304","小野新町","オノニイマチ",37.28667,140.625],
+["36","0307","石川","イシカワ",37.14667,140.46],
+["36","0310","平","タイラ",37.065,140.87667],
+["36","0312","東白川","ヒガシシラカワ",36.93833,140.40833],
+["36","1031","西会津","ニシアイヅ",37.58833,139.65667],
+["36","1034","広野","ヒロノ",37.23333,141.0],
+["36","1044","金山","カネヤマ",37.47333,139.52833],
+["36","1116","鷲倉","ワシクラ",37.66833,140.26],
+["36","1129","川内","カワウチ",37.33667,140.80833],
+["36","1130","飯舘","イイタテ",37.665,140.72667],
+["36","1150","津島","ツシマ",37.56,140.75333],
+["36","1268","長沼","ナガヌマ",37.28833,140.21833],
+["36","1269","舘岩","タテイワ",37.09167,139.53167],
+["36","1274","川前","カワマエ",37.24667,140.72333],
+["36","1282","桧原","ヒバラ",37.72167,140.05833],
+["36","1293","茂庭","モニワ",37.89167,140.43667],
+["36","1294","湯本","ユモト",37.27667,140.06333],
+["36","1295","桧枝岐","ヒノエマタ",37.01,139.375],
+["36","1386","湖南","コナン",37.38833,140.09],
+["36","1466","玉川","タマカワ",37.22667,140.42667],
+["36","1607","山田","ヤマダ",36.93333,140.73333],
+["36","47570","若松","ワカマツ",37.48833,139.91],
+["36","47595","福島","フクシマ",37.75833,140.47],
+["36","47597","白河","シラカワ",37.13167,140.215],
+["36","47598","小名浜","オナハマ",36.94667,140.90333],
+["40","0314","花園","ハナゾノ",36.86833,140.63667],
+["40","0315","北茨城","キタイバラキ",36.83333,140.77167],
+["40","0316","大子","ダイゴ",36.77833,140.345],
+["40","0318","笠間","カサマ",36.395,140.24],
+["40","0320","古河","コガ",36.20167,139.71667],
+["40","0322","下妻","シモツマ",36.16833,139.945],
+["40","0323","坂東","バンドウ",36.04333,139.89167],
+["40","0324","土浦","ツチウラ",36.10333,140.22],
+["40","0325","鹿嶋","カシマ",35.96333,140.62167],
+["40","0911","江戸崎","エドサキ",35.96,140.32],
+["40","1011","日立","ヒタチ",36.58,140.645],
+["40","1012","柿岡","カキオカ",36.23333,140.18833],
+["40","1013","美野里","ミノリ",36.23667,140.325],
+["40","1014","龍ケ崎","リュウガサキ",35.89,140.21167],
+["40","1170","中野","ナカノ",36.515,140.47333],
+["40","1173","徳田","トクダ",36.77833,140.48167],
+["40","1245","鉾田","ホコタ",36.16833,140.52667],
+["40","1331","常陸大宮","ヒタチオオミヤ",36.60667,140.325],
+["40","1388","門井","カドイ",36.33333,140.03333],
+["40","1421","大能","オオノウ",36.74333,140.59333],
+["40","1530","下館","シモダテ",36.28167,139.98833],
+["40","47629","水戸","ミト",36.38,140.46667],
+["40","47646","つくば（館野）","ツクバ（タテノ）",36.05667,140.125],
+["41","0326","那須高原","ナスコウゲン",37.12333,140.035],
+["41","0329","黒磯","クロイソ",36.98167,140.01833],
+["41","0331","大田原","オオタワラ",36.84,140.035],
+["41","0334","高根沢","タカネザワ",36.60667,139.99833],
+["41","0335","鹿沼","カヌマ",36.59167,139.735],
+["41","0337","葛生","クズウ",36.43167,139.59],
+["41","0338","真岡","モオカ",36.47667,139.98667],
+["41","0339","足利","アシカガ",36.34167,139.46167],
+["41","0340","栃木","トチギ",36.37333,139.70333],
+["41","0341","小山","オヤマ",36.33833,139.83],
+["41","1015","五十里","イカリ",36.92167,139.695],
+["41","1016","足尾","アシオ",36.64667,139.44833],
+["41","1018","佐野","サノ",36.36333,139.57],
+["41","1221","土呂部","ドロブ",36.89167,139.56833],
+["41","1334","塩谷","シオヤ",36.75667,139.88333],
+["41","1605","那須烏山","ナスカラスヤマ",36.64167,140.11667],
+["41","1675","日光東町","ニッコウヒガシマチ",36.75,139.615],
+["41","47615","宇都宮","ウツノミヤ",36.54833,139.86667],
+["41","47690","奥日光（日光）","オクニッコウ（ニッコウ）",36.73833,139.5],
+["42","0343","草津","クサツ",36.61667,138.59167],
+["42","0346","沼田","ヌマタ",36.66833,139.02167],
+["42","0348","田代","タシロ",36.46333,138.46333],
+["42","0349","榛名山","ハルナサン",36.47167,138.87333],
+["42","0351","桐生","キリュウ",36.41,139.325],
+["42","0353","上里見","カミサトミ",36.37667,138.895],
+["42","0354","西野牧","ニシノマキ",36.245,138.70667],
+["42","0355","藤岡","フジオカ",36.24167,139.07],
+["42","0356","館林","タテバヤシ",36.24,139.51333],
+["42","1019","みなかみ","ミナカミ",36.77333,138.965],
+["42","1020","中之条","ナカノジョウ",36.58667,138.85],
+["42","1021","伊勢崎","イセサキ",36.33167,139.165],
+["42","1174","片品","カタシナ",36.77167,139.23833],
+["42","1222","藤原","フジワラ",36.86333,139.05833],
+["42","1223","神流","カンナ",36.10833,138.89667],
+["42","1259","黒保根","クロホネ",36.50167,139.28333],
+["42","47624","前橋","マエバシ",36.405,139.06],
+["43","0359","久喜","クキ",36.08667,139.635],
+["43","0362","飯能","ハンノウ",35.83833,139.32167],
+["43","0363","さいたま","サイタマ",35.875,139.58667],
+["43","0364","越谷","コシガヤ",35.88333,139.75667],
+["43","1000","三峰","ミツミネ",35.92667,138.92333],
+["43","1009","寄居","ヨリイ",36.105,139.18333],
+["43","1069","鴻巣","コウノス",36.065,139.52167],
+["43","1070","所沢","トコロザワ",35.77333,139.41333],
+["43","1159","浦山","ウラヤマ",35.92,139.07],
+["43","1182","上吉田","カミヨシダ",36.05333,138.98],
+["43","1232","鳩山","ハトヤマ",35.985,139.335],
+["43","1497","ときがわ","トキガワ",35.99,139.20667],
+["43","47626","熊谷","クマガヤ",36.15,139.38],
+["43","47641","秩父","チチブ",35.99,139.07333],
+["44","0365","小河内","オゴウチ",35.79167,139.05],
+["44","0366","八王子","ハチオウジ",35.66667,139.31667],
+["44","0368","世田谷","セタガヤ",35.62667,139.62],
+["44","0370","江戸川臨海","エドガワリンカイ",35.63833,139.86333],
+["44","0371","羽田","ハネダ",35.55333,139.78],
+["44","1001","青梅","オウメ",35.78833,139.31167],
+["44","1002","練馬","ネリマ",35.73833,139.59167],
+["44","1133","府中","フチュウ",35.68333,139.48333],
+["44","1180","小沢","オザワ",35.735,139.12333],
+["44","1467","大島北ノ山","オオシマキタノヤマ",34.78167,139.36],
+["44","1468","八重見ヶ原","ヤエミガハラ",33.115,139.785],
+["44","1506","三宅坪田","ミヤケツボタ",34.07333,139.56],
+["44","1522","新島","ニイジマ",34.36833,139.26833],
+["44","1523","神津島","コウヅシマ",34.18833,139.13333],
+["44","1595","母島","ハハジマ",26.635,142.16167],
+["44","1646","利島","トシマ",34.52833,139.28167],
+["44","1648","青ヶ島","アオガシマ",32.46667,139.76],
+["44","47662","東京","トウキヨウ",35.69167,139.75],
+["44","47675","大島","オオシマ",34.74833,139.36167],
+["44","47677","三宅島","ミヤケジマ",34.12333,139.52],
+["44","47678","八丈島","ハチジヨウ",33.12167,139.77833],
+["44","47971","父島","チチジマ",27.09167,142.19],
+["44","47991","南鳥島","ミナミトリシマ",24.28833,153.98333],
+["45","0375","香取","カトリ",35.85833,140.50167],
+["45","0376","我孫子","アビコ",35.86333,140.11],
+["45","0377","東庄","トウノショウ",35.795,140.68167],
+["45","0378","成田","ナリタ",35.76333,140.385],
+["45","0381","茂原","モバラ",35.43667,140.29333],
+["45","0382","木更津","キサラヅ",35.36167,139.94],
+["45","0383","鋸南","キョナン",35.12167,139.83667],
+["45","0384","鴨川","カモガワ",35.11167,140.1],
+["45","0916","佐倉","サクラ",35.72833,140.21167],
+["45","1003","横芝光","ヨコシバヒカリ",35.655,140.505],
+["45","1004","大多喜","オオタキ",35.25167,140.215],
+["45","1236","船橋","フナバシ",35.71167,140.04333],
+["45","1238","牛久","ウシク",35.39667,140.14833],
+["45","1241","坂畑","サカハタ",35.235,140.09833],
+["45","47648","銚子","チヨウシ",35.73833,140.85667],
+["45","47672","館山","タテヤマ",34.98667,139.865],
+["45","47674","勝浦","カツウラ",35.15,140.31167],
+["45","47682","千葉","チバ",35.60167,140.10333],
+["46","0387","相模湖","サガミコ",35.61333,139.19333],
+["46","0388","海老名","エビナ",35.43333,139.38667],
+["46","0390","箱根","ハコネ",35.22167,139.04167],
+["46","0392","三浦","ミウラ",35.17833,139.63],
+["46","1005","相模原中央","サガミハラチュウオウ",35.57167,139.37],
+["46","1006","日吉","ヒヨシ",35.55167,139.65],
+["46","1007","平塚","ヒラツカ",35.345,139.305],
+["46","1008","小田原","オダワラ",35.27667,139.155],
+["46","1096","丹沢湖","タンザワコ",35.41,139.04333],
+["46","1443","辻堂","ツジドウ",35.32,139.45],
+["46","47670","横浜","ヨコハマ",35.43833,139.65167],
+["48","0393","野沢温泉","ノザワオンセン",36.91167,138.44167],
+["48","0394","信濃町","シナノマチ",36.80833,138.19667],
+["48","0395","飯山","イイヤマ",36.875,138.375],
+["48","0396","白馬","ハクバ",36.69833,137.86167],
+["48","0398","笠岳","カサダケ",36.665,138.45833],
+["48","0399","大町","オオマチ",36.52333,137.83167],
+["48","0400","信州新町","シンシュウシンマチ",36.54833,137.99667],
+["48","0402","上田","ウエダ",36.4,138.265],
+["48","0404","穂高","ホタカ",36.34333,137.88167],
+["48","0407","鹿教湯","カケユ",36.30167,138.13667],
+["48","0408","佐久","サク",36.24667,138.47667],
+["48","0414","原村","ハラムラ",35.97,138.22],
+["48","0415","野辺山","ノベヤマ",35.94833,138.47167],
+["48","0416","御嶽山","オンタケサン",35.87167,137.50333],
+["48","0417","木曽福島","キソフクシマ",35.84,137.68833],
+["48","0420","宮田高原","ミヤダコウゲン",35.77333,137.885],
+["48","0422","須原","スハラ",35.69833,137.69167],
+["48","0424","飯島","イイジマ",35.65333,137.89833],
+["48","0992","菅平","スガダイラ",36.53167,138.325],
+["48","0993","東御","トウミ",36.38333,138.38333],
+["48","0994","上高地","カミコウチ",36.24833,137.63333],
+["48","1022","南木曽","ナギソ",35.61,137.62],
+["48","1162","鬼無里","キナサ",36.68833,137.965],
+["48","1300","立科","タテシナ",36.27167,138.31333],
+["48","1312","奈川","ナガワ",36.08833,137.68333],
+["48","1314","開田高原","カイダコウゲン",35.93833,137.60167],
+["48","1317","浪合","ナミアイ",35.37333,137.69167],
+["48","1319","辰野","タツノ",35.98333,137.98333],
+["48","1323","南信濃","ミナミシナノ",35.32167,137.93167],
+["48","1339","阿南","アナン",35.31333,137.81167],
+["48","1360","聖高原","ヒジリコウゲン",36.48667,138.06833],
+["48","1394","大鹿","オオシカ",35.55667,138.04],
+["48","1397","杉島","スギシマ",35.72667,138.09333],
+["48","1411","小谷","オタリ",36.82167,137.93],
+["48","1445","伊那","イナ",35.825,137.955],
+["48","1529","松本今井","マツモトイマイ",36.16667,137.92167],
+["48","1549","北相木","キタアイキ",36.07167,138.61167],
+["48","1550","白樺湖","シラカバコ",36.105,138.22833],
+["48","1551","高遠","タカトオ",35.95333,138.10833],
+["48","1666","木祖薮原","キソヤブハラ",35.93667,137.78667],
+["48","47610","長野","ナガノ",36.66167,138.19167],
+["48","47618","松本","マツモト",36.24667,137.97],
+["48","47620","諏訪","スワ",36.045,138.10833],
+["48","47622","軽井沢","カルイザワ",36.34167,138.54667],
+["48","47637","飯田","イイダ",35.52333,137.82167],
+["49","0433","勝沼","カツヌマ",35.66333,138.725],
+["49","0434","大月","オオツキ",35.60833,138.93833],
+["49","0436","古関","フルセキ",35.52833,138.615],
+["49","0438","山中","ヤマナカ",35.43667,138.83667],
+["49","0439","南部","ナンブ",35.28833,138.445],
+["49","1023","大泉","オオイズミ",35.86167,138.38667],
+["49","1024","韮崎","ニラサキ",35.69333,138.44833],
+["49","1165","上野原","ウエノハラ",35.62,139.105],
+["49","1234","切石","キリイシ",35.46667,138.44167],
+["49","1599","乙女湖","オトメコ",35.80667,138.655],
+["49","1640","富士川","フジカワ",35.56167,138.44833],
+["49","47638","甲府","コウフ",35.66667,138.55333],
+["49","47639","富士山","フジサン",35.36,138.72667],
+["49","47640","河口湖","カワグチコ",35.5,138.76],
+["50","0440","白糸","シライト",35.31167,138.57833],
+["50","0441","御殿場","ゴテンバ",35.305,138.92667],
+["50","0442","富士","フジ",35.185,138.66333],
+["50","0445","川根本町","カワネホンチョウ",35.10167,138.12833],
+["50","0448","高根山","タカネサン",34.975,138.19667],
+["50","0451","天竜","テンリュウ",34.89,137.81333],
+["50","0453","湯ケ島","ユガシマ",34.9,138.925],
+["50","0454","天城山","アマギサン",34.87167,139.02333],
+["50","0456","松崎","マツザキ",34.755,138.78333],
+["50","0457","稲取","イナトリ",34.78167,139.04833],
+["50","0986","佐久間","サクマ",35.05667,137.76167],
+["50","0987","土肥","トイ",34.87667,138.76167],
+["50","0988","三ヶ日","ミッカビ",34.80167,137.555],
+["50","0989","掛川","カケガワ",34.76833,137.995],
+["50","1105","熊","クマ",34.95833,137.73333],
+["50","1243","清水","シミズ",35.05333,138.52167],
+["50","1244","磐田","イワタ",34.69167,137.88],
+["50","1335","菊川牧之原","キクガワマキノハラ",34.785,138.13833],
+["50","1338","井川","イカワ",35.21667,138.22167],
+["50","1393","三倉","ミクラ",34.895,137.94],
+["50","1440","鍵穴","カギアナ",35.04833,138.24667],
+["50","1601","静岡空港","シズオカクウコウ",34.795,138.18833],
+["50","1662","春野","ハルノ",35.01167,137.945],
+["50","1668","有東木","ウトウギ",35.20667,138.36833],
+["50","47639","富士山","フジサン",35.36,138.72667],
+["50","47654","浜松","ハママツ",34.75333,137.71167],
+["50","47655","御前崎","オマエザキ",34.60333,138.21333],
+["50","47656","静岡","シズオカ",34.975,138.40333],
+["50","47657","三島","ミシマ",35.11333,138.925],
+["50","47666","石廊崎","イロウザキ",34.60333,138.84167],
+["50","47668","網代","アジロ",35.045,139.09167],
+["51","0460","一宮","イチノミヤ",35.29833,136.85333],
+["51","0462","茶臼山","チャウスヤマ",35.22,137.66],
+["51","0464","豊田","トヨタ",35.13167,137.17667],
+["51","0467","岡崎","オカザキ",34.91833,137.19333],
+["51","0468","作手","ツクデ",34.97667,137.425],
+["51","0469","一色","イッシキ",34.81167,137.02833],
+["51","0470","豊橋","トヨハシ",34.75,137.34167],
+["51","0472","田原","タハラ",34.62667,137.22167],
+["51","0982","稲武","イナブ",35.21167,137.50667],
+["51","0983","蟹江","カニエ",35.13667,136.79167],
+["51","0984","南知多","ミナミチタ",34.74,136.93833],
+["51","1166","小原","オバラ",35.22833,137.285],
+["51","1344","蒲郡","ガマゴオリ",34.845,137.21667],
+["51","1346","愛西","アイサイ",35.21667,136.69833],
+["51","1541","新城","シンシロ",34.90667,137.51833],
+["51","1555","セントレア","セントレア",34.85833,136.805],
+["51","1576","阿蔵","アゾウ",35.07833,137.41333],
+["51","1638","大府","オオブ",34.995,136.94333],
+["51","47636","名古屋","ナゴヤ",35.16667,136.965],
+["51","47653","伊良湖","イラコ",34.62833,137.09333],
+["52","0473","神岡","カミオカ",36.32167,137.30833],
+["52","0480","船山","フナヤマ",36.035,137.26],
+["52","0483","萩原","ハギワラ",35.88833,137.20667],
+["52","0485","八幡","ハチマン",35.75667,136.97833],
+["52","0486","樽見","タルミ",35.63833,136.60167],
+["52","0487","金山","カナヤマ",35.66167,137.16],
+["52","0490","伽藍","ガラン",35.515,137.23],
+["52","0491","美濃加茂","ミノカモ",35.445,137.005],
+["52","0493","恵那","エナ",35.44667,137.40333],
+["52","0494","中津川","ナカツガワ",35.47667,137.48667],
+["52","0495","関ケ原","セキガハラ",35.36333,136.46667],
+["52","0496","大垣","オオガキ",35.34667,136.62],
+["52","1057","美濃","ミノ",35.555,136.91],
+["52","1058","多治見","タジミ",35.34667,137.10833],
+["52","1059","上石津","カミイシヅ",35.24667,136.45833],
+["52","1061","栃尾","トチオ",36.24833,137.50333],
+["52","1066","宮地","ミヤジ",35.76333,137.28833],
+["52","1299","長滝","ナガタキ",35.92333,136.83167],
+["52","1301","揖斐川","イビガワ",35.485,136.56667],
+["52","1305","六厩","ムマヤ",36.06,137.035],
+["52","1306","白川","シラカワ",36.27333,136.89667],
+["52","1308","河合","カワイ",36.305,137.1],
+["52","1311","宮之前","ミヤノマエ",36.015,137.38833],
+["52","1313","黒川","クロカワ",35.59833,137.31833],
+["52","1384","付知","ツケチ",35.66167,137.42667],
+["52","1387","御母衣","ミボロ",36.14667,136.90833],
+["52","1436","ひるがの","ヒルガノ",36.01,136.89333],
+["52","1437","清見","キヨミ",36.18,137.045],
+["52","1438","丹生川","ニュウカワ",36.18667,137.37167],
+["52","1577","関市板取","セキシイタドリ",35.72333,136.78333],
+["52","47617","高山","タカヤマ",36.155,137.25333],
+["52","47632","岐阜","ギフ",35.4,136.76167],
+["53","0499","北勢","ホクセイ",35.14333,136.53833],
+["53","0500","桑名","クワナ",35.05,136.69333],
+["53","0503","亀山","カメヤマ",34.87,136.45333],
+["53","0505","笠取山","カサトリヤマ",34.725,136.30833],
+["53","0507","名張","ナバリ",34.62667,136.10833],
+["53","0509","小俣","オバタ",34.52833,136.665],
+["53","0510","粥見","カユミ",34.44833,136.39],
+["53","0511","藤坂峠","フジサカトウゲ",34.32333,136.48833],
+["53","1230","鳥羽","トバ",34.48167,136.825],
+["53","1255","宮川","ミヤガワ",34.27833,136.20833],
+["53","1258","南伊勢","ミナミイセ",34.345,136.68167],
+["53","1349","紀伊長島","キイナガシマ",34.20833,136.32667],
+["53","1356","白山","ハクサン",34.625,136.32167],
+["53","1381","阿児","アゴ",34.30833,136.87333],
+["53","1423","御浜","ミハマ",33.85167,135.98],
+["53","1532","熊野新鹿","クマノアタシカ",33.93167,136.13833],
+["53","47649","上野","ウエノ",34.76167,136.14167],
+["53","47651","津","ツ",34.73333,136.51833],
+["53","47663","尾鷲","オワセ",34.06833,136.19333],
+["53","47684","四日市","ヨツカイチ",34.94,136.58],
+["54","0515","村上","ムラカミ",38.22667,139.47833],
+["54","0518","両津","リョウツ",38.07333,138.44],
+["54","0521","新津","ニイツ",37.79167,139.08667],
+["54","0522","巻","マキ",37.76833,138.91333],
+["54","0524","寺泊","テラドマリ",37.64,138.76667],
+["54","0525","三条","サンジョウ",37.64,138.955],
+["54","0526","村松","ムラマツ",37.69667,139.18833],
+["54","0527","津川","ツガワ",37.67167,139.44667],
+["54","0529","長岡","ナガオカ",37.45,138.82333],
+["54","0530","栃尾","トチオ",37.47833,138.99167],
+["54","0532","柏崎","カシワザキ",37.35167,138.55333],
+["54","0534","小出","コイデ",37.22667,138.96333],
+["54","0536","安塚","ヤスヅカ",37.10667,138.45667],
+["54","0537","十日町","トオカマチ",37.14333,138.72667],
+["54","0539","糸魚川","イトイガワ",37.04333,137.875],
+["54","0540","能生","ノウ",37.08333,138.02333],
+["54","0543","津南","ツナン",36.99667,138.68333],
+["54","0544","湯沢","ユザワ",36.94167,138.81],
+["54","0995","粟島","アワシマ",38.465,139.25333],
+["54","0996","羽茂","ハモチ",37.84167,138.31333],
+["54","0997","守門","スモン",37.34667,139.04333],
+["54","0998","関山","セキヤマ",36.93333,138.22167],
+["54","1060","下関","シモセキ",38.09167,139.56333],
+["54","1111","赤谷","アカダニ",37.835,139.415],
+["54","1154","小国","オグニ",37.29167,138.70167],
+["54","1155","松代","マツダイ",37.13167,138.60667],
+["54","1256","高根","タカネ",38.33,139.60333],
+["54","1297","平岩","ヒライワ",36.88,137.86667],
+["54","1302","大潟","オオガタ",37.225,138.325],
+["54","1315","弾崎","ハジキザキ",38.33,138.51167],
+["54","1318","中条","ナカジョウ",38.07667,139.38833],
+["54","1369","三面","ミオモテ",38.24667,139.605],
+["54","1370","大湯","オオユ",37.205,139.06167],
+["54","1395","塩沢","シオザワ",37.03833,138.84667],
+["54","1398","宮寄上","ミヤヨリカミ",37.58,139.14],
+["54","1424","樽本","タルモト",36.89,138.275],
+["54","1426","川谷","カワダニ",37.2,138.51667],
+["54","1427","筒方","ドウガタ",37.03,138.34333],
+["54","1444","室谷","ムロヤ",37.55,139.37],
+["54","1469","松浜","マツハマ",37.955,139.11167],
+["54","1645","瓢湖","ヒョウコ",37.83333,139.23667],
+["54","47602","相川","アイカワ",38.02833,138.24],
+["54","47604","新潟","ニイガタ",37.89333,139.01833],
+["54","47612","高田","タカダ",37.10667,138.24667],
+["55","0546","朝日","アサヒ",36.93667,137.56333],
+["55","0547","魚津","ウオヅ",36.82167,137.42833],
+["55","0552","砺波","トナミ",36.61,136.955],
+["55","0553","上市","カミイチ",36.67,137.42333],
+["55","0554","南砺高宮","ナントタカミヤ",36.545,136.87167],
+["55","0555","八尾","ヤツオ",36.57,137.15833],
+["55","1309","氷見","ヒミ",36.825,136.96833],
+["55","1412","宇奈月","ウナヅキ",36.84667,137.55667],
+["55","1414","大山","オオヤマ",36.60833,137.28333],
+["55","1455","猪谷","イノタニ",36.47333,137.23667],
+["55","1533","秋ヶ島","アキガシマ",36.64833,137.18667],
+["55","1553","五箇山","ゴカヤマ",36.43,136.94167],
+["55","1621","立山芦峅","タテヤマアシクラ",36.57667,137.385],
+["55","47606","伏木","フシキ",36.79167,137.055],
+["55","47607","富山","トヤマ",36.70833,137.20167],
+["56","0560","珠洲","スズ",37.44667,137.28667],
+["56","0562","門前","モンゼン",37.26167,136.72833],
+["56","0564","志賀","シカ",37.14333,136.725],
+["56","0565","七尾","ナナオ",37.03,136.99167],
+["56","0566","羽咋","ハクイ",36.89333,136.77667],
+["56","0567","かほく","カホク",36.71167,136.69167],
+["56","0570","医王山","イオウゼン",36.52,136.745],
+["56","0571","加賀中津原","カガナカツハラ",36.26167,136.39667],
+["56","0973","白山河内","ハクサンカワチ",36.39667,136.62],
+["56","1171","白山白峰","ハクサンシラミネ",36.18,136.625],
+["56","1324","小松","コマツ",36.38167,136.435],
+["56","1544","三井","ミイ",37.29333,136.96167],
+["56","1545","宝達志水","ホウダツシミズ",36.78833,136.76833],
+["56","1650","舳倉島","ヘグラジマ",37.85,136.91833],
+["56","47600","輪島","ワジマ",37.39,136.895],
+["56","47605","金沢","カナザワ",36.58833,136.63333],
+["57","0573","大野","オオノ",35.97167,136.49667],
+["57","0577","今庄","イマジョウ",35.76667,136.2],
+["57","0579","小浜","オバマ",35.48333,135.78167],
+["57","0974","美山","ミヤマ",35.99833,136.35833],
+["57","1010","美浜","ミハマ",35.6,135.91667],
+["57","1071","三国","ミクニ",36.24333,136.17333],
+["57","1226","勝山","カツヤマ",36.03833,136.52167],
+["57","1316","越廼","コシノ",36.01167,135.99],
+["57","1382","九頭竜","クズリュウ",35.90833,136.66833],
+["57","1454","大飯","オオイ",35.48,135.61667],
+["57","1537","春江","ハルエ",36.14167,136.22333],
+["57","1565","武生","タケフ",35.905,136.17333],
+["57","47616","福井","フクイ",36.055,136.22167],
+["57","47631","敦賀","ツルガ",35.65333,136.06167],
+["60","0580","今津","イマヅ",35.41167,136.02833],
+["60","0584","近江八幡","オウミハチマン",35.11167,136.075],
+["60","0586","大津","オオツ",34.99167,135.91167],
+["60","0587","土山","ツチヤマ",34.93833,136.27833],
+["60","0963","東近江","ヒガシオウミ",35.06167,136.19],
+["60","0964","信楽","シガラキ",34.91333,136.08],
+["60","0976","長浜","ナガハマ",35.42333,136.24167],
+["60","1083","南小松","ミナミコマツ",35.235,135.95667],
+["60","1087","柳ケ瀬","ヤナガセ",35.58167,136.18833],
+["60","1524","米原","マイバラ",35.38333,136.34333],
+["60","1578","朽木平良","クツキヘラ",35.30833,135.83],
+["60","47761","彦根","ヒコネ",35.275,136.24333],
+["61","0588","峰山","ミネヤマ",35.61833,135.07167],
+["61","0589","宮津","ミヤヅ",35.55,135.235],
+["61","0593","福知山","フクチヤマ",35.31167,135.11333],
+["61","0596","園部","ソノベ",35.10833,135.455],
+["61","0598","京田辺","キョウタナベ",34.83,135.76],
+["61","0928","京北","ケイホク",35.18167,135.66167],
+["61","0965","間人","タイザ",35.73667,135.08667],
+["61","0966","本庄","ホンジョウ",35.26,135.395],
+["61","1025","長岡京","ナガオカキョウ",34.93,135.67833],
+["61","1160","睦寄","ムツヨリ",35.38167,135.45333],
+["61","1303","美山","ミヤマ",35.275,135.55],
+["61","1378","須知","シュウチ",35.17667,135.42],
+["61","1383","三和","ミワ",35.21667,135.23167],
+["61","1641","坂浦","サカウラ",35.41833,135.08667],
+["61","1671","綾部山家","アヤベヤマガ",35.29667,135.315],
+["61","47750","舞鶴","マイヅル",35.45,135.31667],
+["61","47759","京都","キヨウト",35.01333,135.73167],
+["62","0600","能勢","ノセ",34.94833,135.455],
+["62","0602","豊中","トヨナカ",34.78333,135.43833],
+["62","0604","生駒山","イコマヤマ",34.675,135.67667],
+["62","0605","河内長野","カワチナガノ",34.42333,135.54333],
+["62","0606","熊取","クマトリ",34.385,135.35],
+["62","1062","堺","サカイ",34.555,135.485],
+["62","1065","枚方","ヒラカタ",34.80833,135.67167],
+["62","1470","八尾","ヤオ",34.59667,135.6],
+["62","1471","関空島","カンクウジマ",34.43333,135.23167],
+["62","1602","茨木","イバラキ",34.86,135.56],
+["62","47772","大阪","オオサカ",34.68167,135.51833],
+["63","0607","香住","カスミ",35.625,134.62667],
+["63","0608","温泉","オンセン",35.52833,134.48],
+["63","0611","八鹿","ヨウカ",35.39833,134.74],
+["63","0612","和田山","ワダヤマ",35.32333,134.84833],
+["63","0613","生野","イクノ",35.16667,134.79167],
+["63","0614","柏原","カイバラ",35.13667,135.065],
+["63","0615","一宮","イチノミヤ",35.09667,134.585],
+["63","0617","佐用","サヨウ",35.01667,134.36833],
+["63","0618","後川","シツカワ",35.025,135.29333],
+["63","0619","上郡","カミゴオリ",34.85833,134.37333],
+["63","0624","家島","イエシマ",34.67167,134.52667],
+["63","0625","明石","アカシ",34.68667,134.87667],
+["63","0956","西脇","ニシワキ",34.99833,134.99667],
+["63","0967","大屋","オオヤ",35.33167,134.665],
+["63","0968","福崎","フクサキ",34.95,134.74833],
+["63","0969","三田","サンダ",34.895,135.21167],
+["63","0970","郡家","グンゲ",34.46667,134.84833],
+["63","0977","兎和野高原","ウワノコウゲン",35.43167,134.58333],
+["63","1227","三木","ミキ",34.77667,135.01333],
+["63","1337","南淡","ナンダン",34.21833,134.72],
+["63","1587","神戸空港","コウベクウコウ",34.63167,135.22333],
+["63","1588","西宮","ニシノミヤ",34.75,135.335],
+["63","47747","豊岡","トヨオカ",35.535,134.82167],
+["63","47769","姫路","ヒメジ",34.83833,134.67],
+["63","47770","神戸","コウベ",34.69667,135.21167],
+["63","47776","洲本","スモト",34.31,134.84833],
+["64","0630","針","ハリ",34.605,135.95167],
+["64","0631","田原本","タワラモト",34.555,135.785],
+["64","0632","曽爾","ソニ",34.52167,136.15833],
+["64","0633","大宇陀","オオウダ",34.48833,135.93167],
+["64","0635","五條","ゴジョウ",34.38,135.73],
+["64","0957","上北山","カミキタヤマ",34.13667,136.005],
+["64","1228","風屋","カゼヤ",34.045,135.78667],
+["64","1376","葛城","カツラギ",34.48833,135.70333],
+["64","1439","吉野","ヨシノ",34.37833,135.9],
+["64","1619","天川","テンカワ",34.27,135.88333],
+["64","1649","下北山","シモキタヤマ",34.00333,135.96667],
+["64","1669","葛川","クズカワ",33.95333,135.85667],
+["64","47780","奈良","ナラ",34.67333,135.83667],
+["65","0642","葛城山","カツラギサン",34.34667,135.43667],
+["65","0645","高野山","コウヤサン",34.22167,135.59],
+["65","0646","護摩壇山","ゴマダンザン",34.04,135.56667],
+["65","0649","新宮","シングウ",33.68667,135.97],
+["65","0651","日置川","ヒキガワ",33.605,135.48],
+["65","0971","栗栖川","クリスガワ",33.79167,135.51333],
+["65","0978","湯浅","ユアサ",34.035,135.18167],
+["65","1063","清水","シミズ",34.08667,135.425],
+["65","1074","本宮","ホングウ",33.83667,135.77333],
+["65","1089","龍神","リュウジン",33.945,135.55667],
+["65","1172","色川","イロカワ",33.675,135.84833],
+["65","1342","かつらぎ","カツラギ",34.31,135.52833],
+["65","1347","西川","ニシカワ",33.63833,135.71],
+["65","1457","友ケ島","トモガシマ",34.28,134.99833],
+["65","1485","川辺","カワベ",33.89333,135.21667],
+["65","1589","南紀白浜","ナンキシラハマ",33.66167,135.36333],
+["65","47777","和歌山","ワカヤマ",34.22833,135.16333],
+["65","47778","潮岬","シオノミサキ",33.45,135.75667],
+["66","0655","今岡","イマオカ",35.09833,134.325],
+["66","0656","久世","クセ",35.06833,133.75333],
+["66","0658","新見","ニイミ",34.94333,133.51833],
+["66","0660","赤磐","アカイワ",34.91833,134.08167],
+["66","0661","陣山","ジンヤマ",34.82833,133.52333],
+["66","0663","福渡","フクワタリ",34.86667,133.90333],
+["66","0664","和気","ワケ",34.815,134.18333],
+["66","0665","佐屋","サヤ",34.685,133.445],
+["66","0666","矢掛","ヤカゲ",34.61667,133.61833],
+["66","0668","虫明","ムシアゲ",34.68167,134.20667],
+["66","0669","倉敷","クラシキ",34.59,133.76833],
+["66","0670","玉野","タマノ",34.48667,133.95],
+["66","0919","笠岡","カサオカ",34.50167,133.495],
+["66","0929","下呰部","シモアザエ",34.965,133.62833],
+["66","0930","高梁","タカハシ",34.79167,133.61],
+["66","1140","奈義","ナギ",35.11167,134.17],
+["66","1328","上長田","カミナガタ",35.29667,133.725],
+["66","1330","千屋","チヤ",35.10333,133.435],
+["66","1371","恩原","オンバラ",35.3,133.98667],
+["66","1531","日応寺","ニチオウジ",34.75667,133.855],
+["66","1584","富","トミ",35.17833,133.805],
+["66","1585","吉備中央","キビチュウオウ",34.81667,133.705],
+["66","1618","旭西","アサヒニシ",34.96167,133.81167],
+["66","47756","津山","ツヤマ",35.06333,134.00833],
+["66","47768","岡山","オカヤマ",34.685,133.925],
+["67","0671","道後山","ドウゴヤマ",35.05667,133.18833],
+["67","0674","三次","ミヨシ",34.81167,132.85],
+["67","0675","庄原","ショウバラ",34.86,133.02333],
+["67","0676","大朝","オオアサ",34.76833,132.46333],
+["67","0677","加計","カケ",34.61,132.32],
+["67","0679","上下","ジョウゲ",34.69333,133.11667],
+["67","0680","内黒山","ウチグロヤマ",34.59667,132.17667],
+["67","0681","世羅","セラ",34.58333,133.05],
+["67","0683","東広島","ヒガシヒロシマ",34.41667,132.7],
+["67","0686","竹原","タケハラ",34.33,132.98167],
+["67","0687","生口島","イクチジマ",34.27833,133.12333],
+["67","0688","大竹","オオタケ",34.22167,132.22],
+["67","0690","倉橋","クラハシ",34.09167,132.48833],
+["67","0947","高野","タカノ",35.03333,132.90167],
+["67","0948","東城","トウジョウ",34.895,133.27667],
+["67","0949","甲田","コウダ",34.695,132.76],
+["67","0950","三入","ミイリ",34.545,132.53],
+["67","0951","府中","フチュウ",34.56167,133.23167],
+["67","1163","志和","シワ",34.49833,132.66],
+["67","1257","王泊","オオドマリ",34.69833,132.31167],
+["67","1262","八幡","ヤワタ",34.70833,132.17333],
+["67","1325","油木","ユキ",34.76333,133.27833],
+["67","1326","廿日市津田","ハツカイチツタ",34.365,132.19],
+["67","1472","本郷","ホンゴウ",34.435,132.91833],
+["67","1575","佐伯湯来","サエキユキ",34.49833,132.29],
+["67","1579","都志見","ツシミ",34.64667,132.44333],
+["67","1582","君田","キミタ",34.92833,132.83],
+["67","1583","美土里","ミドリ",34.72167,132.655],
+["67","1603","安宿","アスカ",34.56667,132.83833],
+["67","1606","呉市蒲刈","クレシカマガリ",34.165,132.74833],
+["67","47765","広島","ヒロシマ",34.39833,132.46167],
+["67","47766","呉","クレ",34.24,132.55],
+["67","47767","福山","フクヤマ",34.44667,133.24667],
+["68","0693","鹿島","カシマ",35.52,132.98333],
+["68","0694","斐川","ヒカワ",35.41333,132.89],
+["68","0696","大東","ダイトウ",35.31833,132.965],
+["68","0697","大田","オオダ",35.19,132.49667],
+["68","0698","掛合","カケヤ",35.19667,132.815],
+["68","0699","横田","ヨコタ",35.17333,133.10333],
+["68","0701","川本","カワモト",34.97667,132.49167],
+["68","0703","三隅","ミスミ",34.795,131.94833],
+["68","0704","益田","マスダ",34.68667,131.85],
+["68","0707","津和野","ツワノ",34.46167,131.77],
+["68","0954","佐田","サダ",35.22167,132.72333],
+["68","1093","桜江","サクラエ",34.95333,132.33333],
+["68","1094","瑞穂","ミズホ",34.85333,132.53],
+["68","1095","伯太","ハクタ",35.35,133.27333],
+["68","1175","波佐","ハザ",34.78,132.19667],
+["68","1176","匹見","ヒキミ",34.57167,132.01667],
+["68","1307","海士","アマ",36.09667,133.09667],
+["68","1310","出雲","イズモ",35.33167,132.73],
+["68","1320","赤名","アカナ",35.00167,132.71167],
+["68","1321","弥栄","ヤサカ",34.77667,132.10833],
+["68","1336","福光","フクミツ",35.07,132.33333],
+["68","1473","西郷岬","サイゴウミサキ",36.17833,133.32333],
+["68","1474","高津","タカツ",34.675,131.79],
+["68","1592","吉賀","ヨシカ",34.39167,131.89333],
+["68","47740","西郷","サイゴウ",36.20333,133.33333],
+["68","47741","松江","マツエ",35.45667,133.065],
+["68","47755","浜田","ハマダ",34.89667,132.07],
+["69","0709","青谷","アオヤ",35.52,133.99667],
+["69","0711","岩井","イワイ",35.55833,134.36],
+["69","0713","倉吉","クラヨシ",35.47333,133.83833],
+["69","0716","大山","ダイセン",35.39333,133.53667],
+["69","0718","智頭","チズ",35.26333,134.24],
+["69","1177","関金","セキガネ",35.37833,133.75667],
+["69","1178","若桜","ワカサ",35.33333,134.405],
+["69","1231","塩津","シオツ",35.52333,133.56667],
+["69","1304","茶屋","チャヤ",35.18667,133.23],
+["69","1385","佐治","サジ",35.32833,134.11333],
+["69","1389","江尾","エビ",35.28833,133.48333],
+["69","1391","鹿野","シカノ",35.41333,134.01667],
+["69","1519","湖山","コヤマ",35.53,134.165],
+["69","47742","境","サカイ",35.54333,133.235],
+["69","47744","米子","ヨナゴ",35.43333,133.33833],
+["69","47746","鳥取","トツトリ",35.48667,134.23833],
+["71","0720","池田","イケダ",34.02333,133.795],
+["71","0724","日和佐","ヒワサ",33.73167,134.53833],
+["71","0972","穴吹","アナブキ",34.04,134.15667],
+["71","1098","福原旭","フクハラアサヒ",33.87833,134.38833],
+["71","1242","蒲生田","カモダ",33.83667,134.74167],
+["71","1327","半田","ハンダ",33.99,134.03667],
+["71","1352","木頭","キトウ",33.77167,134.19833],
+["71","1604","海陽","カイヨウ",33.61167,134.355],
+["71","1677","東祖谷","ヒガシイヤ",33.87,133.97833],
+["71","47895","徳島","トクシマ",34.06667,134.57333],
+["72","0726","内海","ウチノミ",34.47167,134.27333],
+["72","0729","滝宮","タキノミヤ",34.23667,133.92333],
+["72","0730","引田","ヒケタ",34.21333,134.40667],
+["72","0731","竜王山","リュウオウザン",34.11333,134.05],
+["72","1239","財田","サイタ",34.12,133.77167],
+["72","1475","香南","コウナン",34.21333,134.015],
+["72","47890","多度津","タドツ",34.275,133.75167],
+["72","47891","高松","タカマツ",34.31833,134.05333],
+["73","0732","大三島","オオミシマ",34.25,133.00667],
+["73","0733","玉川","タマガワ",34.01833,132.94],
+["73","0734","新居浜","ニイハマ",33.93667,133.33833],
+["73","0735","四国中央","シコクチュウオウ",33.98167,133.58167],
+["73","0737","上林","カミハヤシ",33.73833,132.89],
+["73","0738","成就社","ジョウジュシャ",33.795,133.13167],
+["73","0739","長浜","ナガハマ",33.61667,132.48],
+["73","0740","中山","ナカヤマ",33.63833,132.70833],
+["73","0741","久万","クマ",33.66333,132.895],
+["73","0742","獅子越峠","シシゴエトウゲ",33.54333,132.83167],
+["73","0743","八幡浜","ヤワタハマ",33.44833,132.43333],
+["73","0745","御荘","ミショウ",32.96333,132.57],
+["73","0958","西条","サイジョウ",33.915,133.08],
+["73","0959","大洲","オオズ",33.50833,132.535],
+["73","0961","宇和","ウワ",33.36667,132.50333],
+["73","1077","今治","イマバリ",34.05333,132.975],
+["73","1260","富郷","トミサト",33.915,133.51],
+["73","1350","近永","チカナガ",33.25333,132.675],
+["73","1456","瀬戸","セト",33.44667,132.25667],
+["73","1521","松山南吉田","マツヤマミナミヨシダ",33.82667,132.69833],
+["73","47887","松山","マツヤマ",33.84333,132.77667],
+["73","47892","宇和島","ウワジマ",33.22667,132.55167],
+["74","0746","本山","モトヤマ",33.75333,133.575],
+["74","0747","繁藤","シゲトウ",33.67833,133.685],
+["74","0748","佐川","サカワ",33.51167,133.27167],
+["74","0753","鳥形山","トリガタヤマ",33.48,133.08333],
+["74","0754","船戸","フナト",33.41667,133.08833],
+["74","0755","安芸","アキ",33.48833,133.93333],
+["74","0756","須崎","スサキ",33.385,133.27667],
+["74","0757","佐喜浜","サキハマ",33.41167,134.19833],
+["74","0758","窪川","クボカワ",33.20667,133.12833],
+["74","0761","大正","タイショウ",33.19333,132.97167],
+["74","0763","中村","ナカムラ",32.99,132.92],
+["74","0921","梼原","ユスハラ",33.39,132.92167],
+["74","0955","田野","タノ",33.42667,134.00667],
+["74","1179","池川","イケガワ",33.60667,133.17],
+["74","1229","大栃","オオドチ",33.69833,133.875],
+["74","1233","佐賀","サガ",33.07833,133.10167],
+["74","1235","江川崎","エカワサキ",33.17,132.79167],
+["74","1249","後免","ゴメン",33.59,133.64333],
+["74","1281","魚梁瀬","ヤナセ",33.615,134.10833],
+["74","1351","本川","ホンガワ",33.765,133.33833],
+["74","1476","南国日章","ナンコクニッショウ",33.545,133.66833],
+["74","1556","三崎","ミサキ",32.795,132.87167],
+["74","47893","高知","コウチ",33.56667,133.54833],
+["74","47897","宿毛","スクモ",32.905,132.71667],
+["74","47898","清水","シミズ",32.72167,133.01],
+["74","47899","室戸岬","ムロトミサキ",33.25167,134.17667],
+["81","0765","須佐","スサ",34.615,131.62333],
+["81","0767","徳佐","トクサ",34.39833,131.725],
+["81","0769","秋吉台","アキヨシダイ",34.235,131.30667],
+["81","0771","広瀬","ヒロセ",34.26167,131.95167],
+["81","0772","豊田","トヨタ",34.18667,131.07667],
+["81","0775","防府","ホウフ",34.04,131.53333],
+["81","0776","下松","クダマツ",34.01,131.87167],
+["81","0778","宇部","ウベ",33.93,131.27833],
+["81","0779","安下庄","アゲノショウ",33.90333,132.29333],
+["81","0913","玖珂","クガ",34.095,132.075],
+["81","0939","油谷","ユヤ",34.37,131.055],
+["81","0940","岩国","イワクニ",34.155,132.17833],
+["81","0942","柳井","ヤナイ",33.95833,132.11333],
+["81","1100","羅漢山","ラカンザン",34.35,132.06333],
+["81","1261","和田","ワダ",34.17,131.75333],
+["81","1367","篠生","シノブ",34.33833,131.62667],
+["81","1614","鹿野","カノ",34.225,131.815],
+["81","1620","東厚保","ヒガシアツ",34.11833,131.18167],
+["81","47754","萩","ハギ",34.41,131.405],
+["81","47762","下関","シモノセキ",33.94833,130.925],
+["81","47784","山口","ヤマグチ",34.16167,131.46167],
+["82","0780","八幡","ヤハタ",33.85167,130.74333],
+["82","0782","行橋","ユクハシ",33.71333,130.975],
+["82","0785","前原","マエバル",33.56,130.19],
+["82","0788","朝倉","アサクラ",33.40667,130.695],
+["82","0789","英彦山","ヒコサン",33.48833,130.92333],
+["82","0790","久留米","クルメ",33.30333,130.49333],
+["82","0791","耳納山","ミノウサン",33.29167,130.625],
+["82","0792","黒木","クロギ",33.225,130.645],
+["82","0793","大牟田","オオムタ",33.00667,130.46667],
+["82","0943","宗像","ムナカタ",33.80833,130.53833],
+["82","0945","柳川","ヤナガワ",33.16,130.40333],
+["82","1046","添田","ソエダ",33.55833,130.855],
+["82","1141","太宰府","ダザイフ",33.49667,130.49],
+["82","1477","博多","ハカタ",33.58333,130.45167],
+["82","1590","空港北町","クウコウキタマチ",33.845,131.035],
+["82","1611","早良脇山","サワラワキヤマ",33.48833,130.35333],
+["82","1637","東谷","ヒガシタニ",33.77833,130.865],
+["82","1657","小呂島","オロノシマ",33.86333,130.035],
+["82","47807","福岡","フクオカ",33.58167,130.375],
+["82","47809","飯塚","イイヅカ",33.65167,130.69333],
+["83","0794","中津","ナカツ",33.58667,131.245],
+["83","0795","豊後高田","ブンゴタカダ",33.57,131.43333],
+["83","0796","武蔵","ムサシ",33.47833,131.73667],
+["83","0799","湯布院","ユフイン",33.25333,131.34667],
+["83","0801","佐賀関","サガノセキ",33.24833,131.865],
+["83","0805","犬飼","イヌカイ",33.065,131.63167],
+["83","0806","竹田","タケタ",32.97333,131.39833],
+["83","0808","佐伯","サイキ",32.95,131.90167],
+["83","0810","蒲江","カマエ",32.795,131.92333],
+["83","0931","院内","インナイ",33.42,131.31667],
+["83","0932","玖珠","クス",33.29167,131.155],
+["83","0933","臼杵","ウスキ",33.13167,131.79667],
+["83","0979","耶馬渓","ヤバケイ",33.445,131.115],
+["83","1137","国見","クニミ",33.67833,131.575],
+["83","1142","宇目","ウメ",32.845,131.675],
+["83","1237","杵築","キツキ",33.41667,131.59667],
+["83","1554","椿ヶ鼻","ツバキガハナ",33.19,130.915],
+["83","47814","日田","ヒタ",33.32167,130.92833],
+["83","47815","大分","オオイタ",33.235,131.61833],
+["84","0814","松浦","マツウラ",33.34167,129.71167],
+["84","0818","長浦岳","ナガウラダケ",32.90833,129.73833],
+["84","0820","諫早","イサハヤ",32.84333,130.025],
+["84","0922","口之津","クチノツ",32.61167,130.19333],
+["84","0962","島原","シマバラ",32.76,130.36167],
+["84","1084","大村","オオムラ",32.91667,129.91333],
+["84","1138","有川","アリカワ",32.98167,129.11833],
+["84","1144","芦辺","アシベ",33.8,129.72167],
+["84","1453","鰐浦","ワニウラ",34.69833,129.445],
+["84","1478","石田","イシダ",33.74833,129.785],
+["84","1479","上大津","カミオオヅ",32.665,128.83167],
+["84","1538","美津島","ミツシマ",34.285,129.33],
+["84","1670","脇岬","ワキミサキ",32.58167,129.77667],
+["84","1672","西海","サイカイ",33.01333,129.65167],
+["84","47800","厳原","イヅハラ",34.19667,129.29167],
+["84","47805","平戸","ヒラド",33.36,129.55],
+["84","47812","佐世保","サセボ",33.15833,129.72667],
+["84","47817","長崎","ナガサキ",32.73333,129.86667],
+["84","47818","雲仙岳","ウンゼンダケ",32.73667,130.26167],
+["84","47843","福江","フクエ",32.69333,128.82667],
+["85","0829","白石","シロイシ",33.18333,130.14833],
+["85","0830","嬉野","ウレシノ",33.11667,129.995],
+["85","1075","伊万里","イマリ",33.26667,129.87833],
+["85","1480","川副","カワソエ",33.14833,130.30167],
+["85","1610","唐津","カラツ",33.45833,129.955],
+["85","1612","鳥栖","トス",33.385,130.51667],
+["85","1616","北山","ホクザン",33.41333,130.22],
+["85","47813","佐賀","サガ",33.265,130.305],
+["86","0832","鹿北","カホク",33.115,130.69167],
+["86","0833","南小国","ミナミオグニ",33.10333,131.06667],
+["86","0834","岱明","タイメイ",32.915,130.51167],
+["86","0835","菊池","キクチ",32.945,130.78167],
+["86","0840","高森","タカモリ",32.82167,131.125],
+["86","0842","甲佐","コウサ",32.67167,130.81667],
+["86","0843","松島","マツシマ",32.515,130.44667],
+["86","0845","本渡","ホンド",32.46833,130.18],
+["86","0846","八代","ヤツシロ",32.47333,130.60667],
+["86","0923","益城","マシキ",32.83667,130.855],
+["86","0924","水俣","ミナマタ",32.205,130.40667],
+["86","0925","多良木","タラギ",32.295,130.95],
+["86","0926","上","ウエ",32.225,130.905],
+["86","0946","田浦","タノウラ",32.36333,130.50833],
+["86","1081","三角","ミスミ",32.61167,130.47833],
+["86","1086","湯前横谷","ユノマエヨコタニ",32.26333,131.04333],
+["86","1240","阿蘇乙姫","アソオトヒメ",32.94667,131.04],
+["86","1368","五木","イツキ",32.395,130.82667],
+["86","1435","山江","ヤマエ",32.30167,130.74667],
+["86","1580","宇土","ウト",32.7,130.65667],
+["86","1581","一勝地","イッショウチ",32.245,130.645],
+["86","1613","山都","ヤマト",32.71167,130.95833],
+["86","1660","南阿蘇","ミナミアソ",32.83167,131.01333],
+["86","47819","熊本","クマモト",32.81333,130.70667],
+["86","47824","人吉","ヒトヨシ",32.21667,130.755],
+["86","47838","牛深","ウシブカ",32.19667,130.02667],
+["87","0852","高千穂","タカチホ",32.71167,131.29],
+["87","0857","日向","ヒュウガ",32.40833,131.6],
+["87","0859","高鍋","タカナベ",32.12333,131.475],
+["87","0860","加久藤","カクトウ",32.04667,130.81],
+["87","0861","西都","サイト",32.06333,131.41333],
+["87","0862","えびの高原","エビノコウゲン",31.945,130.84],
+["87","0863","小林","コバヤシ",32.0,130.95333],
+["87","0864","野尻","ノジリ",31.95667,131.15667],
+["87","0865","国富","クニトミ",32.00667,131.29667],
+["87","0872","串間","クシマ",31.465,131.22],
+["87","1135","古江","フルエ",32.71167,131.82],
+["87","1164","酒谷","サカタニ",31.64167,131.26667],
+["87","1343","諸塚","モロツカ",32.51667,131.335],
+["87","1345","西米良","ニシメラ",32.24,131.15167],
+["87","1348","鞍岡","クラオカ",32.64333,131.15667],
+["87","1353","神門","ミカド",32.385,131.33167],
+["87","1432","北方","キタカタ",32.56167,131.525],
+["87","1481","赤江","アカエ",31.87667,131.44833],
+["87","1608","都農","ツノ",32.28333,131.54167],
+["87","1609","日之影","ヒノカゲ",32.68167,131.40667],
+["87","1636","椎葉","シイバ",32.475,131.10333],
+["87","1663","田野","タノ",31.84333,131.30833],
+["87","47822","延岡","ノベオカ",32.58167,131.65667],
+["87","47829","都城","ミヤコノジヨウ",31.73,131.08167],
+["87","47830","宮崎","ミヤザキ",31.93833,131.41333],
+["87","47835","油津","アブラツ",31.57833,131.40667],
+["88","0875","大口","オオクチ",32.04667,130.62667],
+["88","0877","紫尾山","シビサン",31.98,130.36667],
+["88","0878","さつま柏原","サツマカシワバル",31.91667,130.455],
+["88","0879","中甑","ナカコシキ",31.835,129.86667],
+["88","0880","川内","センダイ",31.83333,130.315],
+["88","0881","溝辺","ミゾベ",31.80333,130.71833],
+["88","0882","八重山","ヤエヤマ",31.74667,130.43833],
+["88","0883","東市来","ヒガシイチキ",31.66833,130.32833],
+["88","0887","加世田","カセダ",31.415,130.325],
+["88","0888","吉ケ別府","ヨシガベップ",31.45833,130.86167],
+["88","0890","喜入","キイレ",31.38667,130.54],
+["88","0893","指宿","イブスキ",31.25,130.63667],
+["88","0895","内之浦","ウチノウラ",31.27667,131.055],
+["88","0897","中種子","ナカタネ",30.605,130.99167],
+["88","0898","上中","カミナカ",30.40667,130.90167],
+["88","0899","尾之間","オノアイダ",30.235,130.555],
+["88","0934","出水","イズミ",32.09333,130.35167],
+["88","0935","牧之原","マキノハラ",31.66167,130.84333],
+["88","0936","志布志","シブシ",31.47833,131.095],
+["88","0937","鹿屋","カノヤ",31.39167,130.86333],
+["88","0980","古仁屋","コニヤ",28.14333,129.315],
+["88","1136","田代","タシロ",31.19833,130.84333],
+["88","1139","伊仙","イセン",27.67667,128.97333],
+["88","1146","輝北","キホク",31.58833,130.855],
+["88","1149","大隅","オオスミ",31.58,131.005],
+["88","1161","佐多","サタ",31.09333,130.69],
+["88","1181","肝付前田","キモツキマエダ",31.34,130.93833],
+["88","1277","与論島","ヨロンジマ",27.04333,128.40167],
+["88","1296","喜界島","キカイジマ",28.32,129.92667],
+["88","1520","笠利","カサリ",28.43,129.71167],
+["88","1540","中之島","ナカノシマ",29.84,129.86667],
+["88","1542","天城","アマギ",27.835,128.88],
+["88","1647","宝島","タカラジマ",29.15167,129.20167],
+["88","1654","諏訪之瀬島","スワノセジマ",29.61,129.705],
+["88","1655","小宝島","コダカラジマ",29.225,129.32833],
+["88","1658","平島","タイラジマ",29.68333,129.52833],
+["88","47823","阿久根","アクネ",32.02667,130.2],
+["88","47827","鹿児島","カゴシマ",31.555,130.54667],
+["88","47831","枕崎","マクラザキ",31.27167,130.29167],
+["88","47836","屋久島","ヤクシマ",30.385,130.65833],
+["88","47837","種子島","タネガシマ",30.72,130.98167],
+["88","47909","名瀬","ナゼ",28.385,129.49333],
+["88","47942","沖永良部","オキノエラブ",27.43167,128.705],
+["91","0901","奥","オク",26.835,128.27167],
+["91","0906","読谷","ヨミタン",26.40667,127.73333],
+["91","0907","胡屋","ゴヤ",26.32667,127.80333],
+["91","0909","糸数","イトカズ",26.15333,127.765],
+["91","1145","伊原間","イバルマ",24.50667,124.28],
+["91","1147","伊是名","イゼナ",26.94833,127.94],
+["91","1152","渡嘉敷","トカシキ",26.21,127.36333],
+["91","1248","城辺","グスクベ",24.74333,125.41],
+["91","1250","川平","カビラ",24.46667,124.14],
+["91","1251","大原","オオハラ",24.265,123.87167],
+["91","1354","波照間","ハテルマ",24.055,123.76667],
+["91","1373","本部","モトブ",26.685,127.89833],
+["91","1374","東","ヒガシ",26.63167,128.15333],
+["91","1482","安次嶺","アシミネ",26.19333,127.63833],
+["91","1483","鏡原","カガミハラ",24.78167,125.295],
+["91","1490","下地島","シモジシマ",24.82667,125.14333],
+["91","1491","仲筋","ナカスジ",24.65333,124.675],
+["91","1493","所野","トコロノ",24.46667,122.97833],
+["91","1515","粟国","アグニ",26.59167,127.23833],
+["91","1517","北大東","キタダイトウ",25.94333,131.32667],
+["91","1518","旧東","キュウトウ",25.84667,131.26333],
+["91","1534","北原","キタハラ",26.36333,126.71333],
+["91","1586","国頭","クニガミ",26.72833,128.17833],
+["91","1596","宮城島","ミヤギジマ",26.36333,127.97167],
+["91","1639","盛山","モリヤマ",24.395,124.245],
+["91","1651","渡名喜","トナキ",26.37333,127.14167],
+["91","47912","与那国島","ヨナグニジマ",24.46667,123.01],
+["91","47917","西表島","イリオモテジマ",24.42667,123.765],
+["91","47918","石垣島","イシガキジマ",24.33667,124.16333],
+["91","47927","宮古島","ミヤコジマ",24.79333,125.27833],
+["91","47929","久米島","クメジマ",26.33667,126.80333],
+["91","47936","那覇","ナハ",26.20667,127.68667],
+["91","47940","名護","ナゴ",26.59333,127.965],
+["91","47945","南大東（南大東島）","ミナミダイトウジマ",25.82833,131.22833]
+]);
+    // END REPORT STATION INDEX
+    let pbPlaces=pbRestore();
+    Object.assign(pbStations,pbPlaces.extras);
+    function pbBackup(){
+      const {order,stars,recent,jobs}=pbPlaces;
+      return {version:2,stations:order.map(k=>pbStations[k].map(String)),stars:[...stars],recent:[...recent],jobs:jobs.map(j=>[...j])};
+    }
+    function pbPersist(){
+      try{
+        localStorage.setItem(pbSettingsKey,JSON.stringify(pbBackup()));
+        wxEl('pbPersist').textContent='';return true;
+      }catch{wxEl('pbPersist').textContent='端末に保存できません。変更はこの画面だけで有効です。';return false}
+    }
+    function pbImport(settings){
+      const old=pbPlaces;
+      const previous=Object.fromEntries(Object.keys(settings.extras).map(k=>[k,pbStations[k]]));
+      pbPlaces=settings;Object.assign(pbStations,settings.extras);
+      if(!pbPersist()){
+        pbPlaces=old;
+        for(const [k,v] of Object.entries(previous))if(v)pbStations[k]=v;else delete pbStations[k];
+        throw Error('月報設定を保存できません。');
+      }
+      pbStore.clear();pbFocus='';pbSeq++;
+      wxEl('pbProject').value='';
+      pbOptions(pbPlaces.recent[0]||pbPlaces.order[0]||'');
+      pbRender();
+    }
+    const pbStarred=k=>pbPlaces.stars.includes(k);
+    function pbOptions(key){
+      const {order,recent,jobs}=pbPlaces;
+      const file=pbStation.querySelector('[value=file]'),project=wxEl('pbProject'),chosen=project.value;
+      pbStation.replaceChildren(new Option('地点を選択',''));
+      for(const k of [...order].sort((a,b)=>Number(pbStarred(b))-Number(pbStarred(a)))){
+        pbStation.add(new Option((pbStarred(k)?'★ ':'')+pbStationLabel(k),k));
+      }
+      if(file)pbStation.add(file);
+      pbStation.value=key;
+      const quick=wxEl('pbQuick');
+      quick.replaceChildren();
+      if(recent.length)quick.append('最近');
+      for(const k of recent){
+        const b=document.createElement('button');b.textContent=pbStations[k][0];b.title=pbStationLabel(k);
+        b.onclick=()=>pbChoose(k);quick.append(b);
+      }
+      project.replaceChildren(new Option('業務を選択',''));
+      wxEl('pbProjectRow').hidden=!jobs.length;
+      wxEl('pbJobs').replaceChildren();
+      jobs.forEach(([name,k],i)=>{
+        project.add(new Option(name,name));
+        const row=document.createElement('div');row.className='pb-hit';
+        const label=document.createElement('div');label.textContent=name+' ／ '+pbStationLabel(k);
+        const del=document.createElement('button');del.textContent='解除';del.setAttribute('aria-label',name+'を解除');
+        del.onclick=()=>{jobs.splice(i,1);pbPersist();pbOptions(pbStation.value);pbManageState()};
+        row.append(label,del);wxEl('pbJobs').append(row);
+      });
+      if(jobs.some(([name,k])=>name===chosen&&k===key))project.value=chosen;
+      pbManageState();
+    }
+    function pbManageState(){
+      const k=pbStation.value,ok=pbPlaces.order.includes(k),star=pbStarred(k);
+      const keys=pbPlaces.order.filter(id=>pbStarred(id)===star),i=keys.indexOf(k);
+      wxEl('pbActive').textContent=ok?pbStationLabel(k)+' の設定':'登録した観測所を選んでください。';
+      wxEl('pbStar').textContent=star?'★ 固定を解除':'☆ お気に入り';
+      for(const id of ['pbStar','pbRemove','pbJobSave','pbJobName'])wxEl(id).disabled=!ok;
+      wxEl('pbUp').disabled=i<=0;wxEl('pbDown').disabled=i<0||i===keys.length-1;
+      wxEl('pbManageNote').textContent='';
+      wxEl('pbRunJob').disabled=!wxEl('pbProject').value;
+    }
+    function pbChoose(key,project=''){
+      if(!Object.hasOwn(pbStations,key))return;
+      if(!pbPlaces.order.includes(key))pbPlaces.order.push(key);
+      pbPlaces.recent=[key,...pbPlaces.recent.filter(k=>k!==key)].slice(0,5);
+      wxEl('pbProject').value=project;
+      pbPersist();pbOptions(key);pbRender();
+    }
+    function pbRegister(key){
+      pbChoose(key);
+      wxEl('pbPlace').open=false;wxEl('pbByUrl').open=false;
+      pbDialog.scrollTop=0;
+      wxEl('pbStatus').textContent=pbStationLabel(key)+' を選択しました。'+(pbStore.has(pbToken())?'確認済みの月を表示しています。':'「気象庁から取得」で読み込めます。');
     }
     wxEl('pbAdd').onclick=()=>{
       try{
         const {key,prec,id}=pbFromUrl(wxEl('pbUrlInput').value.trim());
-        if(!Object.hasOwn(pbStations,key)){
+        if(!Object.hasOwn(pbStations,key)||!pbPlaces.order.includes(key)&&!pbCatalog.has(key)&&!pbDefaults.includes(key)){
           const name=wxEl('pbNameInput').value.trim();
           if(!name||name.length>48||/[<>]/.test(name))throw Error('気象庁の観測所名を正確に入力してください。');
           pbStations[key]=[name,prec,id];
-          pbStation.add(new Option(pbStationLabel(key),key));
         }
-        pbStation.value=key;
-        wxEl('pbPlace').open=false;
         wxEl('pbUrlInput').value=wxEl('pbNameInput').value='';
-        pbRender(pbSaveStations()?'観測所を選択しました。「気象庁から取得」で地点名を照合します。':'端末に保存できません。今回はこの画面のみ有効です。');
-      }catch(e){wxEl('pbStatus').textContent=e.message}
+        pbRegister(key);
+      }catch(e){wxEl('pbFindNote').textContent=e.message}
+    };
+    for(const [id,dir] of [['pbUp',-1],['pbDown',1],['pbStar',0]])wxEl(id).onclick=()=>{
+      const k=pbStation.value,{order,stars}=pbPlaces;
+      if(!dir)pbPlaces.stars=pbStarred(k)?stars.filter(x=>x!==k):[...stars,k];
+      else{
+        const group=order.filter(x=>pbStarred(x)===pbStarred(k));
+        const i=order.indexOf(k),j=order.indexOf(group[group.indexOf(k)+dir]);
+        if(i<0||j<0)return;
+        [order[i],order[j]]=[order[j],order[i]];
+      }
+      pbPersist();pbOptions(k);
     };
     wxEl('pbRemove').onclick=()=>{
-      const key=pbStation.value;
-      if(!key.startsWith('jma_'))return;
-      delete pbStations[key];
-      pbStation.selectedOptions[0].remove();pbStation.value='';
-      for(const id of pbStore.keys())if(id.startsWith(key+'@'))pbStore.delete(id);
-      pbRender(pbSaveStations()?'追加地点を一覧から外しました。修正記録は保持します。':'端末への保存に失敗しました。');
+      const k=pbStation.value;
+      if(pbPlaces.jobs.some(j=>j[1]===k)){wxEl('pbManageNote').textContent='業務に登録中です。先に業務の関連付けを解除してください。';return}
+      for(const f of ['order','stars','recent'])pbPlaces[f]=pbPlaces[f].filter(x=>x!==k);
+      for(const id of pbStore.keys())if(id.startsWith(k+'@'))pbStore.delete(id);
+      pbPersist();pbOptions(pbPlaces.recent[0]||pbPlaces.order[0]||'');pbRender();
+      wxEl('pbManageNote').textContent='一覧から外しました。日別の修正記録は保持します。';
     };
+    wxEl('pbJobSave').onclick=()=>{
+      const input=wxEl('pbJobName'),name=input.value.trim(),k=pbStation.value;
+      if(!name||pbPlaces.jobs.some(j=>j[0]===name)){wxEl('pbManageNote').textContent='重複しない業務名を入力してください。';return}
+      pbPlaces.jobs.push([name,k]);input.value='';pbChoose(k,name);
+      wxEl('pbManageNote').textContent='業務を登録しました。';
+    };
+    wxEl('pbProject').onchange=wxEl('pbRunJob').onclick=()=>{
+      const job=pbPlaces.jobs.find(j=>j[0]===wxEl('pbProject').value);
+      if(!job){pbManageState();return}
+      pbChoose(job[1],job[0]);
+      wxEl('pbPlace').open=wxEl('pbManage').open=false;
+      if(!pbStore.has(pbToken()))wxEl('pbFetch').click();
+    };
+    wxEl('pbTransfer').onclick=()=>{pbDialog.close();wxEl('openSettingsTransferBtn').click()};
     const pbFields={
       sky:['天気概況（昼）','',19,null,/^天気概況.*昼/],night:['天気概況（夜）','',20,null,/^天気概況.*夜/],
       mean:['平均気温','℃',6,4,/^平均気温/],hi:['最高気温','℃',7,5,/^最高気温/],lo:['最低気温','℃',8,6,/^最低気温/],
@@ -12099,12 +13750,68 @@
     const pbToken=()=>pbStation.value+'@'+pbMonth.value;
     const pbDates=()=>Array.from({length:pbDays(pbMonth.value)},(_,i)=>pbDate(pbMonth.value,i+1));
     const pbFlag=c=>c?.note&&c.note!=='現象なし';
+    // 比較は元の天気、月報用に選択した天気、書き出しのいずれも変更しない。
+    let pbCompareSeq=0;
+    function pbReference(src){
+      if(src.station)return pbCatalog.get(src.station);
+      const hits=[...pbCatalog.values()].filter(s=>s.name===src.name);
+      return hits.length===1?hits[0]:null;
+    }
+    function pbCompareInit(src){
+      const list=wxEl('pbNeighbor'),note=wxEl('pbCompareNote'),rows=wxEl('pbCompareRows');
+      const point=pbReference(src),token=pbToken()+'|'+src.name;
+      if(list.dataset.from!==token){
+        pbCompareSeq++;list.dataset.from=token;list.replaceChildren();rows.replaceChildren();
+        if(point){
+          for(const s of pbNearest(point,true).filter(s=>s.k!==point.k).slice(0,10)){
+            list.add(new Option(s.name+' ・ '+s.region+'　'+pbDistanceText(s.km),s.k));
+          }
+        }
+        list.hidden=!point;
+        wxEl('pbMatch').disabled=!point;
+        note.textContent=point?'観測所から近い順です。別地点の昼の概況を参考表示し、月報の天気は変更しません。':'地点を特定できません。検索から観測所を選択してください。';
+      }
+      if(rows.childElementCount)pbComparison(src,pbStore.get(list.value+'@'+pbMonth.value));
+    }
+    function pbComparison(src,other){
+      const rows=wxEl('pbCompareRows'),note=wxEl('pbCompareNote');
+      rows.replaceChildren();
+      if(!other){note.textContent='比較先を取得してください。';return}
+      let diff=0,compared=0,available=0;
+      const body=pbDates().filter(d=>d<jmaToday()&&src.rows[d]).map(d=>{
+        const w=pbReport(src,d,'simple'),v=other.rows[d]&&pbAuto(other.rows[d]);
+        const raw=v?.kind==='昼概況'?other.rows[d].sky.value:'';
+        if(raw)available++;
+        const valid=raw&&w.main&&!['要確認','その他'].includes(w.main)&&v.main!=='その他';
+        const different=valid&&v.main!==w.main;
+        if(valid)compared++;if(different)diff++;
+        return '<tr'+(different?' class="pb-diff"':'')+'><td>'+Number(d.slice(-2))+'日'+(different?' ◆':'')+'</td><td>'+escapeHtml(w.text)+(w.kind==='手動'?' ✎':'')+'</td><td>'+escapeHtml(raw||'—')+'</td></tr>';
+      }).join('');
+      note.textContent=available?'主な天気を比較できた '+compared+'日中、◆ 相違 '+diff+'日。別地点の原文は参考のみです。':'この地点は同日の昼の概況がありません。別の候補をお試しください。';
+      rows.innerHTML='<table><thead><tr><th>日付</th><th>'+escapeHtml(src.name)+'（簡易）</th><th>'+escapeHtml(other.name)+'（昼の原文）</th></tr></thead><tbody>'+body+'</tbody></table>';
+    }
+    wxEl('pbNeighbor').onchange=()=>{
+      pbCompareSeq++;wxEl('pbMatch').disabled=false;
+      wxEl('pbCompareRows').replaceChildren();wxEl('pbCompareNote').textContent='比較するボタンで取得します。';
+    };
+    wxEl('pbMatch').onclick=async()=>{
+      const id=++pbCompareSeq,token=pbToken(),src=pbStore.get(token),key=wxEl('pbNeighbor').value;
+      if(!src||!key)return;
+      wxEl('pbMatch').disabled=true;wxEl('pbCompareNote').textContent='気象庁の昼の概況を確認中…';
+      wxEl('pbCompareRows').replaceChildren();
+      try{
+        const other=await pbReadMonth(key,pbMonth.value);
+        if(id===pbCompareSeq&&token===pbToken())pbComparison(src,other);
+      }catch{
+        if(id===pbCompareSeq)wxEl('pbCompareNote').textContent='比較先を取得できません。ほかの地点を選んでください。';
+      }finally{if(id===pbCompareSeq)wxEl('pbMatch').disabled=false}
+    };
+    const pbValid=month=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&month<=jmaToday().slice(0,7)&&month>='1872-01';
     function pbRender(msg=''){
       pbSeq++;
       const month=pbMonth.value,key=pbStation.value,src=pbStore.get(pbToken());
-      const valid=/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&month<=jmaToday().slice(0,7)&&month>='1872-01';
-      const direct=Object.hasOwn(pbStations,key)&&valid;
-      wxEl('pbRemove').hidden=!key.startsWith('jma_');
+      const valid=pbValid(month),direct=Object.hasOwn(pbStations,key)&&valid;
+      if(key==='file'){wxEl('pbProject').value='';pbManageState()}
       wxEl('pbLink').hidden=!direct;
       if(direct)wxEl('pbLink').href=pbUrl(key,month);
       wxEl('pbFetch').disabled=!direct;
@@ -12113,6 +13820,7 @@
       wxEl('pbResult').hidden=!src||!valid;
       wxEl('pbStatus').textContent=msg||(!valid?'対象年月を指定してください。':src?'':direct?'気象庁の日別値を取得するか、CSVを読み込んでください。':key?'この月のCSVがありません。':'観測所を選択するか、対象地点の日別CSVを読み込んでください。');
       if(!src||!valid)return;
+      pbCompareInit(src);
       const dates=pbDates(),rows=dates.map(d=>src.rows[d]),k=pbMetric.value;
       const count=rows.filter(Boolean).length;
       if(!src.rows[pbFocus]||!dates.includes(pbFocus))pbFocus=dates.filter(d=>src.rows[d]).pop()||'';
@@ -12198,13 +13906,13 @@
       }
       if(seq===pbSeq)status.textContent=what==='all'?'見出し付きで全項目をコピーしました。':'1日から月末までコピーしました。Excelの1日目に貼り付けてください。';
     };
-    Object.keys(pbStations).forEach(id=>pbStation.add(new Option(pbStationLabel(id),id)));
+    pbOptions(pbPlaces.recent[0]||'');
     for(const k of ['hi','lo','rain','wind','snow','depth','mean','gust','sun'])pbMetric.add(new Option(pbFields[k][0]+' '+pbFields[k][1],k));
     wxEl('pbOpen').onclick=wxEl('pbObs').onclick=()=>{
       const city=getSelectedCity();
-      if(pbDialog.dataset.city!==city.id){
-        pbStation.value=Object.hasOwn(pbStations,city.id)?city.id:city.name==='新得町'?'shintoku':'';
-        pbDialog.dataset.city=city.id;
+      if(!pbStation.value){
+        pbStation.value=pbPlaces.recent[0]||(pbPlaces.order.includes(city.id)?city.id:pbPlaces.order[0]||'');
+        pbManageState();
       }
       if(!pbMonth.value){
         pbMonth.value=wxTime(jmaToday(),-24).slice(0,7);
@@ -12214,10 +13922,20 @@
     };
     wxEl('pbClose').onclick=()=>pbDialog.close();
     pbDialog.onclose=()=>pbSeq++;
-    pbMonth.onchange=pbStation.onchange=pbMetric.onchange=wxEl('pbFormat').onchange=()=>pbRender();
+    pbStation.onchange=()=>{
+      const k=pbStation.value;
+      if(Object.hasOwn(pbStations,k))pbChoose(k);
+      else{wxEl('pbProject').value='';pbManageState();pbRender()}
+    };
+    function pbChangeMonth(){
+      if(wxEl('pbPlace').open)pbPaint(pbResults);
+      pbRender();
+    }
+    pbMonth.onchange=pbChangeMonth;
+    pbMetric.onchange=wxEl('pbFormat').onchange=()=>pbRender();
     for(const dir of [-1,1])wxEl(dir<0?'pbPrev':'pbNext').onclick=()=>{
       const [y,m]=pbMonth.value.split('-').map(Number);
-      pbMonth.value=new Date(Date.UTC(y,m-1+dir,1)).toISOString().slice(0,7);pbRender();
+      pbMonth.value=new Date(Date.UTC(y,m-1+dir,1)).toISOString().slice(0,7);pbChangeMonth();
     };
     wxEl('pbGrid').onclick=e=>{
       const d=e.target.closest('[data-day]')?.dataset.day;
@@ -12228,20 +13946,19 @@
       }
     };
     wxEl('pbFetch').onclick=async()=>{
-      const key=pbStation.value,month=pbMonth.value,seq=++pbSeq;
+      const key=pbStation.value,month=pbMonth.value;
+      if(!Object.hasOwn(pbStations,key)||!pbValid(month))return;
+      if(pbPlaces.recent[0]!==key)pbChoose(key,wxEl('pbProject').value);
+      const seq=++pbSeq;
       wxEl('pbFetch').disabled=true;wxEl('pbStatus').textContent='日別原表を確認中…';
-      const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
       try{
-        const res=await fetch(pbUrl(key,month),{signal:ctrl.signal,credentials:'omit',cache:'no-store'});
-        if(!res.ok)throw Error();
-        const src=pbHtml(await res.text(),key,month);
-        if(seq!==pbSeq)return;
-        pbStore.set(pbToken(),src);pbRender('日別原表を読み込みました。');
+        await pbReadMonth(key,month,true);
+        if(seq===pbSeq)pbRender('日別原表を読み込みました。');
       }catch(e){
         if(seq!==pbSeq)return;
         wxEl('pbHelp').open=true;
-        pbRender((key.startsWith('jma_')?'追加地点の観測所名とURLを確認してください。訂正は一覧から外して再追加します。':'')+'自動取得できません。下記の手順で日別CSVを読み込んでください。'+(pbStore.has(pbToken())?'前回の取得分を表示中。':''));
-      }finally{clearTimeout(timer)}
+        pbRender((!pbCatalog.has(key)?'観測所名とURLを確認してください。':'')+'自動取得できません。日別CSVをお試しください。'+(pbStore.has(pbToken())?'前回の取得分を表示中。':''));
+      }
     };
     wxEl('pbLoad').onclick=()=>wxEl('pbFile').click();
     wxEl('pbFile').onchange=async e=>{
@@ -12704,7 +14421,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.3';
+    const BOARD_VERSION = 'v22.4';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
