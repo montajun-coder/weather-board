@@ -444,7 +444,7 @@
         border-left: 0;
         border-right: 0;
         border-bottom: 0;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
+        grid-template-columns: repeat(8, minmax(0, 1fr));
         gap: 2px;
         padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
         box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.10);
@@ -1443,6 +1443,30 @@
       background: #0284c7;
       color: #ffffff;
     }
+    /* 8タブ対応（デスクトップ1行表示）＆過去データタブ用ミニバー */
+    @media (min-width: 1024px) {
+      #mainTabsNav { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    }
+    @media (max-width: 639px) {
+      #mainTabsNav .tab-btn { font-size: 9.5px; }
+    }
+    .hist-mode-btn[aria-pressed="true"] {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .hist-bar-track {
+      position: relative;
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .hist-bar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 9999px;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -1711,6 +1735,9 @@
       </button>
       <button type="button" data-tab="observations" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-6 4 2 6-8M7 7h.1"/></svg><span class="tab-label-long">今日・昨日の値</span><span class="tab-label-short">実測</span>
+      </button>
+      <button type="button" data-tab="history" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span class="tab-label-long">過去データ</span><span class="tab-label-short">過去</span>
       </button>
       <button type="button" data-tab="moon" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a9 9 0 0 1-11-12 9.4 9.4 0 1 0 11 12Z M17 3v6m-3-3h6"/></svg><span class="tab-label-long">月齢カレンダー</span><span class="tab-label-short">月齢</span>
@@ -2893,6 +2920,108 @@
       </div>
     </section>
 
+    <!-- タブ8: 過去データ・平年比較（Open-Meteo ERA5 1940年〜） -->
+    <section id="tab-history" class="hidden space-y-5">
+      <div class="card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+              <svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+              <span>過去の天気・平年比較</span>
+            </h2>
+            <p id="histCitySubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">選択中の都市で、去年・過去10年・平年（1991–2020）と比べられます（1940年〜）。</p>
+          </div>
+          <button type="button" id="histRefreshBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition self-start">再取得</button>
+        </div>
+
+        <!-- 4モード切替 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60" role="group" aria-label="過去データの表示モード">
+          <button type="button" data-hmode="day" class="hist-mode-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition" aria-pressed="true">同じ日を比べる</button>
+          <button type="button" data-hmode="month" class="hist-mode-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition" aria-pressed="false">月ごとを見る</button>
+          <button type="button" data-hmode="snow" class="hist-mode-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition" aria-pressed="false">積雪シーズン</button>
+          <button type="button" data-hmode="review" class="hist-mode-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition" aria-pressed="false">月の振り返り</button>
+        </div>
+
+        <!-- 読み込み・エラー -->
+        <div id="histLoading" class="hidden py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          過去アーカイブ（1991〜今年）を取得しています...
+        </div>
+        <div id="histError" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-700 dark:text-rose-200">
+          過去データの取得に失敗しました。しばらくしてから「再取得」をお試しください。
+        </div>
+
+        <!-- モード1: 同じ日を比べる -->
+        <div id="histPaneDay" class="space-y-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="histDayMonth" aria-label="月を選択" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"></select>
+            <select id="histDayDate" aria-label="日を選択" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"></select>
+            <button type="button" id="histDayTodayBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-700/70 hover:bg-sky-100 dark:hover:bg-sky-800/60 transition">今日と同じ日</button>
+          </div>
+          <p id="histDayLead" class="text-xs text-slate-500 dark:text-slate-400">--</p>
+          <div id="histDayCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+          <details id="histTenYearDetails" class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3.5">
+            <summary id="histTenYearSummary" class="text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer select-none">この日の過去10年を見る</summary>
+            <div id="histTenYearBody" class="mt-3 space-y-2"></div>
+          </details>
+
+          <details id="histOtherYearDetails" class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3.5">
+            <summary class="text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer select-none">他の年と比べる（2年前・5年前・10年前・2020年・2000年・1940年〜指定）</summary>
+            <div class="mt-3 space-y-3">
+              <div class="flex items-center gap-2 flex-wrap">
+                <input id="histCustomYearInput" type="number" min="1940" max="2026" placeholder="年（例：1985）" class="min-w-[140px] px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <button type="button" id="histCustomYearBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">この年を追加比較</button>
+                <span id="histCustomYearMsg" class="text-[11px] text-slate-500 dark:text-slate-400"></span>
+              </div>
+              <div id="histOtherYearBody" class="space-y-2"></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- モード2: 月ごとを見る -->
+        <div id="histPaneMonth" class="hidden space-y-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="histMonthSelect" aria-label="比較する月" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"></select>
+            <button type="button" id="histMonthNowBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-700/70 hover:bg-sky-100 dark:hover:bg-sky-800/60 transition">今月</button>
+          </div>
+          <div id="histMonthCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <div id="histMonthTenList" class="space-y-2"></div>
+        </div>
+
+        <!-- モード3: 積雪シーズン -->
+        <div id="histPaneSnow" class="hidden space-y-4">
+          <p id="histSnowLead" class="text-xs text-slate-500 dark:text-slate-400">11月1日〜翌年4月30日の累積降雪量を、今シーズン・昨シーズン・平年（1991–2020）で比べます。</p>
+          <div id="histSnowCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <p class="text-xs font-bold text-slate-800 dark:text-slate-100">シーズン累積降雪量の推移（11月〜4月）</p>
+              <div class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                <span class="inline-flex items-center gap-1"><span class="w-3 rounded-full bg-sky-500 inline-block" style="height:2px"></span>今シーズン</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 rounded-full bg-amber-500 inline-block" style="height:2px"></span>昨シーズン</span>
+                <span class="inline-flex items-center gap-1"><span class="w-3 rounded-full bg-slate-400 inline-block" style="height:2px"></span>平年</span>
+              </div>
+            </div>
+            <div id="histSnowSvgWrap" class="w-full overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <!-- モード4: 月の振り返り -->
+        <div id="histPaneReview" class="hidden space-y-4">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="histReviewYear" aria-label="年を選択" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"></select>
+            <select id="histReviewMonth" aria-label="月を選択" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"></select>
+          </div>
+          <div id="histReviewCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <div id="histReviewDaysGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          <div id="histReviewExtremes" class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 text-xs space-y-1.5 text-slate-700 dark:text-slate-200"></div>
+        </div>
+
+        <p id="histFootnote" class="text-[11px] text-slate-400 dark:text-slate-500">
+          平年は1991〜2020年の平均です。出典：Open-Meteo アーカイブ（ERA5再解析・1940年〜）＋直近は予報・実測値で補完。
+        </p>
+      </div>
+    </section>
+
     <!-- タブ7: 現場（業務用） -->
     <section id="tab-site" class="hidden space-y-5">
       <div class="card p-5 sm:p-6 space-y-4">
@@ -3220,7 +3349,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.8 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.9 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5133,7 +5262,7 @@
           : `tab-btn ${spanCls}px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800`;
       });
 
-      const sections = ['forecast', 'wxmap', 'site', 'observations', 'moon', 'quake', 'road'];
+      const sections = ['forecast', 'wxmap', 'site', 'observations', 'history', 'moon', 'quake', 'road'];
       sections.forEach((sec) => {
         const el = document.getElementById(`tab-${sec}`);
         if (sec === tabName) {
@@ -5171,6 +5300,8 @@
         renderObservations(cities.find((c) => c.id === selectedCityId), weatherDataByCity[selectedCityId]);
       } else if (tabName === 'road') {
         renderRoadSection();
+      } else if (tabName === 'history') {
+        runRenderStep('過去データ', () => openHistoryTab());
       } else if (tabName === 'wxmap') {
         runRenderStep('天気図', () => openWxmapTab());
       } else if (tabName === 'site') {
@@ -11531,6 +11662,679 @@
       }
     }
 
+    /* ===== 過去データ・平年比較（Open-Meteo ERA5 1940年〜 + 直近予報補完） ===== */
+    const histArchiveCache = {};   // cityKey -> { byDate: { 'YYYY-MM-DD': {max,min,mean,prec,snow,code,src} }, fetchedAt }
+    const histExtraYearCache = {}; // `${cityKey}_${year}` -> { byDate }
+    let histMode = 'day';
+    let histInited = false;
+    let histCustomYears = [];
+    let histSeq = 0;
+
+    function histCityKey(city) {
+      return `${city.lat.toFixed(3)},${city.lon.toFixed(3)}`;
+    }
+
+    function initHistoryControls() {
+      if (histInited) return;
+      histInited = true;
+      const now = new Date();
+      const curY = now.getFullYear();
+      const curM = now.getMonth() + 1;
+      const curD = now.getDate();
+
+      const fillMonths = (selId, defM) => {
+        const el = document.getElementById(selId);
+        if (!el) return;
+        el.innerHTML = '';
+        for (let m = 1; m <= 12; m++) {
+          const opt = new Option(`${m}月`, String(m));
+          if (m === defM) opt.selected = true;
+          el.appendChild(opt);
+        }
+      };
+      fillMonths('histDayMonth', curM);
+      fillMonths('histMonthSelect', curM);
+
+      const prevMonthDate = new Date(curY, curM - 2, 1);
+      fillMonths('histReviewMonth', prevMonthDate.getMonth() + 1);
+      const revY = document.getElementById('histReviewYear');
+      if (revY) {
+        revY.innerHTML = '';
+        for (let y = curY; y >= 1991; y--) {
+          const opt = new Option(`${y}年`, String(y));
+          if (y === prevMonthDate.getFullYear()) opt.selected = true;
+          revY.appendChild(opt);
+        }
+      }
+
+      const dayDateSel = document.getElementById('histDayDate');
+      const rebuildDays = (m, keepDay) => {
+        if (!dayDateSel) return;
+        const maxD = new Date(2024, m, 0).getDate(); // 2/29 も選べるよう閏年基準
+        dayDateSel.innerHTML = '';
+        const target = Math.min(keepDay || 1, maxD);
+        for (let d = 1; d <= maxD; d++) {
+          const opt = new Option(`${d}日`, String(d));
+          if (d === target) opt.selected = true;
+          dayDateSel.appendChild(opt);
+        }
+      };
+      rebuildDays(curM, curD);
+
+      const todayBtn = document.getElementById('histDayTodayBtn');
+      if (todayBtn) todayBtn.textContent = `今日（${curM}/${curD}）と同じ日`;
+
+      const customInput = document.getElementById('histCustomYearInput');
+      if (customInput) customInput.max = String(curY);
+
+      document.querySelectorAll('.hist-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          histMode = btn.dataset.hmode;
+          syncHistoryModeUi();
+          renderHistoryView();
+        });
+      });
+      document.getElementById('histDayMonth')?.addEventListener('change', (e) => {
+        rebuildDays(Number(e.target.value), Number(dayDateSel?.value || 1));
+        renderHistoryView();
+      });
+      dayDateSel?.addEventListener('change', () => renderHistoryView());
+      todayBtn?.addEventListener('click', () => {
+        const t = new Date();
+        document.getElementById('histDayMonth').value = String(t.getMonth() + 1);
+        rebuildDays(t.getMonth() + 1, t.getDate());
+        renderHistoryView();
+      });
+      document.getElementById('histMonthSelect')?.addEventListener('change', () => renderHistoryView());
+      document.getElementById('histMonthNowBtn')?.addEventListener('click', () => {
+        document.getElementById('histMonthSelect').value = String(new Date().getMonth() + 1);
+        renderHistoryView();
+      });
+      document.getElementById('histReviewYear')?.addEventListener('change', () => renderHistoryView());
+      document.getElementById('histReviewMonth')?.addEventListener('change', () => renderHistoryView());
+      document.getElementById('histRefreshBtn')?.addEventListener('click', () => openHistoryTab(true));
+      document.getElementById('histCustomYearBtn')?.addEventListener('click', () => addHistCustomYear());
+      customInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); addHistCustomYear(); }
+      });
+    }
+
+    function syncHistoryModeUi() {
+      document.querySelectorAll('.hist-mode-btn').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.hmode === histMode));
+      });
+      document.getElementById('histPaneDay')?.classList.toggle('hidden', histMode !== 'day');
+      document.getElementById('histPaneMonth')?.classList.toggle('hidden', histMode !== 'month');
+      document.getElementById('histPaneSnow')?.classList.toggle('hidden', histMode !== 'snow');
+      document.getElementById('histPaneReview')?.classList.toggle('hidden', histMode !== 'review');
+    }
+
+    function parseOmDailyToMap(json, srcLabel, targetMap) {
+      const d = json && json.daily;
+      if (!d || !Array.isArray(d.time)) return;
+      for (let i = 0; i < d.time.length; i++) {
+        const iso = d.time[i];
+        const max = Number(d.temperature_2m_max?.[i]);
+        const min = Number(d.temperature_2m_min?.[i]);
+        let mean = Number(d.temperature_2m_mean?.[i]);
+        if (!Number.isFinite(mean) && Number.isFinite(max) && Number.isFinite(min)) mean = (max + min) / 2;
+        const prec = Number(d.precipitation_sum?.[i]);
+        const snow = Number(d.snowfall_sum?.[i]);
+        const code = d.weather_code?.[i];
+        if (!Number.isFinite(max) && !Number.isFinite(min) && !Number.isFinite(mean)) continue;
+        // 既存の archive 値を優先し、欠損している直近分のみ recent/forecast で補完
+        if (targetMap[iso] && targetMap[iso].src === 'archive') continue;
+        targetMap[iso] = {
+          max: Number.isFinite(max) ? max : null,
+          min: Number.isFinite(min) ? min : null,
+          mean: Number.isFinite(mean) ? mean : null,
+          prec: Number.isFinite(prec) ? prec : 0,
+          snow: Number.isFinite(snow) ? snow : 0,
+          code: code != null ? Number(code) : null,
+          src: srcLabel
+        };
+      }
+    }
+
+    async function fetchHistoryArchive(city, force = false) {
+      const key = histCityKey(city);
+      const cached = histArchiveCache[key];
+      if (!force && cached && (Date.now() - cached.fetchedAt) < 30 * 60000) {
+        // 最新の予報データがあれば上書き補完だけ更新
+        const liveData = weatherDataByCity[city.id];
+        if (liveData) parseOmDailyToMap(liveData, 'forecast', cached.byDate);
+        return cached;
+      }
+
+      const today = new Date();
+      const archEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 5);
+      const dailyVars = 'temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,weather_code';
+      const archUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=1991-01-01&end_date=${toIsoLocalDay(archEnd)}&daily=${dailyVars}&timezone=auto`;
+      const recentUrl = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&daily=${dailyVars}&past_days=14&forecast_days=2&timezone=auto`;
+
+      const [archRes, recRes] = await Promise.allSettled([
+        fetch(archUrl).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
+        fetch(recentUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      ]);
+      if (archRes.status !== 'fulfilled') throw archRes.reason;
+
+      const byDate = {};
+      parseOmDailyToMap(archRes.value, 'archive', byDate);
+      if (recRes.status === 'fulfilled' && recRes.value) {
+        parseOmDailyToMap(recRes.value, 'recent', byDate);
+      }
+      const liveData = weatherDataByCity[city.id];
+      if (liveData) parseOmDailyToMap(liveData, 'forecast', byDate);
+
+      const entry = { byDate, fetchedAt: Date.now() };
+      histArchiveCache[key] = entry;
+      return entry;
+    }
+
+    async function fetchExtraYear(city, year) {
+      const key = `${histCityKey(city)}_${year}`;
+      if (histExtraYearCache[key]) return histExtraYearCache[key];
+      const dailyVars = 'temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,weather_code';
+      const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=${year}-01-01&end_date=${year}-12-31&daily=${dailyVars}&timezone=auto`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      const byDate = {};
+      parseOmDailyToMap(json, 'archive', byDate);
+      histExtraYearCache[key] = byDate;
+      return byDate;
+    }
+
+    async function addHistCustomYear() {
+      const input = document.getElementById('histCustomYearInput');
+      const msg = document.getElementById('histCustomYearMsg');
+      const curY = new Date().getFullYear();
+      const y = Number(input?.value);
+      if (!Number.isInteger(y) || y < 1940 || y > curY) {
+        if (msg) msg.textContent = `1940〜${curY}の西暦を入力してください`;
+        return;
+      }
+      const city = getSelectedCity();
+      if (!city) return;
+      if (y < 1991) {
+        if (msg) msg.textContent = `${y}年を取得中...`;
+        try {
+          await fetchExtraYear(city, y);
+        } catch (e) {
+          if (msg) msg.textContent = `${y}年の取得に失敗しました`;
+          return;
+        }
+      }
+      if (!histCustomYears.includes(y)) histCustomYears.unshift(y);
+      if (msg) msg.textContent = `${y}年を追加しました`;
+      if (input) input.value = '';
+      renderHistoryView();
+    }
+
+    function histGetRecord(city, byDate, y, m, d) {
+      const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      if (byDate[iso]) return byDate[iso];
+      const extra = histExtraYearCache[`${histCityKey(city)}_${y}`];
+      return extra ? extra[iso] || null : null;
+    }
+
+    function histFmtDiff(val, norm, unit = '℃') {
+      if (!Number.isFinite(val) || !Number.isFinite(norm)) return '';
+      const diff = val - norm;
+      if (Math.abs(diff) < 0.05) return `平年並み（±0${unit}）`;
+      return `平年より ${diff > 0 ? '+' : ''}${diff.toFixed(1)}${unit}`;
+    }
+
+    function histDiffBadgeCls(val, norm) {
+      if (!Number.isFinite(val) || !Number.isFinite(norm)) return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+      const diff = val - norm;
+      if (diff >= 1.5) return 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-200';
+      if (diff <= -1.5) return 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200';
+      return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+    }
+
+    function histAvg(arr) {
+      const valid = arr.filter(Number.isFinite);
+      return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+    }
+
+    function histComputeDayNormal(byDate, m, d) {
+      const maxs = [], mins = [], means = [], precs = [], snows = [];
+      for (let y = 1991; y <= 2020; y++) {
+        const r = byDate[`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`];
+        if (!r) continue;
+        if (Number.isFinite(r.max)) maxs.push(r.max);
+        if (Number.isFinite(r.min)) mins.push(r.min);
+        if (Number.isFinite(r.mean)) means.push(r.mean);
+        if (Number.isFinite(r.prec)) precs.push(r.prec);
+        if (Number.isFinite(r.snow)) snows.push(r.snow);
+      }
+      return {
+        max: histAvg(maxs),
+        min: histAvg(mins),
+        mean: histAvg(means),
+        prec: histAvg(precs),
+        snow: histAvg(snows)
+      };
+    }
+
+    function renderHistDayMode(city, byDate) {
+      const m = Number(document.getElementById('histDayMonth')?.value || (new Date().getMonth() + 1));
+      const d = Number(document.getElementById('histDayDate')?.value || new Date().getDate());
+      const curY = new Date().getFullYear();
+
+      const lead = document.getElementById('histDayLead');
+      if (lead) lead.textContent = `${city.name}の ${m}月${d}日 を、今年・去年・平年（1991–2020）で比べます。`;
+      const tenSum = document.getElementById('histTenYearSummary');
+      if (tenSum) tenSum.textContent = `この日の過去10年を見る（${m}月${d}日）`;
+
+      const norm = histComputeDayNormal(byDate, m, d);
+      const recThis = histGetRecord(city, byDate, curY, m, d);
+      const recLast = histGetRecord(city, byDate, curY - 1, m, d);
+
+      const renderDayCard = (title, rec, isNormal = false) => {
+        if (!rec || (!Number.isFinite(rec.max) && !Number.isFinite(rec.min))) {
+          return `
+            <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1.5">
+              <p class="text-xs font-bold text-slate-600 dark:text-slate-300">${escapeHtml(title)}</p>
+              <p class="text-xs text-slate-400 dark:text-slate-500 pt-1">この日のデータはまだありません（予報範囲外）</p>
+            </div>`;
+        }
+        const srcTag = !isNormal && rec.src && rec.src !== 'archive'
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">予報・実測補完</span>`
+          : '';
+        const diffTxt = !isNormal ? histFmtDiff(rec.mean, norm.mean) : '30年平均';
+        const diffCls = !isNormal ? histDiffBadgeCls(rec.mean, norm.mean) : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+        const snowTxt = Number.isFinite(rec.snow) && rec.snow > 0.05 ? `降雪 ${rec.snow.toFixed(1)}cm` : `降水 ${Number.isFinite(rec.prec) ? rec.prec.toFixed(1) : '0.0'}mm`;
+        return `
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <p class="text-xs font-bold text-slate-700 dark:text-slate-200">${escapeHtml(title)}</p>
+              ${srcTag}
+            </div>
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${diffCls}">${escapeHtml(diffTxt)}</span>
+            <p class="text-sm font-bold tabular-nums">
+              <span class="text-rose-600 dark:text-rose-400">最高 ${rec.max != null ? rec.max.toFixed(1) : '--'}℃</span>
+              <span class="text-slate-400 mx-1">・</span>
+              <span class="text-sky-600 dark:text-sky-400">最低 ${rec.min != null ? rec.min.toFixed(1) : '--'}℃</span>
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">平均 ${rec.mean != null ? rec.mean.toFixed(1) : '--'}℃ ・ ${snowTxt}</p>
+          </div>`;
+      };
+
+      const cardsEl = document.getElementById('histDayCards');
+      if (cardsEl) {
+        cardsEl.innerHTML =
+          renderDayCard(`${curY}年（今年）`, recThis)
+          + renderDayCard(`${curY - 1}年（去年）`, recLast)
+          + renderDayCard('平年（1991–2020）', norm, true);
+      }
+
+      // 過去10年バー可視化
+      const tenYears = [];
+      for (let y = curY - 1; y >= curY - 10; y--) {
+        const r = histGetRecord(city, byDate, y, m, d);
+        if (r) tenYears.push({ y, ...r });
+      }
+      const tenBody = document.getElementById('histTenYearBody');
+      if (tenBody) {
+        if (tenYears.length === 0) {
+          tenBody.innerHTML = '<p class="text-xs text-slate-400">データがありません。</p>';
+        } else {
+          const allMin = Math.min(...tenYears.map((r) => r.min ?? r.mean ?? 0));
+          const allMax = Math.max(...tenYears.map((r) => r.max ?? r.mean ?? 10));
+          const span = Math.max(1, allMax - allMin);
+          const hottest = tenYears.reduce((a, b) => ((b.max ?? -99) > (a.max ?? -99) ? b : a), tenYears[0]);
+          const coldest = tenYears.reduce((a, b) => ((b.min ?? 99) < (a.min ?? 99) ? b : a), tenYears[0]);
+
+          tenBody.innerHTML = `
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 pb-1">
+              過去10年の極値：最も高い <strong class="text-rose-600 dark:text-rose-400">${hottest.y}年（${hottest.max?.toFixed(1)}℃）</strong> ／ 最も低い <strong class="text-sky-600 dark:text-sky-400">${coldest.y}年（${coldest.min?.toFixed(1)}℃）</strong>
+            </p>` + tenYears.map((r) => {
+              const leftPct = Math.max(0, Math.min(100, (((r.min ?? allMin) - allMin) / span) * 100));
+              const widthPct = Math.max(6, Math.min(100 - leftPct, (((r.max ?? allMax) - (r.min ?? allMin)) / span) * 100));
+              const snowStr = r.snow > 0.05 ? `雪${r.snow.toFixed(1)}cm` : (r.prec > 0.1 ? `雨${r.prec.toFixed(1)}mm` : '');
+              return `
+                <div class="grid grid-cols-12 items-center gap-2 text-xs py-1">
+                  <span class="col-span-2 font-bold text-slate-700 dark:text-slate-200 tabular-nums">${r.y}</span>
+                  <div class="col-span-5">
+                    <div class="hist-bar-track">
+                      <div class="hist-bar-fill bg-sky-500" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%;"></div>
+                    </div>
+                  </div>
+                  <span class="col-span-5 text-right text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                    <span class="text-rose-600 dark:text-rose-400">${r.max?.toFixed(1) ?? '--'}</span> / <span class="text-sky-600 dark:text-sky-400">${r.min?.toFixed(1) ?? '--'}</span>℃ ${snowStr ? `<span class="text-slate-400 ml-1">${snowStr}</span>` : ''}
+                  </span>
+                </div>`;
+            }).join('');
+        }
+      }
+
+      // 他の年と比べる（プリセット＋任意年）
+      const presets = [...new Set([...histCustomYears, curY - 2, curY - 5, curY - 10, 2020, 2000])]
+        .filter((y) => y >= 1940 && y <= curY);
+      const otherBody = document.getElementById('histOtherYearBody');
+      if (otherBody) {
+        otherBody.innerHTML = presets.map((y) => {
+          const r = histGetRecord(city, byDate, y, m, d);
+          if (!r) return `<div class="text-xs text-slate-400">${y}年：データなし</div>`;
+          const diffTxt = histFmtDiff(r.mean, norm.mean);
+          const snowStr = r.snow > 0.05 ? `降雪 ${r.snow.toFixed(1)}cm` : `降水 ${r.prec.toFixed(1)}mm`;
+          return `
+            <div class="rounded-xl bg-white dark:bg-[#11223a] border border-slate-100 dark:border-slate-700/50 px-3 py-2 flex items-center justify-between gap-2 flex-wrap text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-800 dark:text-slate-100 tabular-nums">${y}年</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(diffTxt)}</span>
+              </div>
+              <span class="tabular-nums text-slate-700 dark:text-slate-200">
+                <strong class="text-rose-600 dark:text-rose-400">${r.max?.toFixed(1) ?? '--'}℃</strong> / <strong class="text-sky-600 dark:text-sky-400">${r.min?.toFixed(1) ?? '--'}℃</strong> ・ ${snowStr}
+              </span>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    function histSummarizeMonth(byDate, y, m) {
+      const prefix = `${y}-${String(m).padStart(2, '0')}-`;
+      const rows = [];
+      for (const [iso, r] of Object.entries(byDate)) {
+        if (iso.startsWith(prefix)) rows.push({ iso, ...r });
+      }
+      if (!rows.length) return null;
+      return {
+        days: rows.length,
+        mean: histAvg(rows.map((r) => r.mean)),
+        maxAvg: histAvg(rows.map((r) => r.max)),
+        minAvg: histAvg(rows.map((r) => r.min)),
+        precSum: rows.reduce((a, r) => a + (r.prec || 0), 0),
+        snowSum: rows.reduce((a, r) => a + (r.snow || 0), 0),
+        rows
+      };
+    }
+
+    function histMonthNormal(byDate, m) {
+      const means = [], maxs = [], mins = [], precs = [], snows = [];
+      let iceDays = 0, frostDays = 0, summerDays = 0, hotDays = 0, yrs = 0;
+      for (let y = 1991; y <= 2020; y++) {
+        const s = histSummarizeMonth(byDate, y, m);
+        if (!s || s.days < 20) continue;
+        yrs++;
+        if (Number.isFinite(s.mean)) means.push(s.mean);
+        if (Number.isFinite(s.maxAvg)) maxs.push(s.maxAvg);
+        if (Number.isFinite(s.minAvg)) mins.push(s.minAvg);
+        precs.push(s.precSum);
+        snows.push(s.snowSum);
+        s.rows.forEach((r) => {
+          if (r.max != null && r.max < 0) iceDays++;
+          if (r.min != null && r.min < 0) frostDays++;
+          if (r.max != null && r.max >= 25) summerDays++;
+          if (r.max != null && r.max >= 30) hotDays++;
+        });
+      }
+      return {
+        mean: histAvg(means),
+        maxAvg: histAvg(maxs),
+        minAvg: histAvg(mins),
+        precSum: histAvg(precs),
+        snowSum: histAvg(snows),
+        iceDays: yrs ? iceDays / yrs : 0,
+        frostDays: yrs ? frostDays / yrs : 0,
+        summerDays: yrs ? summerDays / yrs : 0,
+        hotDays: yrs ? hotDays / yrs : 0
+      };
+    }
+
+    function renderHistMonthMode(city, byDate) {
+      const m = Number(document.getElementById('histMonthSelect')?.value || (new Date().getMonth() + 1));
+      const curY = new Date().getFullYear();
+      const norm = histMonthNormal(byDate, m);
+      const curM = histSummarizeMonth(byDate, curY, m);
+      const lastM = histSummarizeMonth(byDate, curY - 1, m);
+
+      const card = (title, s, isNorm = false) => {
+        if (!s || !Number.isFinite(s.mean)) {
+          return `<div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4"><p class="text-xs font-bold text-slate-600 dark:text-slate-300">${title}</p><p class="text-xs text-slate-400 mt-1">データなし</p></div>`;
+        }
+        const diffTxt = isNorm ? '30年平均' : histFmtDiff(s.mean, norm.mean);
+        const diffCls = isNorm ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' : histDiffBadgeCls(s.mean, norm.mean);
+        const dayNote = !isNorm && s.days < 28 ? `（${s.days}日分）` : '';
+        return `
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1.5">
+            <p class="text-xs font-bold text-slate-700 dark:text-slate-200">${title}${dayNote}</p>
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${diffCls}">${diffTxt}</span>
+            <p class="text-base font-bold text-slate-900 dark:text-white tabular-nums">平均 ${s.mean.toFixed(1)}℃</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">降雪 ${s.snowSum?.toFixed(0) ?? 0}cm ・ 降水 ${s.precSum?.toFixed(0) ?? 0}mm</p>
+          </div>`;
+      };
+
+      const cardsEl = document.getElementById('histMonthCards');
+      if (cardsEl) {
+        cardsEl.innerHTML = card(`${curY}年${m}月`, curM) + card(`${curY - 1}年${m}月`, lastM) + card(`平年 ${m}月（1991–2020）`, norm, true);
+      }
+
+      const listEl = document.getElementById('histMonthTenList');
+      if (listEl) {
+        const rows = [];
+        for (let y = curY - 1; y >= curY - 10; y--) {
+          const s = histSummarizeMonth(byDate, y, m);
+          if (s) rows.push({ y, ...s });
+        }
+        listEl.innerHTML = `<p class="text-xs font-bold text-slate-700 dark:text-slate-200 pt-1">過去10年の ${m}月</p>` + rows.map((s) => `
+          <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-800 dark:text-slate-100 tabular-nums">${s.y}年</span>
+            <span class="tabular-nums text-slate-600 dark:text-slate-300">平均 <strong>${s.mean.toFixed(1)}℃</strong>（${histFmtDiff(s.mean, norm.mean)}）</span>
+            <span class="tabular-nums text-slate-500 dark:text-slate-400">雪 ${s.snowSum.toFixed(0)}cm / 雨 ${s.precSum.toFixed(0)}mm</span>
+          </div>`).join('');
+      }
+    }
+
+    function histSeasonSeries(byDate, startYear) {
+      // 11/1 〜 翌4/30（最大181日）の累積降雪量配列を返す
+      const out = [];
+      let cum = 0;
+      const d0 = new Date(startYear, 10, 1);
+      for (let i = 0; i < 181; i++) {
+        const dt = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i);
+        if (dt.getMonth() === 4) break; // 5月に入ったら終了
+        const iso = toIsoLocalDay(dt);
+        const r = byDate[iso];
+        if (!r) { out.push(null); continue; }
+        cum += (r.snow || 0);
+        out.push(cum);
+      }
+      return out;
+    }
+
+    function renderHistSnowMode(city, byDate) {
+      const now = new Date();
+      const seasonY = now.getMonth() >= 10 ? now.getFullYear() : now.getFullYear() - 1;
+      const curSeries = histSeasonSeries(byDate, seasonY);
+      const lastSeries = histSeasonSeries(byDate, seasonY - 1);
+
+      // 1991–2020 平年カーブ
+      const normSeries = new Array(181).fill(null);
+      const normRuns = [];
+      for (let y = 1991; y <= 2019; y++) normRuns.push(histSeasonSeries(byDate, y));
+      for (let i = 0; i < 181; i++) {
+        const vals = normRuns.map((s) => s[i]).filter(Number.isFinite);
+        normSeries[i] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+      }
+
+      // 今シーズンの最新有効インデックス
+      let lastValidIdx = -1;
+      for (let i = curSeries.length - 1; i >= 0; i--) {
+        if (Number.isFinite(curSeries[i])) { lastValidIdx = i; break; }
+      }
+      const curNowVal = lastValidIdx >= 0 ? curSeries[lastValidIdx] : 0;
+      const lastSameVal = lastValidIdx >= 0 && Number.isFinite(lastSeries[lastValidIdx]) ? lastSeries[lastValidIdx] : null;
+      const normSameVal = lastValidIdx >= 0 && Number.isFinite(normSeries[lastValidIdx]) ? normSeries[lastValidIdx] : null;
+      const lastTotal = lastSeries.filter(Number.isFinite).slice(-1)[0] ?? 0;
+      const normTotal = normSeries.filter(Number.isFinite).slice(-1)[0] ?? 0;
+      const pctNorm = normSameVal && normSameVal > 1 ? Math.round((curNowVal / normSameVal) * 100) : null;
+
+      const cardsEl = document.getElementById('histSnowCards');
+      if (cardsEl) {
+        cardsEl.innerHTML = `
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1">
+            <p class="text-xs font-bold text-sky-700 dark:text-sky-300">今シーズン（${seasonY}–${String(seasonY + 1).slice(2)}）</p>
+            <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">${curNowVal.toFixed(0)} cm</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">${pctNorm != null ? `同時期の平年比 ${pctNorm}%` : 'シーズン累積降雪量'}</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1">
+            <p class="text-xs font-bold text-amber-700 dark:text-amber-300">昨シーズン（${seasonY - 1}–${String(seasonY).slice(2)}）</p>
+            <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">${lastSameVal != null ? `${lastSameVal.toFixed(0)} cm` : '--'}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">同時期値 ／ 季合計 ${lastTotal.toFixed(0)} cm</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1">
+            <p class="text-xs font-bold text-slate-600 dark:text-slate-300">平年（1991–2020）</p>
+            <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">${normSameVal != null ? `${normSameVal.toFixed(0)} cm` : '--'}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">同時期値 ／ 季合計 ${normTotal.toFixed(0)} cm</p>
+          </div>`;
+      }
+
+      // SVG 折れ線グラフ
+      const wrap = document.getElementById('histSnowSvgWrap');
+      if (wrap) {
+        const W = 560, H = 170, padL = 36, padR = 14, padT = 14, padB = 24;
+        const maxV = Math.max(20, curNowVal, lastTotal, normTotal) * 1.1;
+        const xOf = (i) => padL + (i / 180) * (W - padL - padR);
+        const yOf = (v) => padT + (1 - v / maxV) * (H - padT - padB);
+        const toPath = (arr) => {
+          let dStr = '';
+          arr.forEach((v, i) => {
+            if (!Number.isFinite(v)) return;
+            dStr += `${dStr ? 'L' : 'M'}${xOf(i).toFixed(1)},${yOf(v).toFixed(1)} `;
+          });
+          return dStr;
+        };
+        const monthsTicks = [[0, '11月'], [30, '12月'], [61, '1月'], [92, '2月'], [120, '3月'], [151, '4月']];
+        const gridLines = [0, 0.5, 1].map((f) => {
+          const v = Math.round(maxV * f);
+          const y = yOf(v);
+          return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity="0.12"/><text x="${padL - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="currentColor" opacity="0.6">${v}</text>`;
+        }).join('');
+        const xTicks = monthsTicks.map(([idx, lbl]) =>
+          `<text x="${xOf(idx).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity="0.65">${lbl}</text>`
+        ).join('');
+
+        wrap.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto text-slate-600 dark:text-slate-300">
+            ${gridLines}
+            ${xTicks}
+            <path d="${toPath(normSeries)}" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3"/>
+            <path d="${toPath(lastSeries)}" fill="none" stroke="#f59e0b" stroke-width="2"/>
+            <path d="${toPath(curSeries)}" fill="none" stroke="#0ea5e9" stroke-width="2.6"/>
+          </svg>`;
+      }
+    }
+
+    function renderHistReviewMode(city, byDate) {
+      const y = Number(document.getElementById('histReviewYear')?.value || new Date().getFullYear());
+      const m = Number(document.getElementById('histReviewMonth')?.value || (new Date().getMonth() + 1));
+      const s = histSummarizeMonth(byDate, y, m);
+      const norm = histMonthNormal(byDate, m);
+
+      const cardsEl = document.getElementById('histReviewCards');
+      const daysEl = document.getElementById('histReviewDaysGrid');
+      const extEl = document.getElementById('histReviewExtremes');
+      if (!s) {
+        if (cardsEl) cardsEl.innerHTML = '<p class="text-xs text-slate-400">この月のデータはありません。</p>';
+        if (daysEl) daysEl.innerHTML = '';
+        if (extEl) extEl.innerHTML = '';
+        return;
+      }
+
+      const precRatio = norm.precSum > 1 ? Math.round((s.precSum / norm.precSum) * 100) : null;
+      const snowRatio = norm.snowSum > 1 ? Math.round((s.snowSum / norm.snowSum) * 100) : null;
+
+      if (cardsEl) {
+        cardsEl.innerHTML = `
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1">
+            <p class="text-xs text-slate-500 dark:text-slate-400">月平均気温（${s.days}日分）</p>
+            <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">${s.mean.toFixed(1)}℃</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">${histFmtDiff(s.mean, norm.mean)}</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1">
+            <p class="text-xs text-slate-500 dark:text-slate-400">月間降水量</p>
+            <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">${s.precSum.toFixed(1)} mm</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">${precRatio != null ? `平年比 ${precRatio}%（平年 ${norm.precSum.toFixed(0)}mm）` : '--'}</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1">
+            <p class="text-xs text-slate-500 dark:text-slate-400">月間降雪量</p>
+            <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">${s.snowSum.toFixed(1)} cm</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">${snowRatio != null ? `平年比 ${snowRatio}%（平年 ${norm.snowSum.toFixed(0)}cm）` : '平年ほぼ降雪なし'}</p>
+          </div>`;
+      }
+
+      const ice = s.rows.filter((r) => r.max != null && r.max < 0).length;
+      const frost = s.rows.filter((r) => r.min != null && r.min < 0).length;
+      const summer = s.rows.filter((r) => r.max != null && r.max >= 25).length;
+      const hot = s.rows.filter((r) => r.max != null && r.max >= 30).length;
+      if (daysEl) {
+        const dBox = (lbl, val, nVal) => `
+          <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">${lbl}</p>
+            <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">${val}日</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">平年 ${nVal.toFixed(1)}日</p>
+          </div>`;
+        daysEl.innerHTML =
+          dBox('真冬日（最高<0℃）', ice, norm.iceDays)
+          + dBox('冬日（最低<0℃）', frost, norm.frostDays)
+          + dBox('夏日（最高≧25℃）', summer, norm.summerDays)
+          + dBox('真夏日（最高≧30℃）', hot, norm.hotDays);
+      }
+
+      const hiDay = s.rows.reduce((a, b) => ((b.max ?? -99) > (a.max ?? -99) ? b : a), s.rows[0]);
+      const loDay = s.rows.reduce((a, b) => ((b.min ?? 99) < (a.min ?? 99) ? b : a), s.rows[0]);
+      const snowDay = s.rows.reduce((a, b) => ((b.snow || 0) > (a.snow || 0) ? b : a), s.rows[0]);
+      const precDay = s.rows.reduce((a, b) => ((b.prec || 0) > (a.prec || 0) ? b : a), s.rows[0]);
+      const fmtD = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
+      if (extEl) {
+        extEl.innerHTML = `
+          <p class="font-bold text-slate-800 dark:text-slate-100">${y}年${m}月の記録ピックアップ</p>
+          <p>・最も暖かかった日：<strong class="text-rose-600 dark:text-rose-400">${fmtD(hiDay.iso)}（最高 ${hiDay.max?.toFixed(1)}℃）</strong></p>
+          <p>・最も寒かった日：<strong class="text-sky-600 dark:text-sky-400">${fmtD(loDay.iso)}（最低 ${loDay.min?.toFixed(1)}℃）</strong></p>
+          <p>・1日最多降雪／降水：${snowDay.snow > 0.1 ? `<strong>${fmtD(snowDay.iso)}（降雪 ${snowDay.snow.toFixed(1)}cm）</strong>` : `<strong>${fmtD(precDay.iso)}（降水 ${precDay.prec.toFixed(1)}mm）</strong>`}</p>`;
+      }
+    }
+
+    function renderHistoryView() {
+      const city = getSelectedCity();
+      if (!city) return;
+      const entry = histArchiveCache[histCityKey(city)];
+      if (!entry) return;
+      if (histMode === 'day') renderHistDayMode(city, entry.byDate);
+      else if (histMode === 'month') renderHistMonthMode(city, entry.byDate);
+      else if (histMode === 'snow') renderHistSnowMode(city, entry.byDate);
+      else if (histMode === 'review') renderHistReviewMode(city, entry.byDate);
+    }
+
+    async function openHistoryTab(force = false) {
+      initHistoryControls();
+      syncHistoryModeUi();
+      const city = getSelectedCity();
+      if (!city) return;
+      const sub = document.getElementById('histCitySubtitle');
+      if (sub) sub.textContent = `${city.name}の過去データと平年（1991–2020）を比較します（1940年〜対応）。`;
+
+      const loading = document.getElementById('histLoading');
+      const err = document.getElementById('histError');
+      err?.classList.add('hidden');
+      loading?.classList.remove('hidden');
+
+      const seq = ++histSeq;
+      try {
+        await fetchHistoryArchive(city, force);
+        if (seq !== histSeq) return;
+        renderHistoryView();
+      } catch (e) {
+        if (seq !== histSeq) return;
+        err?.classList.remove('hidden');
+      } finally {
+        if (seq === histSeq) loading?.classList.add('hidden');
+      }
+    }
+
     /* ===== 現場（業務用）：登録・日没まで・作業可否・日報用天候・積算寒度 ===== */
     const WORK_THRESHOLD_KEY = 'hokkaido_tokyo_work_thresholds_v1';
     const WORK_THRESHOLD_DEFS = [
@@ -15276,6 +16080,8 @@
         runRenderStep('現場', () => renderSiteSection());
       } else if (activeTab === 'quake' && quakeLoaded) {
         runRenderStep('地震情報', () => renderQuakeList());
+      } else if (activeTab === 'history') {
+        openHistoryTab(false);
       } else if (activeTab === 'wxmap') {
         loadWxOverview(false);
         renderWxPressureCard();
@@ -15573,7 +16379,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.8';
+    const BOARD_VERSION = 'v22.9';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
