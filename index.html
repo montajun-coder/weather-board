@@ -354,33 +354,67 @@
       }
       html.dark:not(.simple-mode) #mainTabsNav { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.40); }
     }
+    #toolbarMenuBtn { display: inline-flex; position: relative; }
+    #headerToolbarRow:has(#autoRefreshToggleBtn[aria-pressed="true"]) #toolbarMenuBtn::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #10b981;
+      box-shadow: 0 0 0 2px #ffffff;
+    }
+    html.dark #headerToolbarRow:has(#autoRefreshToggleBtn[aria-pressed="true"]) #toolbarMenuBtn::after {
+      box-shadow: 0 0 0 2px #11223a;
+    }
+    #toolbarExtras:not(.is-open) { display: none; }
+    #toolbarExtras.is-open {
+      display: flex;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 60;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.35rem;
+      min-width: 14.5rem;
+      max-height: 75vh;
+      overflow: auto;
+      padding: 0.65rem;
+      border-radius: 1rem;
+      background: #ffffff;
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+    }
+    html.dark #toolbarExtras.is-open {
+      background: #11223a;
+      border-color: rgba(51, 65, 85, 0.9);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    #toolbarExtras.is-open > .toolbar-menu-heading {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      padding: 0.35rem 0.5rem 0.1rem;
+      user-select: none;
+    }
+    #toolbarExtras.is-open > .toolbar-menu-heading:not(:first-child) {
+      margin-top: 0.25rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid rgba(226, 232, 240, 0.85);
+    }
+    html.dark #toolbarExtras.is-open > .toolbar-menu-heading {
+      color: #94a3b8;
+    }
+    html.dark #toolbarExtras.is-open > .toolbar-menu-heading:not(:first-child) {
+      border-top-color: rgba(51, 65, 85, 0.8);
+    }
+    #toolbarExtras.is-open > button { justify-content: flex-start; padding: 0.55rem 0.75rem; font-size: 0.875rem; }
     @media (max-width: 639px), (max-width: 1024px) and (orientation: portrait) {
-      #toolbarMenuBtn { display: inline-flex; }
-      #toolbarExtras:not(.is-open) { display: none; }
       #lastUpdated { flex-basis: 0%; }
-      #toolbarExtras.is-open {
-        display: flex;
-        position: absolute;
-        right: 0;
-        top: calc(100% + 6px);
-        z-index: 60;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.4rem;
-        min-width: 13.5rem;
-        padding: 0.6rem;
-        border-radius: 1rem;
-        background: #ffffff;
-        border: 1px solid rgba(226, 232, 240, 0.95);
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
-      }
-      html.dark #toolbarExtras.is-open {
-        background: #11223a;
-        border-color: rgba(51, 65, 85, 0.9);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
-      }
-      #toolbarExtras.is-open > span[aria-hidden="true"] { display: none !important; }
-      #toolbarExtras.is-open > button { justify-content: flex-start; padding: 0.6rem 0.75rem; font-size: 0.875rem; }
     }
     @media (max-width: 639px), (max-width: 1024px) and (orientation: portrait) {
       #cityDragHint { display: none; }
@@ -1124,6 +1158,8 @@
     #appContainer :is(#dayPanel,#dayBoard,#radarCard,#hourlyCard,#summaryCard,#conditionDetailCard) {padding:clamp(13px,3vw,22px)}
     #appContainer :is(#dayPanel,#dayBoard,#radarCard,#hourlyCard,#summaryCard,#conditionDetailCard) h3,.cmp-head :is(h2,h3) {font-size:clamp(16px,2vw,18px);font-weight:700;line-height:1.4}
     .wb-line {display:inline-block;flex:none;width:17px;height:17px;vertical-align:-3px}
+    .wb-line-sm {display:inline-block;flex:none;width:14px;height:14px;vertical-align:-2px}
+    .wb-line-lg {display:inline-block;flex:none;width:22px;height:22px;vertical-align:-4px}
     #headerToolbarRow button,#citySelectorSection button:not(.city-pick,.city-pin),#dayPanel .dp-buttons button,#dayBoard #dailyExtraToggle {border-radius:11px;min-height:42px}
     #headerToolbarRow #freshOpen {display:flex;align-items:center;text-align:left;flex:1 1 310px;min-width:0;flex-wrap:wrap;column-gap:9px;color:var(--mute);font-size:12px}
     #freshOpen #lastUpdated {flex:0 1 auto;overflow-wrap:anywhere}
@@ -1489,7 +1525,7 @@
             <h1 class="text-base min-[380px]:text-lg sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight"><span class="sm:hidden">お天気・防災ボード</span><span class="hidden sm:inline">お天気・防災・暮らしの情報ボード</span></h1>
           </div>
           <div class="simple-only flex items-center gap-2 flex-wrap">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-sky-600 text-white shrink-0">📱 簡易版</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-sky-600 text-white shrink-0"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2"/></svg> 簡易版</span>
             <span id="simpleHeaderCity" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">お天気ボード</span>
           </div>
         </div>
@@ -1519,14 +1555,32 @@
           <span id="lastUpdated">最新データを取得しています...</span><span id="freshLabel">更新状況</span>
         </button>
         <div class="ml-auto flex items-center gap-1.5 flex-wrap justify-end">
-          <button id="pbOpen" class="pb-open" type="button" aria-haspopup="dialog">過去・月報</button>
+          <button id="pbOpen" class="pb-open inline-flex items-center gap-1.5" type="button" aria-haspopup="dialog"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4zM8 3v4M16 3v4M4 11h16"/></svg><span>過去・月報</span></button>
           <button id="openLinksBtn" type="button" title="お天気・防災リンク集"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 shadow-sm hover:bg-sky-100 dark:hover:bg-sky-900/60 transition">
             <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg></span>
             <span>リンク集</span>
           </button>
-          <div id="toolbarExtras" class="hidden sm:flex items-center gap-1.5 flex-wrap">
-          <button id="boardSettings" type="button" aria-haspopup="dialog" class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h11M10 12h11M10 19h11M4 4v2M4 11v2M4 18v2"/></svg> 天気の表示設定</button>
+          <div id="toolbarExtras" class="toolbar-popover">
+          <span class="toolbar-menu-heading">表示・動作</span>
+          <button id="themeToggleBtn" type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            <span id="themeIcon"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l-1-1"/></svg></span>
+            <span id="themeLabel">ライト</span>
+          </button>
+          <button id="sceneMotion" type="button" aria-pressed="true" title="雨・雪・霧の背景アニメーションを切替"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            <svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 19h20L14 6l-5 8-3-4-4 9Z M11 11l3 2 3-2"/><circle cx="5" cy="5" r="2.3"/></svg>
+            <span id="sceneMotionLabel">背景の動き</span>
+          </button>
+          <button id="autoRefreshToggleBtn" type="button" aria-pressed="false"
+            title="15分ごとに気象・レーダー・地震情報を自動更新します（画面を見ていない間は停止し、戻ったときに15分以上たっていればすぐ更新）"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            <span id="autoRefreshDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="autoRefreshLabel">自動更新: OFF</span>
+          </button>
+          <span class="toolbar-menu-heading simple-hide">管理・データ</span>
+          <button id="boardSettings" type="button" aria-haspopup="dialog" class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h11M10 12h11M10 19h11M4 4v2M4 11v2M4 18v2"/></svg><span>天気の表示設定</span></button>
           <button id="openCityManagerBtn" type="button"
             class="simple-hide inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
             <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 21H4V4h10v8M8 9h2M8 14h2M18 14v8m-4-4h8"/></svg></span>
@@ -1541,25 +1595,9 @@
             <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg></span>
             <span>ダウンロード</span>
           </button>
-          <button id="themeToggleBtn" type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-            <span id="themeIcon"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></span>
-            <span id="themeLabel">ライト</span>
-          </button>
-          <button id="sceneMotion" type="button" aria-pressed="true" title="雨・雪・霧の背景アニメーションを切替"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M2 19h20L14 6l-5 8-3-4-4 9Z M11 11l3 2 3-2"/><circle cx="5" cy="5" r="2.3"/></svg>
-            <span id="sceneMotionLabel">背景の動き</span>
-          </button>
-          <button id="autoRefreshToggleBtn" type="button" aria-pressed="false"
-            title="15分ごとに気象・レーダー・地震情報を自動更新します（画面を見ていない間は停止し、戻ったときに15分以上たっていればすぐ更新）"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-            <span id="autoRefreshDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-            <span id="autoRefreshLabel">自動更新: OFF</span>
-          </button>
           </div>
-          <button id="toolbarMenuBtn" type="button" aria-expanded="false" aria-controls="toolbarExtras" title="設定メニュー"
-            class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+          <button id="toolbarMenuBtn" type="button" aria-expanded="false" aria-controls="toolbarExtras" title="設定・管理メニュー"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
             <span><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7m4 0h7M3 18h12m4 0h2M3 12h2m4 0h12M10 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg></span>
             <span>設定</span>
           </button>
@@ -1721,15 +1759,15 @@
         <!-- 簡易版用：超コンパクト3チップ（現在積雪深・体感・現在降水量） -->
         <div id="simpleQuickChips" class="simple-only mt-3 grid grid-cols-3 gap-2">
           <div id="simpleChipSnowCard" class="rounded-xl bg-indigo-50/75 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 px-2.5 py-2 text-center">
-            <p class="text-[11px] font-medium text-indigo-700 dark:text-indigo-300">❄️ 現在積雪深</p>
+            <p class="text-[11px] font-medium text-indigo-700 dark:text-indigo-300"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg> 現在積雪深</p>
             <p id="simpleChipSnow" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">---</p>
           </div>
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 px-2.5 py-2 text-center">
-            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">🌡️ 体感温度</p>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0Z"/></svg> 体感温度</p>
             <p id="simpleChipApparent" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">--℃</p>
           </div>
           <div class="rounded-xl bg-sky-50/75 dark:bg-sky-950/40 border border-sky-200/70 dark:border-sky-800/60 px-2.5 py-2 text-center">
-            <p class="text-[11px] font-medium text-sky-700 dark:text-sky-300">💧 現在降水量</p>
+            <p class="text-[11px] font-medium text-sky-700 dark:text-sky-300"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11Z"/></svg> 現在降水量</p>
             <p id="simpleChipPrecip" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">-- mm</p>
           </div>
         </div>
@@ -2117,21 +2155,21 @@
         <div id="conditionAssessGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3">
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
             <div class="flex items-center justify-between gap-1.5">
-              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">🧊 再凍結（路面凍結）</span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9 5l3 2 3-2M9 19l3-2 3 2"/></svg><span>再凍結（路面凍結）</span></span>
               <span id="condIceBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">--</span>
             </div>
             <p id="condIceText" class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">--</p>
           </div>
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
             <div class="flex items-center justify-between gap-1.5">
-              <span id="condNightSnowTitle" class="text-xs font-bold text-slate-700 dark:text-slate-200">🌨️ 今夜〜明朝の降雪</span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6Z M9 19h.01M12 20h.01M15 19h.01"/></svg><span id="condNightSnowTitle">今夜〜明朝の降雪</span></span>
               <span id="condNightSnowBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">-- cm</span>
             </div>
             <p id="condNightSnowText" class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">--</p>
           </div>
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
             <div class="flex items-center justify-between gap-1.5">
-              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">🌀 気圧変動アラート</span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13l4-4M4.6 17a9 9 0 1 1 14.8 0"/></svg><span>気圧変動アラート</span></span>
               <span id="condPressureBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">--</span>
             </div>
             <p id="condPressureText" class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">--</p>
@@ -2179,14 +2217,14 @@
       <div id="simpleFooterBar" class="simple-only card px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-2.5">
         <button type="button" id="simpleToFullBtn"
           class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">
-          <span>📊</span>
+          <span><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-5 4 3 5-7"/></svg></span>
           <span>グラフ・週間予報・観測値・地震・道路を見る（通常版へ）</span>
         </button>
         <div class="flex items-center gap-2">
           <button type="button" id="copySimpleUrlBtn"
             class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
             title="簡易版で直接開けるブックマーク用URL（?mode=simple）をコピー">
-            <span>🔗</span>
+            <span><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg></span>
             <span>簡易版URLをコピー</span>
           </button>
           <span id="copySimpleUrlStatus" class="hidden text-xs font-medium text-emerald-600 dark:text-emerald-400"></span>
@@ -2244,7 +2282,7 @@
         <!-- 観測データの簡易推移グラフ -->
         <div id="obsChartWrap" class="hidden rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3.5 space-y-2.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span id="obsChartTitle" class="text-xs font-bold text-slate-700 dark:text-slate-200">📈 実測値の推移グラフ（気温・降水量）</span>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-5 4 3 5-7"/></svg><span id="obsChartTitle">実測値の推移グラフ（気温・降水量）</span></span>
             <div class="inline-flex flex-wrap rounded-lg bg-white dark:bg-slate-800 p-0.5 border border-slate-200/70 dark:border-slate-700 self-start sm:self-auto">
               <button type="button" data-obschart="temp" class="obs-chart-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-sky-600 text-white transition">気温・降水量</button>
               <button type="button" data-obschart="compare" class="obs-chart-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition">昨日 vs 今日</button>
@@ -2291,7 +2329,7 @@
     <section id="tab-moon" class="hidden space-y-5">
       <div class="card p-5 sm:p-6 space-y-5">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">🌙 月齢と月のカレンダー</h2>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a9 9 0 0 1-11-12 9.4 9.4 0 1 0 11 12Z M17 3v6m-3-3h6"/></svg><span>月齢と月のカレンダー</span></h2>
           <p id="moonCitySubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">選択中の都市（札幌市）での天文計算による目安時刻です</p>
         </div>
 
@@ -2362,7 +2400,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-lg font-bold text-slate-900 dark:text-white">🗺️ 震度分布マップ</h2>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3Z M9 3v15M15 6v15"/></svg><span>震度分布マップ</span></h2>
               <span id="quakeMapTsunamiBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-semibold"></span>
             </div>
             <p id="quakeMapSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">下のリストから地震を選ぶと震源（×）と都道府県別の最大震度を表示します</p>
@@ -2385,7 +2423,7 @@
       <div class="card p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold text-slate-900 dark:text-white">🌋 最近の地震情報</h2>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-11 2 3h4"/></svg><span>最近の地震情報</span></h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">P2P地震情報 API より最新25件を取得。クリックで上の地図に反映します。</p>
           </div>
           <button type="button" id="quakeRefreshBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition self-start">
@@ -2417,7 +2455,7 @@
       <!-- 都市連動 道路状況・ライブカメラリンク -->
       <div class="card p-5 sm:p-6 space-y-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">🚗 道路状況・ライブカメラ</h2>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l2-6h12l2 6M3 11l1-1h16l1 1v7H3ZM5 18v2m14-2v2M6 14h2m8 0h2"/></svg><span>道路状況・ライブカメラ</span></h2>
           <p id="roadCitySubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">選択中の都市（札幌市）周辺の道路情報やライブ映像を別タブで開けます</p>
         </div>
 
@@ -2425,7 +2463,7 @@
           <a id="roadMlitLink" href="https://www.road-info-prvs.mlit.go.jp/roadinfo/content.php?mode=pc&lang=jp&area=00&page=10&table=0&zoom=9&legned=1&ido=43.062077&keido=141.354397" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">🛣️ 道路情報提供システム（周辺地図）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20L9 4M18 20L15 4M12 6v3M12 13v4"/></svg><span>道路情報提供システム（周辺地図）</span></p>
               <p id="roadMlitDesc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">選択中の都市座標を中心に冬の路面・通行止め情報を開きます</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2434,7 +2472,7 @@
           <a href="https://www.jartic.or.jp/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">🚦 JARTIC（日本道路交通情報センター）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v18H8zM12 7h.01M12 12h.01M12 17h.01"/></svg><span>JARTIC（日本道路交通情報センター）</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">全国の高速道路・一般道の渋滞や規制情報を確認します</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2443,7 +2481,7 @@
           <a id="roadYoutubeSearchLink" href="https://www.youtube.com/results?search_query=%E6%9C%AD%E5%B9%8C%E5%B8%82+%E3%83%A9%E3%82%A4%E3%83%96%E3%82%AB%E3%83%A1%E3%83%A9" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p id="roadYoutubeSearchTitle" class="font-bold text-sm text-slate-900 dark:text-white">📹 札幌市のライブカメラ（YouTube検索）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h12v10H3zM15 10l6-3v10l-6-3z"/></svg><span id="roadYoutubeSearchTitle">札幌市のライブカメラ（YouTube検索）</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">街中・道路・空模様のライブ映像をYouTubeで探します</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2452,7 +2490,7 @@
           <a id="roadWebCamSearchLink" href="https://www.google.com/search?q=%E6%9C%AD%E5%B9%8C%E5%B8%82+%E9%81%93%E8%B7%AF+%E3%83%A9%E3%82%A4%E3%83%96%E3%82%AB%E3%83%A1%E3%83%A9" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p id="roadWebCamSearchTitle" class="font-bold text-sm text-slate-900 dark:text-white">📷 札幌市の道路カメラ・静止画検索</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg><span id="roadWebCamSearchTitle">札幌市の道路カメラ・静止画検索</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">国道・峠・自治体などのライブカメラ写真ページを探します</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2461,7 +2499,7 @@
           <a id="roadJmaWarningLink" href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">⚠️ 気象庁 気象警報・注意報</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 20h20L12 3zM12 9v5M12 17h.01"/></svg><span>気象庁 気象警報・注意報</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">大雪・暴風雪・なだれ等の公式発表を確認します</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2470,7 +2508,7 @@
           <a id="roadKikikuruLink" href="https://www.jma.go.jp/bosai/risk/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">🌊 気象庁 キキクル（危険度分布）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 16c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg><span>気象庁 キキクル（危険度分布）</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">大雨による土砂災害・浸水・洪水の危険度を確認します</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2481,7 +2519,7 @@
       <!-- 定番の道路情報サイト（北海道・広域） -->
       <div class="card p-5 sm:p-6 space-y-4">
         <div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">🧭 定番の道路情報サイト（北海道・広域）</h3>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg><span>定番の道路情報サイト（北海道・広域）</span></h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">峠の路面状況・吹雪視界・高速道路の規制確認によく使われる定番ポータルです</p>
         </div>
 
@@ -2489,7 +2527,7 @@
           <a href="https://info-road.hdb.hkd.mlit.go.jp/snowplow/sp/top.html" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">🚜 国道の除雪状況（北海道開発局）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h12l4-4v6H3zM7 16V9h6l2 4M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM16 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg><span>国道の除雪状況（北海道開発局）</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">北海道の国道の除雪作業状況をスマートフォン向けページで確認します</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2498,7 +2536,7 @@
           <a href="https://northern-road.ceri.go.jp/navi/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">❄️ 北の道ナビ（寒地土木研究所）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg><span>北の道ナビ（寒地土木研究所）</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">北海道の峠情報・冬期路面状況・吹雪視界・距離時間検索の総合サイト</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2507,7 +2545,7 @@
           <a href="https://info-road.hdb.hkd.mlit.go.jp/RoadInfo/index.htm" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">🚧 北海道地区 道路情報（北海道開発局）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18v5H3zM6 13v7M18 13v7M7 8l3 5M14 8l3 5"/></svg><span>北海道地区 道路情報（北海道開発局）</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">道内の国道・高規格道路の通行止め・規制・峠カメラを確認します</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2516,7 +2554,7 @@
           <a href="https://www.road-info-prvs.mlit.go.jp/roadinfo/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">🗺️ 道路情報提供システム（国交省 全国版）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3Z M9 3v15M15 6v15"/></svg><span>道路情報提供システム（国交省 全国版）</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">全国の直轄国道・幹線道路の気象・路面・規制マップを開きます</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2525,7 +2563,7 @@
           <a href="https://www.drivetraffic.jp/" target="_blank" rel="noopener noreferrer"
             class="p-4 rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-500 transition flex items-center justify-between gap-3">
             <div>
-              <p class="font-bold text-sm text-slate-900 dark:text-white">🛣️ ドラとら（NEXCO東日本 高速道路情報）</p>
+              <p class="font-bold text-sm text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20L9 4M18 20L15 4M12 6v3M12 13v4"/></svg><span>ドラとら（NEXCO東日本 高速道路情報）</span></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">北海道・東日本の高速道路の通行止め・冬タイヤ規制・ライブカメラ</p>
             </div>
             <span class="text-sky-600 dark:text-sky-400 text-sm font-bold shrink-0">↗</span>
@@ -2536,7 +2574,7 @@
       <!-- お気に入りYouTubeライブ登録・再生 -->
       <div class="card p-5 sm:p-6 space-y-4">
         <div>
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">📺 マイ・ライブカメラ（YouTube登録）</h3>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v12H3zM8 3l4 4 4-4"/></svg><span>マイ・ライブカメラ（YouTube登録）</span></h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">よく見る道路や街のYouTubeライブURLを登録しておくと、ここから再生・ワンクリック確認できます。</p>
         </div>
 
@@ -2571,7 +2609,7 @@
       <div class="card p-5 sm:p-6 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-bold text-slate-900 dark:text-white">🗾 天気図</h2>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3Z M9 3v15M15 6v15"/></svg><span>天気図</span></h2>
             <p id="wxmapStatus" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">気象庁の天気図一覧を取得しています...</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -2606,7 +2644,7 @@
 
         <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <p class="text-sm font-bold text-slate-900 dark:text-white">📝 天気概況 <span id="wxOverviewArea" class="text-xs font-medium text-slate-500 dark:text-slate-400"></span></p>
+            <p class="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13H6zM15 3v5h5M9 13h6M9 17h6"/></svg><span>天気概況</span> <span id="wxOverviewArea" class="text-xs font-medium text-slate-500 dark:text-slate-400"></span></p>
             <span id="wxOverviewTime" class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums"></span>
           </div>
           <p id="wxOverviewHeadline" class="hidden text-sm font-bold text-rose-700 dark:text-rose-300 leading-relaxed"></p>
@@ -2624,7 +2662,7 @@
     <section id="tab-site" class="hidden space-y-5">
       <div class="card p-5 sm:p-6 space-y-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white">🏗️ 現場の登録・切替</h2>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現場の登録・切替</span></h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">調査地点の緯度経度を「現場」として登録すると、天気予報・アメダス・警報がその地点で表示されます（このブラウザに保存・設定の引継ぎにも含まれます）。</p>
         </div>
         <form id="siteForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -2632,7 +2670,7 @@
           <input id="siteJobInput" type="text" maxlength="30" placeholder="業務番号（任意）" class="sm:col-span-3 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <input id="siteCoordInput" type="text" inputmode="text" placeholder="緯度, 経度（10進 または 度分秒）" class="sm:col-span-5 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <div class="sm:col-span-12 flex items-center gap-2 flex-wrap">
-            <button type="button" id="siteUseGpsBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">📍 現在地の座標を入力</button>
+            <button type="button" id="siteUseGpsBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現在地の座標を入力</span></button>
             <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">＋ 現場を登録</button>
             <span id="siteFormMsg" class="hidden text-xs"></span>
           </div>
@@ -2643,7 +2681,7 @@
 
       <div class="card p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 id="siteWorkTitle" class="text-base font-bold text-slate-900 dark:text-white">🦺 作業判断</h3>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15a9 9 0 0 1 6-9M15 6a9 9 0 0 1 6 9M9 11V4h6v7M2 15h20v4H2Z"/></svg><span id="siteWorkTitle">作業判断</span></h3>
           <span id="siteWorkSub" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
         </div>
         <section id="siteTimeline" aria-label="時間帯別の作業目安" tabindex="-1" hidden>
@@ -2666,7 +2704,7 @@
           <p class="text-xs font-bold text-slate-700 dark:text-slate-200">作業可否の目安（<span id="siteWorkHours">8〜17時</span>）</p>
           <div id="siteWorkDays" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
           <details class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 px-3.5 py-2.5">
-            <summary class="text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">⚙️ 判定基準を変更</summary>
+            <summary class="text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M11 16v4"/></svg> 判定基準を変更</summary>
             <div id="siteThresholdForm" class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3"></div>
             <div class="flex items-center gap-2 pt-2.5">
               <button type="button" id="siteThresholdResetBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">初期値に戻す</button>
@@ -2678,7 +2716,7 @@
 
       <div class="card p-5 sm:p-6 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">📝 作業日報用の天候</h3>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13H6zM15 3v5h5M9 13h6M9 17h6"/></svg><span>作業日報用の天候</span></h3>
           <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
             <button type="button" id="reportDayToday" class="px-3 py-1 rounded-lg text-xs font-semibold transition">今日</button>
             <button type="button" id="reportDayYesterday" class="px-3 py-1 rounded-lg text-xs font-semibold transition">昨日</button>
@@ -2686,7 +2724,7 @@
         </div>
         <textarea id="reportText" rows="3" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500 leading-relaxed" aria-label="日報用の天候テキスト（編集できます）"></textarea>
         <div class="flex items-center gap-2 flex-wrap">
-          <button type="button" id="reportCopyBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">📋 コピー</button>
+          <button type="button" id="reportCopyBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h11v12H8zM5 16H4V4h11v1"/></svg><span>コピー</span></button>
           <span id="reportCopyStatus" class="hidden text-xs font-medium text-emerald-600 dark:text-emerald-400"></span>
         </div>
         <p id="reportNote" class="text-[11px] text-slate-400 dark:text-slate-500"></p>
@@ -2694,7 +2732,7 @@
 
       <div class="card p-5 sm:p-6 met-host space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 class="text-base font-bold text-slate-900 dark:text-white">🧊 積算寒度・凍結指数（今シーズン）</h3>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg><span>積算寒度・凍結指数（今シーズン）</span></h3>
           <span id="frostRange" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
         </div>
         <div id="frostSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
@@ -2745,19 +2783,19 @@
         <div class="px-4 sm:px-5 pt-4 pb-3 border-b border-slate-100 dark:border-slate-700 space-y-3" style="padding-top: max(1rem, env(safe-area-inset-top));">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <h3 id="linksTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">🔗 お天気・防災リンク集</h3>
+              <h3 id="linksTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg><span>お天気・防災リンク集</span></h3>
               <p id="linksSubtitle" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">📍印は選択中の都市を中心に開きます</p>
             </div>
             <button type="button" id="linksClose" aria-label="閉じる（Escキー）" class="shrink-0 px-3 py-1.5 rounded-lg text-base font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
           </div>
           <div class="flex gap-2">
             <div class="relative flex-1 min-w-0">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">🔍</span>
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></span>
               <input id="linksSearch" type="search" inputmode="search" autocomplete="off" placeholder="サイト名・キーワード（例：雪、地震、道路、地質）"
                 class="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500" />
             </div>
             <button id="linksRandomBtn" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition">
-              <span>🎲</span><span class="hidden min-[420px]:inline">ランダム</span>
+              <svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l10 10h4M21 7h-4l-3 3M3 17h4l3-3M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span class="hidden min-[420px]:inline">ランダム</span>
             </button>
           </div>
           <div id="linksChips" class="flex gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5 -mx-1 px-1"></div>
@@ -2770,7 +2808,7 @@
       <div class="card w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
           <div>
-            <h3 id="cityManagerTitle" class="text-base font-bold text-slate-900 dark:text-white">⚙️ 都市の追加・削除</h3>
+            <h3 id="cityManagerTitle" class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 21H4V4h10v8M8 9h2M8 14h2M18 14v8m-4-4h8"/></svg><span>都市の追加・削除</span></h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">追加・削除した設定はこのブラウザに自動保存されます。</p>
           </div>
           <button type="button" id="cityManagerClose" aria-label="閉じる（Escキー）" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
@@ -2812,28 +2850,28 @@
       <div class="card w-full max-w-md flex flex-col overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
           <div>
-            <h3 id="downloadTitle" class="text-base font-bold text-slate-900 dark:text-white">⬇️ ボードをダウンロード</h3>
+            <h3 id="downloadTitle" class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg><span>ボードをダウンロード</span></h3>
             <p id="downloadVersionNote" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">公開中の最新版を保存します</p>
           </div>
           <button type="button" id="downloadClose" aria-label="閉じる（Escキー）" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
         </div>
         <div class="p-4 sm:p-5 space-y-2.5 text-sm">
           <button type="button" id="downloadHtmlBtn" class="w-full flex items-center gap-3 text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0d1d34] hover:border-sky-400 dark:hover:border-sky-500 px-3.5 py-3 transition">
-            <span class="text-2xl">📄</span>
+            <span class="text-sky-600 dark:text-sky-400 shrink-0"><svg class="wb-line-lg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13H6zM15 3v5h5M9 13h6M9 17h6"/></svg></span>
             <span class="min-w-0">
               <span class="block font-bold text-slate-900 dark:text-white">HTMLファイル（1つ）</span>
               <span class="block text-xs text-slate-500 dark:text-slate-400">ダブルクリックでそのまま開けます。普段の保存用</span>
             </span>
           </button>
           <a id="downloadZipLink" href="https://github.com/montajun-coder/weather-board/archive/refs/heads/main.zip" class="w-full flex items-center gap-3 text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0d1d34] hover:border-sky-400 dark:hover:border-sky-500 px-3.5 py-3 transition">
-            <span class="text-2xl">🗜️</span>
+            <span class="text-sky-600 dark:text-sky-400 shrink-0"><svg class="wb-line-lg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM12 4v16M10 8h4M10 12h4M10 16h4"/></svg></span>
             <span class="min-w-0">
               <span class="block font-bold text-slate-900 dark:text-white">サイト一式（zip）</span>
               <span class="block text-xs text-slate-500 dark:text-slate-400">アイコン・アプリ化用ファイル込み。バックアップ用</span>
             </span>
           </a>
           <p id="downloadStatus" class="text-xs text-slate-500 dark:text-slate-400 min-h-[1rem]"></p>
-          <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">※登録した都市・設定はファイルに含まれません（このブラウザに保存）。別の端末へ移すときは「💾 設定の引継ぎ」を使ってください。</p>
+          <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">※登録した都市・設定はファイルに含まれません（このブラウザに保存）。別の端末へ移すときは「設定」メニュー内の「設定の引継ぎ」を使ってください。</p>
         </div>
       </div>
     </div>
@@ -2881,7 +2919,7 @@
       <div class="card w-full max-w-lg flex flex-col overflow-hidden">
         <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
           <div>
-            <h3 id="settingsTransferTitle" class="text-base font-bold text-slate-900 dark:text-white">💾 設定の引継ぎ（PC ⇔ タブレット）</h3>
+            <h3 id="settingsTransferTitle" class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-5-5m5 15H3l5 5"/></svg><span>設定の引継ぎ（PC ⇔ タブレット）</span></h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">月報の観測所・業務名・お気に入り・最近の地点、登録都市・現場・並び順・表示状態（選択都市・雨雲濃さ・自動更新）・作業判定基準・YouTubeライブ・テーマ設定を保存／復元できます。月報の日別データと手動修正は対象外です。業務名を含むためファイルの共有先にご注意ください。</p>
           </div>
           <button type="button" id="settingsTransferClose" aria-label="閉じる（Escキー）" class="px-2.5 py-1 rounded-lg text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
@@ -2891,12 +2929,12 @@
             <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">1. この端末の設定を書き出す</p>
             <div class="flex flex-wrap gap-2">
               <button type="button" id="exportSettingsFileBtn"
-                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">
-                📥 ファイルに保存 (.json)
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">
+                <svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg><span>ファイルに保存 (.json)</span>
               </button>
               <button type="button" id="copySettingsBtn"
-                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-                📋 設定テキストをコピー
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                <svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h11v12H8zM5 16H4V4h11v1"/></svg><span>設定テキストをコピー</span>
               </button>
             </div>
           </div>
@@ -2905,7 +2943,7 @@
             <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">2. 別端末の設定を読み込んで復元する</p>
             <div>
               <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
-                <span>📤 ファイルから復元 (.json)</span>
+                <svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-5 5 5-5 5 5M3 16v5h18v-5"/></svg><span>ファイルから復元 (.json)</span>
                 <input id="importSettingsFileInput" type="file" accept=".json,application/json" class="hidden" />
               </label>
             </div>
@@ -2947,7 +2985,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.4 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.5 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5853,7 +5891,7 @@
       let nightSnow;
       if (nightSnowCount !== 10) {
         nightSnow = {
-          title: `🌨️ ${windowLabel}`,
+          title: `${windowLabel}`,
           cm: null,
           level: 'unknown',
           badge: 'データ不足',
@@ -5862,7 +5900,7 @@
         };
       } else if (nightSnowSum >= 15) {
         nightSnow = {
-          title: `🌨️ ${windowLabel}`,
+          title: `${windowLabel}`,
           cm: nightSnowSum,
           level: 'high',
           badge: `${nightSnowSum.toFixed(1)} cm（大雪）`,
@@ -5871,7 +5909,7 @@
         };
       } else if (nightSnowSum >= 5) {
         nightSnow = {
-          title: `🌨️ ${windowLabel}`,
+          title: `${windowLabel}`,
           cm: nightSnowSum,
           level: 'mid',
           badge: `${nightSnowSum.toFixed(1)} cm（降雪予想）`,
@@ -5880,7 +5918,7 @@
         };
       } else if (nightSnowSum >= 1) {
         nightSnow = {
-          title: `🌨️ ${windowLabel}`,
+          title: `${windowLabel}`,
           cm: nightSnowSum,
           level: 'low',
           badge: `${nightSnowSum.toFixed(1)} cm`,
@@ -5889,7 +5927,7 @@
         };
       } else {
         nightSnow = {
-          title: `🌨️ ${windowLabel}`,
+          title: `${windowLabel}`,
           cm: nightSnowSum,
           level: 'none',
           badge: `${nightSnowSum.toFixed(1)} cm`,
@@ -10123,11 +10161,11 @@
 
       document.getElementById('roadYoutubeSearchLink').href =
         `https://www.youtube.com/results?search_query=${encodeURIComponent(city.name + ' ライブカメラ')}`;
-      document.getElementById('roadYoutubeSearchTitle').textContent = `📹 ${city.name}のライブカメラ（YouTube検索）`;
+      document.getElementById('roadYoutubeSearchTitle').textContent = `${city.name}のライブカメラ（YouTube検索）`;
 
       document.getElementById('roadWebCamSearchLink').href =
         `https://www.google.com/search?q=${encodeURIComponent(city.name + ' 道路 ライブカメラ')}`;
-      document.getElementById('roadWebCamSearchTitle').textContent = `📷 ${city.name}の道路カメラ・静止画検索`;
+      document.getElementById('roadWebCamSearchTitle').textContent = `${city.name}の道路カメラ・静止画検索`;
 
       renderRoadLiveList();
     }
@@ -11874,7 +11912,7 @@
       renderSiteList();
       const city = getSelectedCity();
       if (!city) return;
-      document.getElementById('siteWorkTitle').textContent = `🦺 作業判断（${city.kind === 'site' ? '🏗️ ' : ''}${city.name}）`;
+      document.getElementById('siteWorkTitle').textContent = `作業判断（${city.kind === 'site' ? '現場：' : ''}${city.name}）`;
       const data = weatherDataByCity[city.id];
       if (!data) {
         wxEl('siteTimeline').hidden = true;
@@ -14421,7 +14459,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.4';
+    const BOARD_VERSION = 'v22.5';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
