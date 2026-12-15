@@ -1416,6 +1416,33 @@
       font-weight: 700;
       white-space: nowrap;
     }
+    /* 地震タブ拡張（選択都市ピン・地図切替） */
+    .quake-city-pin {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #0284c7;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.45);
+    }
+    .quake-mode-group {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 0.625rem;
+      background: rgba(148, 163, 184, 0.16);
+      gap: 2px;
+    }
+    .quake-mode-btn {
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.5rem;
+      font-size: 11px;
+      font-weight: 600;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .quake-mode-btn[aria-pressed="true"] {
+      background: #0284c7;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -2487,27 +2514,73 @@
 
     <!-- タブ4: 地震情報 + 震度地図 -->
     <section id="tab-quake" class="hidden space-y-5">
+      <!-- 津波予報発令時バナー（P2P codes=552） -->
+      <div id="quakeTsunamiBanner" class="hidden rounded-2xl border-2 border-rose-600 bg-rose-50 dark:bg-rose-950/60 p-4 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <p id="quakeTsunamiBannerTitle" class="text-sm font-bold text-rose-800 dark:text-rose-100">津波予報が発表されています</p>
+          <span id="quakeTsunamiBannerTime" class="text-xs text-rose-700 dark:text-rose-300 tabular-nums">--</span>
+        </div>
+        <p id="quakeTsunamiBannerAreas" class="text-xs text-rose-700 dark:text-rose-200 leading-relaxed">--</p>
+      </div>
+
+      <!-- 24時間サマリー＋連続発生（群発）検知 -->
+      <div id="quakeSummaryCard" class="card p-4 sm:p-5 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">直近24時間の地震</p>
+            <p id="quakeSum24h" class="text-base font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">--</p>
+            <p id="quakeSumPref24h" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">--</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">24時間 最大震度</p>
+            <p id="quakeSumMaxScale" class="text-base font-bold text-slate-900 dark:text-white mt-0.5">--</p>
+            <p id="quakeSumMaxHypo" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">--</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">津波予報ステータス</p>
+            <p id="quakeSumTsunami" class="text-base font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">確認中...</p>
+            <p id="quakeSumTsunamiNote" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">P2P津波予報（codes=552）</p>
+          </div>
+        </div>
+        <div id="quakeSwarmAlert" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-700/70 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 font-medium"></div>
+      </div>
+
       <div id="quakeMapCard" class="card p-5 sm:p-6 space-y-3 scroll-mt-4 transition-shadow">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3Z M9 3v15M15 6v15"/></svg><span>震度分布マップ</span></h2>
               <span id="quakeMapTsunamiBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-semibold"></span>
             </div>
-            <p id="quakeMapSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">下のリストから地震を選ぶと震源（×）と都道府県別の最大震度を表示します</p>
+            <p id="quakeMapSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">下のリストから地震を選ぶと震源（×）と各地の震度・選択都市からの距離を表示します</p>
+            <p id="quakeCityImpact" class="hidden text-xs font-semibold text-sky-700 dark:text-sky-300 mt-1"></p>
           </div>
-          <button type="button" id="quakeMapDetailBtn" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900 transition self-start">
-            各地の震度一覧
-          </button>
+          <div class="flex items-center gap-2 flex-wrap self-start shrink-0">
+            <div class="quake-mode-group" role="group" aria-label="地図表示モード">
+              <button type="button" id="quakeModeSingleBtn" class="quake-mode-btn text-slate-600 dark:text-slate-300" aria-pressed="true">選択1件</button>
+              <button type="button" id="quakeModeAllBtn" class="quake-mode-btn text-slate-600 dark:text-slate-300" aria-pressed="false">最近の震源まとめ</button>
+            </div>
+            <button type="button" id="quakeMapDetailBtn" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900 transition">
+              各地の震度一覧
+            </button>
+          </div>
         </div>
         <div id="quakeMap" class="w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 z-0"></div>
-        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+        <div id="quakeLegendSingle" class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
           <span class="font-semibold text-rose-500">× 震源</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span>選択都市</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-slate-300 inline-block"></span>震度1</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>震度2</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>震度3</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-orange-500 inline-block"></span>震度4</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span>震度5弱以上</span>
+        </div>
+        <div id="quakeLegendAll" class="hidden flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+          <span class="font-semibold text-slate-700 dark:text-slate-200">円の大きさ＝M</span>
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>深さ〜30km（浅発）</span>
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>31〜80km</span>
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>81km〜（深発）</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span>選択都市</span>
         </div>
       </div>
 
@@ -2515,7 +2588,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-11 2 3h4"/></svg><span>最近の地震情報</span></h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">P2P地震情報 API より最新25件を取得。クリックで上の地図に反映します。</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">P2P地震情報 API より最新50件を取得。クリックで上の地図に反映します。</p>
           </div>
           <button type="button" id="quakeRefreshBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition self-start">
             地震情報を更新
@@ -2524,7 +2597,7 @@
 
         <div class="flex flex-wrap gap-2">
           <button type="button" data-qfilter="all" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition">すべて</button>
-          <button type="button" data-qfilter="hokkaido" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition">北海道で震度1以上</button>
+          <button type="button" id="quakePrefFilterBtn" data-qfilter="selectedPref" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition">北海道で震度1以上</button>
           <button type="button" data-qfilter="scale3" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition">震度3以上</button>
         </div>
 
@@ -3076,7 +3149,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.6 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.7 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -3467,6 +3540,8 @@
     let obsDayMode = 'today';
     let obsIntervalMode = 'hourly';
     let quakeFilter = 'all';
+    let quakeMapMode = 'single';
+    let quakeTsunamiList = [];
     let selectedQuakeId = null;
     let weatherDataByCity = {};
     let airQualityByCity = {};
@@ -9252,16 +9327,290 @@
       setTimeout(() => { if (quakeMap) quakeMap.invalidateSize(); }, 300);
     }
 
+    function quakeHaversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = (d) => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function resolveCityPref(city) {
+      if (!city) return '北海道';
+      const prefs = Object.keys(PREF_COORDS);
+      const hay = `${city.region || ''} ${city.name || ''}`;
+      for (const pref of prefs) {
+        if (hay.includes(pref)) return pref;
+      }
+      for (const pref of prefs) {
+        const stem = pref.replace(/[都道府県]$/, '');
+        if (stem.length >= 2 && hay.includes(stem)) return pref;
+      }
+      if (Number.isFinite(city.lat) && Number.isFinite(city.lon)) {
+        let bestPref = '北海道', bestD = Infinity;
+        for (const [pref, coords] of Object.entries(PREF_COORDS)) {
+          const d = quakeHaversineKm(city.lat, city.lon, coords[0], coords[1]);
+          if (d < bestD) { bestD = d; bestPref = pref; }
+        }
+        return bestPref;
+      }
+      return '北海道';
+    }
+
+    function parseQuakeTimeMs(raw) {
+      if (!raw) return NaN;
+      const m = String(raw).match(/(\d{4})[\/-](\d{2})[\/-](\d{2})[\sT](\d{2}):(\d{2})(?::(\d{2}))?/);
+      if (!m) return NaN;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0)).getTime();
+    }
+
+    function fmtQuakeRelative(ms) {
+      if (!Number.isFinite(ms)) return '';
+      const diffMin = Math.round((Date.now() - ms) / 60000);
+      if (diffMin < 1) return 'たった今';
+      if (diffMin < 60) return `${diffMin}分前`;
+      const h = Math.floor(diffMin / 60);
+      if (h < 24) return `${h}時間前`;
+      const d = Math.floor(h / 24);
+      return `${d}日前`;
+    }
+
+    function getCityQuakeImpact(item, city) {
+      const pref = resolveCityPref(city);
+      const pts = item.points || [];
+      const prefPts = pts.filter((p) => p.pref === pref);
+      const prefScale = prefPts.length > 0 ? Math.max(...prefPts.map((p) => p.scale || 0)) : 0;
+
+      const cName = (city && city.name) || '';
+      const isPrefCity = cName === pref;
+      const cityPts = isPrefCity
+        ? prefPts
+        : prefPts.filter((p) => (p.addr || '').includes(cName) || (cName.endsWith('市') && (p.addr || '').includes(cName.slice(0, -1))));
+      const cityScale = cityPts.length > 0 ? Math.max(...cityPts.map((p) => p.scale || 0)) : 0;
+
+      const hypo = (item.earthquake && item.earthquake.hypocenter) || {};
+      let distKm = null;
+      if (city && Number.isFinite(city.lat) && Number.isFinite(city.lon)
+          && hypo.latitude != null && hypo.longitude != null && hypo.latitude !== -200 && hypo.longitude !== -200) {
+        distKm = Math.round(quakeHaversineKm(city.lat, city.lon, hypo.latitude, hypo.longitude));
+      }
+      return { pref, prefScale, cityScale, distKm };
+    }
+
+    function renderQuakeSummaryAndTsunami() {
+      const city = cities.find((c) => c.id === selectedCityId) || cities[0];
+      const selPref = resolveCityPref(city);
+      const nowMs = Date.now();
+      const cutoff = nowMs - 24 * 3600000;
+
+      const recent24 = quakeDataList.filter((item) => {
+        const t = parseQuakeTimeMs((item.earthquake && item.earthquake.time) || item.time);
+        return Number.isFinite(t) && t >= cutoff;
+      });
+      const pref24 = recent24.filter((item) => (item.points || []).some((p) => p.pref === selPref));
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('quakeSum24h', `${recent24.length}件`);
+      setTxt('quakeSumPref24h', `${selPref}で震度1以上：${pref24.length}件`);
+
+      if (recent24.length > 0) {
+        let maxItem = recent24[0];
+        for (const it of recent24) {
+          if (((it.earthquake && it.earthquake.maxScale) || 0) > ((maxItem.earthquake && maxItem.earthquake.maxScale) || 0)) {
+            maxItem = it;
+          }
+        }
+        const mScale = (maxItem.earthquake && maxItem.earthquake.maxScale) || 0;
+        const mHypo = (maxItem.earthquake && maxItem.earthquake.hypocenter && maxItem.earthquake.hypocenter.name) || '震源調査中';
+        setTxt('quakeSumMaxScale', mScale > 0 ? `震度${scaleToText(mScale)}` : '—');
+        setTxt('quakeSumMaxHypo', mHypo);
+      } else {
+        setTxt('quakeSumMaxScale', '観測なし');
+        setTxt('quakeSumMaxHypo', '直近24時間の有感地震なし');
+      }
+
+      // 連続発生（群発・余震）検知：24時間以内に同一震源3回以上
+      const hypoCounts = {};
+      recent24.forEach((item) => {
+        const name = (item.earthquake && item.earthquake.hypocenter && item.earthquake.hypocenter.name) || '';
+        if (!name) return;
+        if (!hypoCounts[name]) hypoCounts[name] = { count: 0, maxScale: 0 };
+        hypoCounts[name].count += 1;
+        hypoCounts[name].maxScale = Math.max(hypoCounts[name].maxScale, (item.earthquake && item.earthquake.maxScale) || 0);
+      });
+      const swarms = Object.entries(hypoCounts)
+        .filter(([, v]) => v.count >= 3)
+        .sort((a, b) => b[1].count - a[1].count);
+
+      const swarmEl = document.getElementById('quakeSwarmAlert');
+      if (swarmEl) {
+        if (swarms.length > 0) {
+          const summaryTxt = swarms.slice(0, 2)
+            .map(([name, v]) => `${name}（24時間で${v.count}回・最大震度${scaleToText(v.maxScale)}）`)
+            .join(' ／ ');
+          swarmEl.textContent = `【連続発生の傾向】${summaryTxt}`;
+          swarmEl.classList.remove('hidden');
+        } else {
+          swarmEl.classList.add('hidden');
+        }
+      }
+
+      // 津波予報（codes=552）ステータス＆バナー
+      const bannerEl = document.getElementById('quakeTsunamiBanner');
+      const sumTsunamiEl = document.getElementById('quakeSumTsunami');
+      const sumTsunamiNote = document.getElementById('quakeSumTsunamiNote');
+      const latestT = Array.isArray(quakeTsunamiList) && quakeTsunamiList.length > 0 ? quakeTsunamiList[0] : null;
+      const gradeMap = { MajorWarning: '大津波警報', Warning: '津波警報', Watch: '津波注意報' };
+      const activeAreas = latestT && latestT.cancelled === false && Array.isArray(latestT.areas)
+        ? latestT.areas.filter((a) => gradeMap[a.grade])
+        : [];
+
+      if (activeAreas.length > 0) {
+        const topGrade = activeAreas.some((a) => a.grade === 'MajorWarning') ? '大津波警報'
+          : activeAreas.some((a) => a.grade === 'Warning') ? '津波警報' : '津波注意報';
+        const areaNames = activeAreas.slice(0, 8).map((a) => `${a.name}（${gradeMap[a.grade]}）`).join('・');
+        const extra = activeAreas.length > 8 ? ` ほか${activeAreas.length - 8}地域` : '';
+        if (sumTsunamiEl) {
+          sumTsunamiEl.textContent = `${topGrade} 発表中`;
+          sumTsunamiEl.className = 'text-base font-bold text-rose-600 dark:text-rose-400 mt-0.5';
+        }
+        if (sumTsunamiNote) sumTsunamiNote.textContent = `対象 ${activeAreas.length}地域（直ちに海岸から離れてください）`;
+        if (bannerEl) {
+          setTxt('quakeTsunamiBannerTitle', `【${topGrade} 発表中】海岸・河口付近から直ちに避難してください`);
+          setTxt('quakeTsunamiBannerTime', (latestT.time || '').slice(5, 16).replace('-', '/'));
+          setTxt('quakeTsunamiBannerAreas', `${areaNames}${extra}`);
+          bannerEl.classList.remove('hidden');
+        }
+      } else {
+        if (sumTsunamiEl) {
+          sumTsunamiEl.textContent = '発表なし';
+          sumTsunamiEl.className = 'text-base font-bold text-emerald-700 dark:text-emerald-300 mt-0.5';
+        }
+        if (sumTsunamiNote) {
+          sumTsunamiNote.textContent = latestT && latestT.cancelled
+            ? `前回予報は解除済み（${(latestT.time || '').slice(5, 16).replace('-', '/')}）`
+            : '現在、津波警報・注意報はありません';
+        }
+        if (bannerEl) bannerEl.classList.add('hidden');
+      }
+    }
+
+    function updateQuakeMapModeUi() {
+      const sBtn = document.getElementById('quakeModeSingleBtn');
+      const aBtn = document.getElementById('quakeModeAllBtn');
+      const legS = document.getElementById('quakeLegendSingle');
+      const legA = document.getElementById('quakeLegendAll');
+      if (sBtn) sBtn.setAttribute('aria-pressed', String(quakeMapMode === 'single'));
+      if (aBtn) aBtn.setAttribute('aria-pressed', String(quakeMapMode === 'all'));
+      if (legS) legS.classList.toggle('hidden', quakeMapMode !== 'single');
+      if (legA) legA.classList.toggle('hidden', quakeMapMode !== 'all');
+    }
+
+    function addSelectedCityPinToQuakeMap(city, bounds) {
+      if (!city || !Number.isFinite(city.lat) || !Number.isFinite(city.lon)) return null;
+      const cCoords = [city.lat, city.lon];
+      const pinIcon = L.divIcon({
+        className: '',
+        html: '<div class="quake-city-pin"></div>',
+        iconSize: [14, 14],
+        iconAnchor: [7, 7]
+      });
+      L.marker(cCoords, { icon: pinIcon, zIndexOffset: 450 })
+        .bindPopup(`<strong>選択中の都市：${escapeHtml(city.name)}</strong>`)
+        .addTo(quakeMarkerLayer);
+      if (bounds) bounds.push(cCoords);
+      return cCoords;
+    }
+
+    function renderQuakeOverviewOnMap(list) {
+      if (!quakeMap || !quakeMarkerLayer) return;
+      quakeMarkerLayer.clearLayers();
+      updateQuakeMapModeUi();
+
+      const city = cities.find((c) => c.id === selectedCityId) || cities[0];
+      const bounds = [];
+      const nowMs = Date.now();
+
+      document.getElementById('quakeMapSubtitle').textContent =
+        `表示中の地震 ${list.length}件の震源をまとめて表示しています（円の大きさ＝M ／ 色＝深さ）`;
+
+      const mapTsunamiEl = document.getElementById('quakeMapTsunamiBadge');
+      if (mapTsunamiEl) mapTsunamiEl.classList.add('hidden');
+      const impactEl = document.getElementById('quakeCityImpact');
+      if (impactEl) impactEl.classList.add('hidden');
+      const detailBtn = document.getElementById('quakeMapDetailBtn');
+      if (detailBtn) detailBtn.classList.add('hidden');
+
+      addSelectedCityPinToQuakeMap(city, bounds);
+
+      list.forEach((item) => {
+        const eq = item.earthquake || {};
+        const hypo = eq.hypocenter || {};
+        if (hypo.latitude == null || hypo.longitude == null || hypo.latitude === -200 || hypo.longitude === -200) return;
+
+        const coords = [hypo.latitude, hypo.longitude];
+        bounds.push(coords);
+        const mag = Number(hypo.magnitude);
+        const depth = Number(hypo.depth);
+        const radius = Number.isFinite(mag) && mag >= 0 ? Math.max(5, Math.min(16, 3 + mag * 1.9)) : 6;
+        const fillColor = !Number.isFinite(depth) || depth < 0 ? '#64748b'
+          : depth <= 30 ? '#f43f5e'
+          : depth <= 80 ? '#f59e0b'
+          : '#0ea5e9';
+        const tMs = parseQuakeTimeMs(eq.time || item.time);
+        const isRecent24 = Number.isFinite(tMs) && (nowMs - tMs) <= 24 * 3600000;
+        const impact = getCityQuakeImpact(item, city);
+        const timeStr = (eq.time || item.time || '').slice(5, 16).replace('-', '/');
+
+        L.circleMarker(coords, {
+          radius,
+          color: isRecent24 ? '#ffffff' : fillColor,
+          weight: isRecent24 ? 1.8 : 1,
+          fillColor,
+          fillOpacity: isRecent24 ? 0.85 : 0.45
+        })
+          .bindPopup(
+            `<strong>${escapeHtml(hypo.name || '震源調査中')}</strong><br>`
+            + `${timeStr}（最大震度${scaleToText(eq.maxScale)}）<br>`
+            + `${escapeHtml(fmtQuakeMag(hypo.magnitude))} / ${escapeHtml(fmtQuakeDepth(hypo.depth))}`
+            + (impact.distKm !== null ? `<br>${escapeHtml(city.name)}から約${impact.distKm}km` : '')
+          )
+          .on('click', () => { selectedQuakeId = item.id; })
+          .addTo(quakeMarkerLayer);
+      });
+
+      if (bounds.length > 0) {
+        quakeMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 7 });
+      }
+    }
+
     function renderQuakeOnMap(item) {
       if (!quakeMap || !quakeMarkerLayer || !item) return;
       quakeMarkerLayer.clearLayers();
+      updateQuakeMapModeUi();
 
+      const city = cities.find((c) => c.id === selectedCityId) || cities[0];
       const eq = item.earthquake || {};
       const hypo = eq.hypocenter || {};
+      const impact = getCityQuakeImpact(item, city);
       const bounds = [];
 
       document.getElementById('quakeMapSubtitle').textContent =
         `${hypo.name || '震源調査中'}（${(eq.time || '').slice(5, 16).replace('-', '/')} / 最大震度${scaleToText(eq.maxScale)} / ${fmtQuakeMag(hypo.magnitude)} / ${fmtQuakeDepth(hypo.depth)}）`;
+
+      const impactEl = document.getElementById('quakeCityImpact');
+      if (impactEl && city) {
+        const distPart = impact.distKm !== null ? `（震源から約${impact.distKm}km）` : '';
+        if (impact.cityScale > 0) {
+          impactEl.textContent = `${city.name}の観測震度：震度${scaleToText(impact.cityScale)}${distPart}`;
+        } else if (impact.prefScale > 0) {
+          impactEl.textContent = `${city.name}での観測なし（${impact.pref} 最大震度${scaleToText(impact.prefScale)}）${distPart}`;
+        } else {
+          impactEl.textContent = `${city.name}での揺れ観測なし${distPart}`;
+        }
+        impactEl.classList.remove('hidden');
+      }
 
       const mapTsunamiEl = document.getElementById('quakeMapTsunamiBadge');
       if (mapTsunamiEl) {
@@ -9322,9 +9671,21 @@
           .addTo(quakeMarkerLayer);
       });
 
+      const cityCoords = addSelectedCityPinToQuakeMap(city, null);
+
       if (hypo.latitude != null && hypo.longitude != null && hypo.latitude !== -200) {
         const hCoords = [hypo.latitude, hypo.longitude];
         bounds.push(hCoords);
+        if (cityCoords && impact.distKm !== null) {
+          L.polyline([hCoords, cityCoords], {
+            color: '#0284c7',
+            weight: 1.5,
+            opacity: 0.55,
+            dashArray: '5, 6'
+          })
+            .bindPopup(`${escapeHtml(city.name)}まで 約${impact.distKm}km`)
+            .addTo(quakeMarkerLayer);
+        }
         const epiIcon = L.divIcon({
           className: 'quake-epicenter-icon',
           html: '×',
@@ -9332,7 +9693,7 @@
           iconAnchor: [12, 12]
         });
         L.marker(hCoords, { icon: epiIcon, zIndexOffset: 500 })
-          .bindPopup(`<strong>震源：${escapeHtml(hypo.name || '調査中')}</strong><br>${escapeHtml(fmtQuakeMag(hypo.magnitude))} / ${escapeHtml(fmtQuakeDepth(hypo.depth))}`)
+          .bindPopup(`<strong>震源：${escapeHtml(hypo.name || '調査中')}</strong><br>${escapeHtml(fmtQuakeMag(hypo.magnitude))} / ${escapeHtml(fmtQuakeDepth(hypo.depth))}${impact.distKm !== null ? `<br>${escapeHtml(city.name)}から約${impact.distKm}km` : ''}`)
           .addTo(quakeMarkerLayer);
       }
 
@@ -9348,9 +9709,17 @@
       loadingEl.classList.remove('hidden');
 
       try {
-        const res = await fetch('https://api.p2pquake.net/v2/history?codes=551&limit=25');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        quakeDataList = await res.json();
+        const [qRes, tRes] = await Promise.allSettled([
+          fetch('https://api.p2pquake.net/v2/history?codes=551&limit=50'),
+          fetch('https://api.p2pquake.net/v2/history?codes=552&limit=5')
+        ]);
+        if (qRes.status !== 'fulfilled' || !qRes.value.ok) {
+          throw new Error(`HTTP ${qRes.status === 'fulfilled' ? qRes.value.status : 'network'}`);
+        }
+        quakeDataList = await qRes.value.json();
+        if (tRes.status === 'fulfilled' && tRes.value.ok) {
+          quakeTsunamiList = await tRes.value.json();
+        }
         quakeLoaded = true;
         if (!selectedQuakeId && quakeDataList.length > 0) {
           selectedQuakeId = quakeDataList[0].id;
@@ -9364,6 +9733,13 @@
     }
 
     function renderQuakeList() {
+      const city = cities.find((c) => c.id === selectedCityId) || cities[0];
+      const selPref = resolveCityPref(city);
+      const prefBtn = document.getElementById('quakePrefFilterBtn');
+      if (prefBtn) prefBtn.textContent = `${selPref}で震度1以上`;
+
+      renderQuakeSummaryAndTsunami();
+
       document.querySelectorAll('.qfilter-btn').forEach((btn) => {
         const on = btn.dataset.qfilter === quakeFilter;
         btn.className = on
@@ -9377,34 +9753,48 @@
       const filtered = quakeDataList.filter((item) => {
         const eq = item.earthquake || {};
         if (quakeFilter === 'scale3' && (eq.maxScale || 0) < 30) return false;
-        if (quakeFilter === 'hokkaido') {
-          const hasHok = (item.points || []).some((p) => p.pref === '北海道');
-          if (!hasHok) return false;
+        if (quakeFilter === 'selectedPref' || quakeFilter === 'hokkaido') {
+          const hasPref = (item.points || []).some((p) => p.pref === selPref);
+          if (!hasPref) return false;
         }
         return true;
       });
 
       if (filtered.length === 0) {
         listEl.innerHTML = `<p class="py-8 text-center text-sm text-slate-400">条件に一致する地震情報はありません。</p>`;
+        if (quakeMapMode === 'all') renderQuakeOverviewOnMap([]);
         return;
       }
 
       const activeItem = filtered.find((x) => x.id === selectedQuakeId) || filtered[0];
       selectedQuakeId = activeItem.id;
-      renderQuakeOnMap(activeItem);
+      if (quakeMapMode === 'all') {
+        renderQuakeOverviewOnMap(filtered);
+      } else {
+        renderQuakeOnMap(activeItem);
+      }
 
       filtered.forEach((item) => {
         const eq = item.earthquake || {};
         const hypo = eq.hypocenter || {};
         const maxScale = eq.maxScale || 0;
-        const hokPoints = (item.points || []).filter((p) => p.pref === '北海道');
-        const hokMax = hokPoints.length > 0 ? Math.max(...hokPoints.map((p) => p.scale || 0)) : 0;
+        const impact = getCityQuakeImpact(item, city);
         const tInfo = getTsunamiInfo(eq.domesticTsunami);
         const isSel = item.id === selectedQuakeId;
 
-        const timeStr = (eq.time || item.time || '').slice(5, 16).replace('-', '/');
+        const rawTime = eq.time || item.time || '';
+        const timeStr = rawTime.slice(5, 16).replace('-', '/');
+        const relStr = fmtQuakeRelative(parseQuakeTimeMs(rawTime));
         const magStr = fmtQuakeMag(hypo.magnitude);
         const depthStr = fmtQuakeDepth(hypo.depth);
+        const distPart = impact.distKm !== null ? ` ・ ${city.name}から約${impact.distKm}km` : '';
+
+        let localBadge = '';
+        if (impact.cityScale > 0) {
+          localBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200">${escapeHtml(city.name)} 震度${scaleToText(impact.cityScale)}</span>`;
+        } else if (impact.prefScale > 0) {
+          localBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(impact.pref)} 最大震度${scaleToText(impact.prefScale)}</span>`;
+        }
 
         const row = document.createElement('div');
         row.className = isSel
@@ -9418,9 +9808,9 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(hypo.name || '震源調査中')}</span>
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${tInfo.badgeCls}">${tInfo.label}</span>
-                ${hokMax > 0 ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300">北海道 最大震度${scaleToText(hokMax)}</span>` : ''}
+                ${localBadge}
               </div>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${timeStr} ・ ${magStr} ・ ${depthStr}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${timeStr}${relStr ? `（${relStr}）` : ''} ・ ${magStr} ・ ${depthStr}${escapeHtml(distPart)}</p>
             </div>
           </button>
           <button type="button" class="detail-quake-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0">
@@ -9429,11 +9819,13 @@
         `;
         row.querySelector('.select-quake-btn').addEventListener('click', () => {
           selectedQuakeId = item.id;
+          quakeMapMode = 'single';
           renderQuakeList();
           scrollToQuakeMap();
         });
         row.querySelector('.detail-quake-btn').addEventListener('click', () => {
           selectedQuakeId = item.id;
+          quakeMapMode = 'single';
           renderQuakeList();
           scrollToQuakeMap();
           openQuakeModal(item);
@@ -14563,6 +14955,8 @@
         runRenderStep('道路・ライブ', () => renderRoadSection());
       } else if (activeTab === 'site') {
         runRenderStep('現場', () => renderSiteSection());
+      } else if (activeTab === 'quake' && quakeLoaded) {
+        runRenderStep('地震情報', () => renderQuakeList());
       } else if (activeTab === 'wxmap') {
         loadWxOverview(false);
       }
@@ -14859,7 +15253,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.6';
+    const BOARD_VERSION = 'v22.7';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -15479,6 +15873,22 @@
         renderQuakeList();
       });
     });
+    const qModeS = document.getElementById('quakeModeSingleBtn');
+    const qModeA = document.getElementById('quakeModeAllBtn');
+    if (qModeS) {
+      qModeS.addEventListener('click', () => {
+        if (quakeMapMode === 'single') return;
+        quakeMapMode = 'single';
+        renderQuakeList();
+      });
+    }
+    if (qModeA) {
+      qModeA.addEventListener('click', () => {
+        if (quakeMapMode === 'all') return;
+        quakeMapMode = 'all';
+        renderQuakeList();
+      });
+    }
     document.getElementById('quakeModalClose').addEventListener('click', () => {
       closeModal('quakeModal');
     });
