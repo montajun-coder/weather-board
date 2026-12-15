@@ -2781,30 +2781,101 @@
               <button type="button" data-wxarea="near" class="wxarea-btn px-3 py-1 rounded-lg text-xs font-semibold transition">日本周辺</button>
               <button type="button" data-wxarea="asia" class="wxarea-btn px-3 py-1 rounded-lg text-xs font-semibold transition">アジア</button>
             </div>
+            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1" role="group" aria-label="天気図の表示方式">
+              <button type="button" id="wxmapModeSingleBtn" class="wxmode-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition" aria-pressed="true">1枚表示</button>
+              <button type="button" id="wxmapModeCompareBtn" class="wxmode-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition" aria-pressed="false">並べて比較</button>
+            </div>
             <button type="button" id="wxmapRefreshBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">更新</button>
             <a href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener noreferrer"
               class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-50 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-200 border border-cyan-200/70 dark:border-cyan-700/60 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 transition">気象庁 天気図 ↗</a>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <button type="button" id="wxmapPrevBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="前の天気図">‹</button>
-          <span id="wxmapKindBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold"></span>
-          <span id="wxmapLabel" class="text-sm font-bold text-slate-800 dark:text-slate-100 tabular-nums">--</span>
-          <button type="button" id="wxmapNextBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="次の天気図">›</button>
-          <span class="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5" aria-hidden="true"></span>
-          <button type="button" data-wxjump="now" class="wxjump-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">最新実況</button>
-          <button type="button" data-wxjump="ft24" class="wxjump-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">24時間予想</button>
-          <button type="button" data-wxjump="ft48" class="wxjump-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">48時間予想</button>
-        </div>
-        <input id="wxmapSlider" type="range" min="0" max="0" value="0" class="w-full accent-sky-500 cursor-pointer" aria-label="天気図の時刻" />
+        <!-- 1枚表示コントロール（再生・速度・コマ送り・スライダー） -->
+        <div id="wxmapSingleControls" class="space-y-2.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="wxmapPlayBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition" aria-pressed="false">▶ 再生</button>
+            <button type="button" id="wxmapSpeedBtn" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="再生速度を切替">ふつう</button>
+            <span class="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5" aria-hidden="true"></span>
+            <button type="button" id="wxmapPrevBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="前の天気図">‹</button>
+            <span id="wxmapKindBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold"></span>
+            <span id="wxmapLabel" class="text-sm font-bold text-slate-800 dark:text-slate-100 tabular-nums">--</span>
+            <button type="button" id="wxmapNextBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="次の天気図">›</button>
+            <span class="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-0.5" aria-hidden="true"></span>
+            <button type="button" data-wxjump="now" class="wxjump-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">最新実況</button>
+            <button type="button" data-wxjump="ft24" class="wxjump-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">24時間予想</button>
+            <button type="button" data-wxjump="ft48" class="wxjump-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">48時間予想</button>
+          </div>
+          <input id="wxmapSlider" type="range" min="0" max="0" value="0" class="w-full accent-sky-500 cursor-pointer" aria-label="天気図の時刻" />
 
-        <a id="wxmapImgLink" href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener noreferrer"
-          class="block rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white">
-          <img id="wxmapImg" alt="天気図" class="w-full h-auto block" />
-        </a>
-        <p id="wxmapImgError" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">天気図の画像を読み込めませんでした。上の「気象庁 天気図 ↗」からご確認ください。</p>
-        <p class="text-[11px] text-slate-400 dark:text-slate-500">※画像をタップすると原寸で開きます。実況天気図は1日数回、予想図は1日2回更新されます。時刻は日本時間。出典：気象庁</p>
+          <a id="wxmapImgLink" href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener noreferrer"
+            class="block rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white">
+            <img id="wxmapImg" alt="天気図" class="w-full h-auto block" />
+          </a>
+          <p id="wxmapImgError" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">天気図の画像を読み込めませんでした。上の「気象庁 天気図 ↗」からご確認ください。</p>
+        </div>
+
+        <!-- 2枚並べて比較（実況 vs 24h/48h予想） -->
+        <div id="wxmapCompareWrap" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <p class="text-xs text-slate-500 dark:text-slate-400">左に最新実況、右に予想図を並べて前線・低気圧の動きを比較できます。</p>
+            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+              <button type="button" data-wxcmp="ft24" class="wxcmp-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">右：24時間予想</button>
+              <button type="button" data-wxcmp="ft48" class="wxcmp-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">右：48時間予想</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0d1d34] overflow-hidden">
+              <div class="px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-700/60">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">最新実況</span>
+                <span id="wxmapCmpNowLabel" class="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">--</span>
+              </div>
+              <a id="wxmapCmpNowLink" href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener noreferrer" class="block bg-white">
+                <img id="wxmapCmpNowImg" alt="最新実況天気図" class="w-full h-auto block" />
+              </a>
+            </div>
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0d1d34] overflow-hidden">
+              <div class="px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-200/70 dark:border-slate-700/60">
+                <span id="wxmapCmpFcBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">24時間予想</span>
+                <span id="wxmapCmpFcLabel" class="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">--</span>
+              </div>
+              <a id="wxmapCmpFcLink" href="https://www.jma.go.jp/bosai/weather_map/" target="_blank" rel="noopener noreferrer" class="block bg-white">
+                <img id="wxmapCmpFcImg" alt="予想天気図" class="w-full h-auto block" />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 dark:text-slate-500">※画像をタップすると原寸で開きます。PCでは ← / → キーでコマ送り、Spaceキーで再生・停止できます。出典：気象庁</p>
+
+        <!-- 選択都市の気圧トレンド連動カード -->
+        <div id="wxPressureCard" class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <p class="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+              <svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+              <span id="wxPresTitle">選択都市の気圧トレンド</span>
+            </p>
+            <span id="wxPresTrendBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">--</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div class="rounded-xl bg-white dark:bg-[#11223a] border border-slate-100 dark:border-slate-700/50 p-2.5">
+              <p class="text-slate-400 text-[11px]">現在の海面気圧</p>
+              <p id="wxPresNow" class="text-sm font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">-- hPa</p>
+              <p id="wxPresDiff6h" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">--</p>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-[#11223a] border border-slate-100 dark:border-slate-700/50 p-2.5">
+              <p class="text-slate-400 text-[11px]">今後24時間の最低気圧</p>
+              <p id="wxPresMin24" class="text-sm font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">-- hPa</p>
+              <p id="wxPresMinTime" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">--</p>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-[#11223a] border border-slate-100 dark:border-slate-700/50 p-2.5">
+              <p class="text-slate-400 text-[11px]">今後24時間の最大風速</p>
+              <p id="wxPresMaxWind" class="text-sm font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">-- m/s</p>
+              <p id="wxPresWindTime" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">--</p>
+            </div>
+          </div>
+          <p id="wxPresComment" class="rounded-lg px-3 py-2 text-xs border bg-white dark:bg-[#11223a] border-slate-200/70 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">天気データ取得後に表示されます。</p>
+        </div>
 
         <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -3149,7 +3220,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.7 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.8 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5076,6 +5147,9 @@
         }
       });
 
+      if (tabName !== 'wxmap' && typeof stopWxmapPlay === 'function') {
+        stopWxmapPlay();
+      }
       if (tabName === 'moon') {
         renderMoonSection();
       } else if (tabName === 'quake') {
@@ -11023,6 +11097,16 @@
     let wxmapArea = 'near';
     let wxmapFrames = [];
     let wxmapIdx = 0;
+    let wxmapViewMode = 'single'; // 'single' | 'compare'
+    let wxmapCompareFc = 'ft24';  // 'ft24' | 'ft48'
+    let wxmapPlayTimer = null;
+    const WXMAP_SPEEDS = [
+      { label: 'ふつう', ms: 1200 },
+      { label: '速い', ms: 700 },
+      { label: 'ゆっくり', ms: 2000 }
+    ];
+    let wxmapSpeedIdx = 0;
+    const wxmapPreloaded = new Set();
 
     // ファイル名中の「Z__C_010000_YYYYMMDDhhmmss_」（UTC）を基準時刻とし、予想図は +24h/+48h を対象時刻とする
     function parseWxmapFrame(name, kind) {
@@ -11069,12 +11153,244 @@
       }
     }
 
+    function stopWxmapPlay() {
+      if (wxmapPlayTimer) {
+        clearInterval(wxmapPlayTimer);
+        wxmapPlayTimer = null;
+      }
+      const btn = document.getElementById('wxmapPlayBtn');
+      if (btn) {
+        btn.textContent = '▶ 再生';
+        btn.setAttribute('aria-pressed', 'false');
+      }
+    }
+
+    function startWxmapPlay() {
+      if (wxmapFrames.length < 2) return;
+      stopWxmapPlay();
+      if (wxmapViewMode !== 'single') {
+        wxmapViewMode = 'single';
+        applyWxmapViewMode();
+      }
+      const btn = document.getElementById('wxmapPlayBtn');
+      if (btn) {
+        btn.textContent = '⏸ 停止';
+        btn.setAttribute('aria-pressed', 'true');
+      }
+      const stepMs = WXMAP_SPEEDS[wxmapSpeedIdx].ms;
+      wxmapPlayTimer = setInterval(() => {
+        if (activeTab !== 'wxmap' || wxmapViewMode !== 'single' || wxmapFrames.length === 0) {
+          stopWxmapPlay();
+          return;
+        }
+        const nextIdx = (wxmapIdx + 1) % wxmapFrames.length;
+        showWxmapFrame(nextIdx);
+      }, stepMs);
+    }
+
+    function preloadWxmapFrames() {
+      wxmapFrames.forEach((f) => {
+        const url = `${WXMAP_BASE}png/${encodeURIComponent(f.name)}`;
+        if (wxmapPreloaded.has(url)) return;
+        wxmapPreloaded.add(url);
+        const im = new Image();
+        im.src = url;
+      });
+    }
+
+    function renderWxmapCompare() {
+      if (wxmapFrames.length === 0) return;
+      const nowFrame = wxmapFrames[latestWxmapNowIdx()];
+      const fcFrame = wxmapFrames.find((f) => f.kind === wxmapCompareFc)
+        || wxmapFrames.find((f) => f.kind === 'ft24' || f.kind === 'ft48')
+        || nowFrame;
+      const fmtV = (f) => {
+        if (!f) return '--';
+        const v = f.valid;
+        return `${v.getMonth() + 1}/${v.getDate()}（${WEEKDAYS[v.getDay()]}）${fmtClock(v)}`;
+      };
+      if (nowFrame) {
+        const u1 = `${WXMAP_BASE}png/${encodeURIComponent(nowFrame.name)}`;
+        const img1 = document.getElementById('wxmapCmpNowImg');
+        const lnk1 = document.getElementById('wxmapCmpNowLink');
+        const lbl1 = document.getElementById('wxmapCmpNowLabel');
+        if (img1) img1.src = u1;
+        if (lnk1) lnk1.href = u1;
+        if (lbl1) lbl1.textContent = fmtV(nowFrame);
+      }
+      if (fcFrame) {
+        const u2 = `${WXMAP_BASE}png/${encodeURIComponent(fcFrame.name)}`;
+        const img2 = document.getElementById('wxmapCmpFcImg');
+        const lnk2 = document.getElementById('wxmapCmpFcLink');
+        const lbl2 = document.getElementById('wxmapCmpFcLabel');
+        const bdg2 = document.getElementById('wxmapCmpFcBadge');
+        if (img2) img2.src = u2;
+        if (lnk2) lnk2.href = u2;
+        if (lbl2) lbl2.textContent = fmtV(fcFrame);
+        if (bdg2) bdg2.textContent = WXMAP_KIND_LABEL[fcFrame.kind] || '予想';
+      }
+      document.getElementById('wxmapStatus').textContent =
+        `${WXMAP_AREA_LABEL[wxmapArea]}・並べて比較（最新実況 vs ${WXMAP_KIND_LABEL[fcFrame ? fcFrame.kind : wxmapCompareFc]}）`;
+    }
+
+    function applyWxmapViewMode() {
+      const sWrap = document.getElementById('wxmapSingleControls');
+      const cWrap = document.getElementById('wxmapCompareWrap');
+      if (wxmapViewMode === 'compare') {
+        stopWxmapPlay();
+        if (sWrap) sWrap.classList.add('hidden');
+        if (cWrap) cWrap.classList.remove('hidden');
+        renderWxmapCompare();
+      } else {
+        if (sWrap) sWrap.classList.remove('hidden');
+        if (cWrap) cWrap.classList.add('hidden');
+        if (wxmapFrames.length > 0) showWxmapFrame(wxmapIdx);
+      }
+      syncWxmapButtons();
+    }
+
+    function renderWxPressureCard() {
+      const city = getSelectedCity();
+      const data = city ? weatherDataByCity[city.id] : null;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('wxPresTitle', city ? `${city.name}の気圧トレンド` : '選択都市の気圧トレンド');
+
+      const badge = document.getElementById('wxPresTrendBadge');
+      const comment = document.getElementById('wxPresComment');
+      if (!data || !data.hourly || !Array.isArray(data.hourly.time)) {
+        setTxt('wxPresNow', '-- hPa');
+        setTxt('wxPresDiff6h', '天気データ待ち');
+        setTxt('wxPresMin24', '-- hPa');
+        setTxt('wxPresMinTime', '--');
+        setTxt('wxPresMaxWind', '-- m/s');
+        setTxt('wxPresWindTime', '--');
+        if (badge) {
+          badge.textContent = 'データ待ち';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+        }
+        if (comment) {
+          comment.className = 'rounded-lg px-3 py-2 text-xs border bg-white dark:bg-[#11223a] border-slate-200/70 dark:border-slate-700/60 text-slate-500 dark:text-slate-400';
+          comment.textContent = '天気データを取得すると選択都市の気圧・風速トレンドを表示します。';
+        }
+        return;
+      }
+
+      const h = data.hourly;
+      const curTime = data.current && data.current.time ? String(data.current.time).slice(0, 13) : '';
+      let nowIdx = h.time.findIndex((t) => String(t).slice(0, 13) === curTime);
+      if (nowIdx < 0) {
+        const nowIsoH = toIsoLocalDay(new Date()) + 'T' + String(new Date().getHours()).padStart(2, '0');
+        nowIdx = h.time.findIndex((t) => String(t).slice(0, 13) === nowIsoH);
+      }
+      if (nowIdx < 0) nowIdx = 0;
+
+      const curP = Number(data.current && data.current.pressure_msl != null ? data.current.pressure_msl : h.pressure_msl && h.pressure_msl[nowIdx]);
+      const prev6P = nowIdx >= 6 ? Number(h.pressure_msl && h.pressure_msl[nowIdx - 6]) : NaN;
+      const diff6 = (Number.isFinite(curP) && Number.isFinite(prev6P)) ? (curP - prev6P) : NaN;
+
+      let minP = Infinity, minPTime = '';
+      let maxW = -Infinity, maxWTime = '';
+      const endIdx = Math.min(h.time.length - 1, nowIdx + 24);
+      for (let i = nowIdx; i <= endIdx; i++) {
+        const p = Number(h.pressure_msl && h.pressure_msl[i]);
+        const w = Number(h.wind_speed_10m && h.wind_speed_10m[i]);
+        if (Number.isFinite(p) && p > 800 && p < minP) { minP = p; minPTime = h.time[i]; }
+        if (Number.isFinite(w) && w >= 0 && w > maxW) { maxW = w; maxWTime = h.time[i]; }
+      }
+      const p24 = Number(h.pressure_msl && h.pressure_msl[endIdx]);
+      const diff24 = (Number.isFinite(curP) && Number.isFinite(p24)) ? (p24 - curP) : NaN;
+      const dropMax = (Number.isFinite(curP) && Number.isFinite(minP)) ? (minP - curP) : NaN;
+
+      const fmtSlot = (ts) => {
+        if (!ts) return '--';
+        const m = Number(ts.slice(5, 7));
+        const d = Number(ts.slice(8, 10));
+        const hh = ts.slice(11, 13);
+        return `${m}/${d} ${hh}:00ごろ`;
+      };
+
+      setTxt('wxPresNow', Number.isFinite(curP) ? `${curP.toFixed(1)} hPa` : '-- hPa');
+      setTxt('wxPresDiff6h', Number.isFinite(diff6)
+        ? `6時間前比 ${diff6 >= 0 ? '+' : ''}${diff6.toFixed(1)} hPa`
+        : '6時間前データなし');
+      setTxt('wxPresMin24', Number.isFinite(minP) ? `${minP.toFixed(1)} hPa` : '-- hPa');
+      setTxt('wxPresMinTime', Number.isFinite(minP)
+        ? `${fmtSlot(minPTime)}（現在比 ${dropMax >= 0 ? '+' : ''}${dropMax.toFixed(1)}）`
+        : '--');
+      setTxt('wxPresMaxWind', Number.isFinite(maxW) ? `${maxW.toFixed(1)} m/s` : '-- m/s');
+      setTxt('wxPresWindTime', Number.isFinite(maxW) ? `${fmtSlot(maxWTime)}` : '--');
+
+      const isSharpDrop = (Number.isFinite(dropMax) && dropMax <= -12) || (Number.isFinite(minP) && minP <= 996);
+      const isDropping = Number.isFinite(dropMax) && dropMax <= -6;
+      const isRising = Number.isFinite(diff24) && diff24 >= 6;
+
+      if (isSharpDrop) {
+        if (badge) {
+          badge.textContent = '急降下・荒天注意';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200';
+        }
+        if (comment) {
+          comment.className = 'rounded-lg px-3 py-2 text-xs border bg-rose-50 dark:bg-rose-950/45 border-rose-300/80 dark:border-rose-700/70 text-rose-800 dark:text-rose-200 font-medium';
+          comment.textContent = `【低気圧接近・荒天注意】今後24時間で気圧が大きく低下（最低 ${minP.toFixed(0)}hPa）する見込みです。等圧線の混み合いや強風・荒天に警戒してください。`;
+        }
+      } else if (isDropping) {
+        if (badge) {
+          badge.textContent = '下降傾向';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200';
+        }
+        if (comment) {
+          comment.className = 'rounded-lg px-3 py-2 text-xs border bg-amber-50 dark:bg-amber-950/35 border-amber-200/80 dark:border-amber-700/60 text-amber-900 dark:text-amber-200';
+          comment.textContent = '気圧は下降傾向です。低気圧や前線の接近に伴う天気の下り坂・風の強まりに留意してください。';
+        }
+      } else if (isRising) {
+        if (badge) {
+          badge.textContent = '上昇傾向';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200';
+        }
+        if (comment) {
+          comment.className = 'rounded-lg px-3 py-2 text-xs border bg-white dark:bg-[#11223a] border-slate-200/70 dark:border-slate-700/60 text-slate-600 dark:text-slate-300';
+          comment.textContent = '気圧は上昇傾向です。高気圧の張り出しなどで天気や風は次第に落ち着く流れです。';
+        }
+      } else {
+        if (badge) {
+          badge.textContent = '横ばい';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200';
+        }
+        if (comment) {
+          comment.className = 'rounded-lg px-3 py-2 text-xs border bg-white dark:bg-[#11223a] border-slate-200/70 dark:border-slate-700/60 text-slate-600 dark:text-slate-300';
+          comment.textContent = '今後24時間の気圧変化は比較的緩やかです。';
+        }
+      }
+    }
+
     function syncWxmapButtons() {
       document.querySelectorAll('.wxarea-btn').forEach((b) => {
         const on = b.dataset.wxarea === wxmapArea;
         b.className = on
           ? 'wxarea-btn px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow-sm transition'
           : 'wxarea-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition';
+      });
+      const mS = document.getElementById('wxmapModeSingleBtn');
+      const mC = document.getElementById('wxmapModeCompareBtn');
+      if (mS) {
+        const on = wxmapViewMode === 'single';
+        mS.setAttribute('aria-pressed', String(on));
+        mS.className = on
+          ? 'wxmode-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow-sm transition'
+          : 'wxmode-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition';
+      }
+      if (mC) {
+        const on = wxmapViewMode === 'compare';
+        mC.setAttribute('aria-pressed', String(on));
+        mC.className = on
+          ? 'wxmode-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow-sm transition'
+          : 'wxmode-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition';
+      }
+      document.querySelectorAll('.wxcmp-btn').forEach((b) => {
+        const on = b.dataset.wxcmp === wxmapCompareFc;
+        b.className = on
+          ? 'wxcmp-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow-sm transition'
+          : 'wxcmp-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition';
       });
       const cur = wxmapFrames[wxmapIdx];
       document.querySelectorAll('.wxjump-btn').forEach((b) => {
@@ -11192,6 +11508,7 @@
 
     async function openWxmapTab(force = false) {
       loadWxOverview(force);
+      renderWxPressureCard();
       syncWxmapButtons();
       const statusEl = document.getElementById('wxmapStatus');
       const prevName = wxmapFrames[wxmapIdx]?.name || null;
@@ -11204,9 +11521,11 @@
           statusEl.textContent = '天気図が見つかりませんでした。「気象庁 天気図 ↗」からご確認ください。';
           return;
         }
+        preloadWxmapFrames();
         let idx = prevName ? wxmapFrames.findIndex((f) => f.name === prevName) : -1;
         if (idx < 0 && prevKind && prevKind !== 'now') idx = wxmapFrames.findIndex((f) => f.kind === prevKind);
-        showWxmapFrame(idx >= 0 ? idx : latestWxmapNowIdx());
+        wxmapIdx = idx >= 0 ? idx : latestWxmapNowIdx();
+        applyWxmapViewMode();
       } catch (e) {
         statusEl.textContent = `天気図の一覧を取得できませんでした（${(e && e.message) || e}）。「気象庁 天気図 ↗」からご確認ください。`;
       }
@@ -14959,6 +15278,7 @@
         runRenderStep('地震情報', () => renderQuakeList());
       } else if (activeTab === 'wxmap') {
         loadWxOverview(false);
+        renderWxPressureCard();
       }
     }
 
@@ -15253,7 +15573,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.7';
+    const BOARD_VERSION = 'v22.8';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -15803,10 +16123,53 @@
         if (idx >= 0) showWxmapFrame(idx);
       });
     });
-    document.getElementById('wxmapPrevBtn').addEventListener('click', () => { if (wxmapFrames.length) showWxmapFrame(wxmapIdx - 1); });
-    document.getElementById('wxmapNextBtn').addEventListener('click', () => { if (wxmapFrames.length) showWxmapFrame(wxmapIdx + 1); });
-    document.getElementById('wxmapSlider').addEventListener('input', (e) => showWxmapFrame(Number(e.target.value)));
+    document.getElementById('wxmapPrevBtn').addEventListener('click', () => { stopWxmapPlay(); if (wxmapFrames.length) showWxmapFrame(wxmapIdx - 1); });
+    document.getElementById('wxmapNextBtn').addEventListener('click', () => { stopWxmapPlay(); if (wxmapFrames.length) showWxmapFrame(wxmapIdx + 1); });
+    document.getElementById('wxmapSlider').addEventListener('input', (e) => { stopWxmapPlay(); showWxmapFrame(Number(e.target.value)); });
     document.getElementById('wxmapRefreshBtn').addEventListener('click', () => openWxmapTab(true));
+    const wxPlayBtn = document.getElementById('wxmapPlayBtn');
+    if (wxPlayBtn) {
+      wxPlayBtn.addEventListener('click', () => {
+        if (wxmapPlayTimer) stopWxmapPlay(); else startWxmapPlay();
+      });
+    }
+    const wxSpeedBtn = document.getElementById('wxmapSpeedBtn');
+    if (wxSpeedBtn) {
+      wxSpeedBtn.addEventListener('click', () => {
+        wxmapSpeedIdx = (wxmapSpeedIdx + 1) % WXMAP_SPEEDS.length;
+        wxSpeedBtn.textContent = WXMAP_SPEEDS[wxmapSpeedIdx].label;
+        if (wxmapPlayTimer) startWxmapPlay();
+      });
+    }
+    const wxModeS = document.getElementById('wxmapModeSingleBtn');
+    const wxModeC = document.getElementById('wxmapModeCompareBtn');
+    if (wxModeS) wxModeS.addEventListener('click', () => { if (wxmapViewMode !== 'single') { wxmapViewMode = 'single'; applyWxmapViewMode(); } });
+    if (wxModeC) wxModeC.addEventListener('click', () => { if (wxmapViewMode !== 'compare') { wxmapViewMode = 'compare'; applyWxmapViewMode(); } });
+    document.querySelectorAll('.wxcmp-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        wxmapCompareFc = btn.dataset.wxcmp;
+        renderWxmapCompare();
+        syncWxmapButtons();
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (activeTab !== 'wxmap' || wxmapViewMode !== 'single' || wxmapFrames.length === 0) return;
+      const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (document.querySelector('dialog[open]')) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stopWxmapPlay();
+        showWxmapFrame(wxmapIdx - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stopWxmapPlay();
+        showWxmapFrame(wxmapIdx + 1);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        if (wxmapPlayTimer) stopWxmapPlay(); else startWxmapPlay();
+      }
+    });
 
     // 現場タブ
     document.getElementById('siteForm').addEventListener('submit', (e) => {
