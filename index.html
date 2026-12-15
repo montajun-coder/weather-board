@@ -1390,6 +1390,32 @@
     #pbCompareRows .pb-diff td{background:var(--wb-tint);font-weight:bold}
     #pastBoard .pb-box select{max-width:100%}
     #pbTowns:empty{display:none}
+    /* 月齢タブ拡張（潮回り・観望スコア・薄明） */
+    .moon-tide-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .moon-tide-cell {
+      font-size: 9px;
+      line-height: 1.15;
+      letter-spacing: 0.01em;
+    }
+    .moon-rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.125rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -2329,7 +2355,7 @@
     <section id="tab-moon" class="hidden space-y-5">
       <div class="card p-5 sm:p-6 space-y-5">
         <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a9 9 0 0 1-11-12 9.4 9.4 0 1 0 11 12Z M17 3v6m-3-3h6"/></svg><span>月齢と月のカレンダー</span></h2>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a9 9 0 0 1-11-12 9.4 9.4 0 1 0 11 12Z M17 3v6m-3-3h6"/></svg><span>月齢・潮回り・薄明カレンダー</span></h2>
           <p id="moonCitySubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">選択中の都市（札幌市）での天文計算による目安時刻です</p>
         </div>
 
@@ -2339,20 +2365,82 @@
             <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
               <span id="moonSelectedDateLabel" class="text-xs font-medium text-slate-500 dark:text-slate-400">--</span>
               <span id="moonPhaseBadge" class="text-lg font-bold text-slate-900 dark:text-white">--</span>
+              <span id="moonTideBadge" class="moon-tide-chip bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">--</span>
             </div>
             <p id="moonAgeIllum" class="text-sm text-slate-600 dark:text-slate-300">月齢 -- 日 ・ 輝面率 --%</p>
-            <div class="grid grid-cols-3 gap-2 pt-2 text-xs sm:text-sm">
+            <div id="moonTideNote" class="rounded-xl px-3 py-2 text-xs border bg-white dark:bg-[#11223a] border-slate-200/70 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">潮回り目安を読み込み中...</div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-xs sm:text-sm">
               <div class="rounded-xl bg-white dark:bg-[#11223a] p-2.5 border border-slate-100 dark:border-slate-700/50">
                 <p class="text-slate-400 text-xs">月の出</p>
-                <p id="moonRiseTime" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">--:--</p>
+                <p id="moonRiseTime" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">--:--</p>
               </div>
               <div class="rounded-xl bg-white dark:bg-[#11223a] p-2.5 border border-slate-100 dark:border-slate-700/50">
                 <p class="text-slate-400 text-xs">月の入り</p>
-                <p id="moonSetTime" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">--:--</p>
+                <p id="moonSetTime" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">--:--</p>
               </div>
               <div class="rounded-xl bg-white dark:bg-[#11223a] p-2.5 border border-slate-100 dark:border-slate-700/50">
                 <p class="text-slate-400 text-xs">南中時刻</p>
-                <p id="moonTransitTime" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5">--:--</p>
+                <p id="moonTransitTime" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">--:--</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 天気連動「月見・星空」＆ 太陽「薄明・作業可能時間」 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+                <svg class="wb-line wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M5 19h14"/></svg>
+                <span>夜空の観望おすすめ度</span>
+              </h3>
+              <span id="moonSkyDateTag" class="text-[11px] text-slate-500 dark:text-slate-400">天気連動</span>
+            </div>
+            <div id="moonSkyScoreBox" class="space-y-2.5">
+              <div class="rounded-xl bg-white dark:bg-[#11223a] border border-slate-100 dark:border-slate-700/50 p-3 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">月見おすすめ度</p>
+                  <p id="moonViewDetail" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">--</p>
+                </div>
+                <span id="moonViewRank" class="moon-rank-badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">--</span>
+              </div>
+              <div class="rounded-xl bg-white dark:bg-[#11223a] border border-slate-100 dark:border-slate-700/50 p-3 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">星空おすすめ度</p>
+                  <p id="starViewDetail" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">--</p>
+                </div>
+                <span id="starViewRank" class="moon-rank-badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">--</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+                <svg class="wb-line wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <span>太陽・薄明と作業可能時間</span>
+              </h3>
+              <span id="sunDayDiffBadge" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">--</span>
+            </div>
+            <div class="rounded-xl bg-white dark:bg-[#11223a] border border-slate-100 dark:border-slate-700/50 p-3 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">照明なしの屋外作業目安（市民薄明）</span>
+                <span id="sunTwilightDur" class="text-xs font-bold text-sky-700 dark:text-sky-300 tabular-nums">--</span>
+              </div>
+              <p id="sunTwilightRange" class="text-base font-bold text-slate-900 dark:text-white tabular-nums">--:-- 〜 --:--</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div class="rounded-xl bg-white dark:bg-[#11223a] p-2.5 border border-slate-100 dark:border-slate-700/50">
+                <p class="text-slate-400 text-[11px]">日の出</p>
+                <p id="sunRiseCalc" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">--:--</p>
+              </div>
+              <div class="rounded-xl bg-white dark:bg-[#11223a] p-2.5 border border-slate-100 dark:border-slate-700/50">
+                <p class="text-slate-400 text-[11px]">日の入り</p>
+                <p id="sunSetCalc" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">--:--</p>
+              </div>
+              <div class="rounded-xl bg-white dark:bg-[#11223a] p-2.5 border border-slate-100 dark:border-slate-700/50">
+                <p class="text-slate-400 text-[11px]">昼の長さ</p>
+                <p id="sunDayLength" class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 tabular-nums">--</p>
               </div>
             </div>
           </div>
@@ -2376,9 +2464,12 @@
         </div>
 
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <button type="button" id="moonPrevMonth" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">‹ 前月</button>
-            <h3 id="moonMonthTitle" class="text-base font-bold text-slate-900 dark:text-white">--年--月</h3>
+            <div class="flex items-center gap-2">
+              <h3 id="moonMonthTitle" class="text-base font-bold text-slate-900 dark:text-white">--年--月</h3>
+              <button type="button" id="moonTodayBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-700/70 hover:bg-sky-100 dark:hover:bg-sky-800/60 transition">今日</button>
+            </div>
             <button type="button" id="moonNextMonth" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">翌月 ›</button>
           </div>
           <div class="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 pb-1">
@@ -2387,7 +2478,7 @@
           <div id="moonCalendarGrid" class="grid grid-cols-7 gap-1.5"></div>
           <details class="note-details"><summary class="note-summary">ⓘ 見方・注意</summary>
             <p data-moonnote class="text-xs text-slate-400 dark:text-slate-500">
-            ※日付をクリックするとその日の月齢と月の出・月の入りを上に表示します。数字は21時時点の月齢（直前の新月からの経過日数）、「新月・上弦・満月・下弦」はその瞬間時刻を含む日に表示します（Meeus式・誤差数分）。時刻はお使いの端末のローカル時刻（日本時間など）基準です。
+            ※日付をクリックするとその日の月齢・潮回り・薄明・夜空おすすめ度を上に表示します。数字は21時時点の月齢、「新月・上弦・満月・下弦」はその瞬間時刻を含む日に表示します（Meeus式・誤差数分）。潮回りは月齢ベースの一般的な目安で、実際の潮位・満潮時刻は港や気象条件により異なります。市民薄明（太陽高度 −6°）は屋外で照明なしに行動できる目安です。
           </p>
           </details>
         </div>
@@ -2985,7 +3076,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.5 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.6 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -3544,7 +3635,41 @@
         }
         return res;
       }
-      return { getMoonIllumination, getMoonTimes };
+      function getSunPosition(date, lat, lng) {
+        const lw = rad * -lng, phi = rad * lat, d = toDays(date);
+        const c = sunCoords(d), H = siderealTime(d, lw) - c.ra;
+        return { altitude: altitude(H, phi, c.dec) };
+      }
+      function getSunTimes(date, lat, lng) {
+        const lw = rad * -lng, phi = rad * lat;
+        const noonLocal = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
+        const d = toDays(noonLocal);
+        const n = Math.round(d - 0.0009 - lw / (2 * PI));
+        const ds = 0.0009 + lw / (2 * PI) + n;
+        const M = solarMeanAnomaly(ds);
+        const L = eclipticLongitude(M);
+        const dec = declination(L, 0);
+        const Jnoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+        function approxSetRise(hDeg) {
+          const h0 = hDeg * rad;
+          const cosH = (Math.sin(h0) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+          if (cosH < -1 || cosH > 1 || !Number.isFinite(cosH)) return { rise: null, set: null };
+          const w = Math.acos(cosH);
+          const a = 0.0009 + (w + lw) / (2 * PI) + n;
+          const Jset = J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+          const Jrise = Jnoon - (Jset - Jnoon);
+          return { rise: fromJulian(Jrise), set: fromJulian(Jset) };
+        }
+        const sun = approxSetRise(-0.833);
+        const civil = approxSetRise(-6);
+        return {
+          sunrise: sun.rise,
+          sunset: sun.set,
+          dawn: civil.rise,
+          dusk: civil.set
+        };
+      }
+      return { getMoonIllumination, getMoonPosition, getMoonTimes, getSunPosition, getSunTimes };
     })();
 
     /* ===== 月の主要位相（朔・上弦・望・下弦）の瞬間時刻
@@ -4255,7 +4380,7 @@
     const OM_HOURLY_VARS = [
       'temperature_2m', 'relative_humidity_2m', 'precipitation_probability', 'precipitation', 'snowfall',
       'snow_depth', 'weather_code', 'pressure_msl', 'wind_speed_10m', 'wind_direction_10m', 'sunshine_duration',
-      'rain', 'wind_gusts_10m'
+      'rain', 'wind_gusts_10m', 'cloud_cover'
     ];
     const OM_DAILY_VARS = [
       'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'sunrise', 'sunset',
@@ -8665,27 +8790,300 @@
       return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${darkColor}" stroke="#64748b" stroke-width="0.8"/><path d="${d}" fill="${lightColor}"/></svg>`;
     }
 
+    function getTideInfo(age) {
+      const a = ((age % 29.530588861) + 29.530588861) % 29.530588861;
+      if (a >= 28.0 || a < 2.5 || (a >= 13.5 && a < 17.5)) {
+        return {
+          name: '大潮',
+          level: 'spring',
+          badgeCls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200',
+          cellCls: 'text-sky-600 dark:text-sky-300 font-semibold',
+          desc: '潮位差が最も大きい時期です。沿岸部の作業・磯遊びは満潮時刻に注意してください。'
+        };
+      }
+      if ((a >= 2.5 && a < 6.0) || (a >= 11.5 && a < 13.5) || (a >= 17.5 && a < 21.0) || (a >= 26.5 && a < 28.0)) {
+        return {
+          name: '中潮',
+          level: 'moderate',
+          badgeCls: 'bg-cyan-50 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-200',
+          cellCls: 'text-slate-500 dark:text-slate-400',
+          desc: '潮位差がやや大きい時期です。干満の変化に留意してください。'
+        };
+      }
+      if ((a >= 6.0 && a < 9.5) || (a >= 21.0 && a < 24.5)) {
+        return {
+          name: '小潮',
+          level: 'neap',
+          badgeCls: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+          cellCls: 'text-slate-400 dark:text-slate-500',
+          desc: '潮位差が小さい時期です。干満の差は比較的穏やかです。'
+        };
+      }
+      if ((a >= 9.5 && a < 10.5) || (a >= 24.5 && a < 25.5)) {
+        return {
+          name: '長潮',
+          level: 'long',
+          badgeCls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
+          cellCls: 'text-slate-400 dark:text-slate-500',
+          desc: '潮の満ち引きが最も緩やかな日です。'
+        };
+      }
+      return {
+        name: '若潮',
+        level: 'young',
+        badgeCls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+        cellCls: 'text-emerald-600 dark:text-emerald-400',
+        desc: '潮位差が再び大きくなり始める時期です。'
+      };
+    }
+
+    function fmtDurationHM(ms) {
+      if (!Number.isFinite(ms) || ms <= 0) return '--';
+      const totalMin = Math.round(ms / 60000);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${h}時間${String(m).padStart(2, '0')}分`;
+    }
+
+    function estimateCloudFromWmo(code) {
+      const c = Number(code);
+      if (!Number.isFinite(c)) return 50;
+      if (c === 0) return 5;
+      if (c === 1) return 25;
+      if (c === 2) return 55;
+      if (c === 3) return 90;
+      return 95;
+    }
+
+    function computeSkyViewing(city, dateObj, illumFrac, data) {
+      const hourly = data && data.hourly;
+      if (!hourly || !Array.isArray(hourly.time) || hourly.time.length === 0) {
+        return { available: false, reason: '天気データ取得後に表示されます' };
+      }
+      const dayIso = toIsoLocalDay(dateObj);
+      const nextDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + 1);
+      const nextIso = toIsoLocalDay(nextDate);
+
+      const slots = [];
+      let minPres = Infinity;
+      let maxWind = -Infinity;
+      let hasDayForecast = false;
+
+      for (let i = 0; i < hourly.time.length; i++) {
+        const ts = hourly.time[i];
+        if (!ts) continue;
+        const dPart = ts.slice(0, 10);
+        const hPart = Number(ts.slice(11, 13));
+        if (dPart === dayIso) {
+          hasDayForecast = true;
+          const p = Number(hourly.pressure_msl && hourly.pressure_msl[i]);
+          const w = Number(hourly.wind_speed_10m && hourly.wind_speed_10m[i]);
+          if (Number.isFinite(p) && p > 800) minPres = Math.min(minPres, p);
+          if (Number.isFinite(w) && w >= 0) maxWind = Math.max(maxWind, w);
+        }
+        const isEvening = dPart === dayIso && hPart >= 18;
+        const isLateNight = dPart === nextIso && hPart <= 5;
+        if (!isEvening && !isLateNight) continue;
+
+        const dt = new Date(
+          Number(dPart.slice(0, 4)),
+          Number(dPart.slice(5, 7)) - 1,
+          Number(dPart.slice(8, 10)),
+          hPart, 0, 0
+        );
+        const rawCloud = hourly.cloud_cover && hourly.cloud_cover[i];
+        const cloud = (rawCloud != null && Number.isFinite(Number(rawCloud)))
+          ? Number(rawCloud)
+          : estimateCloudFromWmo(hourly.weather_code && hourly.weather_code[i]);
+        const pop = Number.isFinite(Number(hourly.precipitation_probability && hourly.precipitation_probability[i]))
+          ? Number(hourly.precipitation_probability[i]) : 0;
+        const precip = Number.isFinite(Number(hourly.precipitation && hourly.precipitation[i]))
+          ? Number(hourly.precipitation[i]) : 0;
+        const moonAltDeg = SunCalc.getMoonPosition(dt, city.lat, city.lon).altitude * 180 / Math.PI;
+        const sunAltDeg = SunCalc.getSunPosition(dt, city.lat, city.lon).altitude * 180 / Math.PI;
+        const clearScore = Math.max(0, Math.min(100, (100 - cloud) * 0.72 + (100 - pop) * 0.28 - (precip > 0.1 ? 35 : 0)));
+        const moonPenalty = moonAltDeg > 0 ? Math.round(illumFrac * 35) : 0;
+        const starScore = Math.max(0, Math.min(100, clearScore - moonPenalty));
+
+        slots.push({ hour: hPart, isNext: isLateNight, cloud, pop, precip, moonAltDeg, sunAltDeg, clearScore, starScore });
+      }
+
+      if (!hasDayForecast || slots.length === 0) {
+        return {
+          available: false,
+          hasDayForecast,
+          minPres: Number.isFinite(minPres) ? minPres : null,
+          maxWind: Number.isFinite(maxWind) ? maxWind : null,
+          reason: '予報対象外の日付です（直近1週間以内の日付で天気連動を表示）'
+        };
+      }
+
+      const rankOf = (score) => {
+        if (score >= 72) return { label: '◎ 好条件', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200' };
+        if (score >= 48) return { label: '○ まずまず', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200' };
+        if (score >= 25) return { label: '△ 雲多め', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200' };
+        return { label: '× 厳しい', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200' };
+      };
+
+      const bestWindowText = (list, key) => {
+        if (!list.length) return '';
+        let bestIdx = 0;
+        for (let i = 1; i < list.length; i++) {
+          if (list[i][key] > list[bestIdx][key]) bestIdx = i;
+        }
+        const peak = list[bestIdx][key];
+        const thresh = Math.max(40, peak - 12);
+        let s = bestIdx, e = bestIdx;
+        while (s > 0 && list[s - 1][key] >= thresh) s--;
+        while (e < list.length - 1 && list[e + 1][key] >= thresh) e++;
+        const fmtH = (slot) => `${slot.isNext ? '翌' : ''}${String(slot.hour).padStart(2, '0')}時`;
+        return s === e ? `${fmtH(list[s])}ごろ` : `${fmtH(list[s])}〜${fmtH(list[e])}`;
+      };
+
+      // 月見評価（月が地平線上2°以上 & 輝面率3%以上）
+      let moonEval;
+      const moonSlots = slots.filter((s) => s.moonAltDeg > 2);
+      if (illumFrac < 0.03) {
+        moonEval = {
+          rank: { label: '新月期', cls: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
+          detail: '月がほぼ見えない新月期です（星空観察向き）'
+        };
+      } else if (moonSlots.length === 0) {
+        moonEval = {
+          rank: { label: '夜間は沈没', cls: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
+          detail: '18時〜翌5時は月が地平線下のため見えにくい時間帯です'
+        };
+      } else {
+        const bestMoon = Math.max(...moonSlots.map((s) => s.clearScore));
+        const avgCloud = Math.round(moonSlots.reduce((a, b) => a + b.cloud, 0) / moonSlots.length);
+        const win = bestWindowText(moonSlots, 'clearScore');
+        moonEval = {
+          rank: rankOf(bestMoon),
+          detail: bestMoon >= 48
+            ? `見頃目安 ${win}（月の出時間帯の平均雲量 ${avgCloud}%）`
+            : `雲や降水が多め（平均雲量 ${avgCloud}%／晴れ間狙い ${win}）`
+        };
+      }
+
+      // 星空評価（太陽高度 -6°以下）
+      const darkSlots = slots.filter((s) => s.sunAltDeg <= -6);
+      const targetDark = darkSlots.length ? darkSlots : slots;
+      const bestStar = Math.max(...targetDark.map((s) => s.starScore));
+      const winStar = bestWindowText(targetDark, 'starScore');
+      const moonNote = illumFrac >= 0.75 ? '月明かり強め（明るい星中心）' : illumFrac <= 0.25 ? '月明かり少なく好機' : '適度な暗さ';
+      const starEval = {
+        rank: rankOf(bestStar),
+        detail: bestStar >= 48
+          ? `見頃目安 ${winStar}（${moonNote}）`
+          : `雲や月明かりの影響あり（${moonNote}）`
+      };
+
+      return {
+        available: true,
+        hasDayForecast: true,
+        minPres: Number.isFinite(minPres) ? minPres : null,
+        maxWind: Number.isFinite(maxWind) ? maxWind : null,
+        moonEval,
+        starEval
+      };
+    }
+
     function renderMoonSection() {
       if (typeof SunCalc === 'undefined') return;
       const city = cities.find((c) => c.id === selectedCityId) || cities[0];
-      document.getElementById('moonCitySubtitle').textContent = `${city.name}（緯度 ${city.lat.toFixed(2)} / 経度 ${city.lon.toFixed(2)}）での天文計算による目安です`;
+      document.getElementById('moonCitySubtitle').textContent = `${city.name}（緯度 ${city.lat.toFixed(2)} / 経度 ${city.lon.toFixed(2)}）での天文計算と予報連動の目安です`;
 
       const evalDate = new Date(moonSelectedDate.getFullYear(), moonSelectedDate.getMonth(), moonSelectedDate.getDate(), 21, 0, 0);
       const illum = SunCalc.getMoonIllumination(evalDate);
       const times = SunCalc.getMoonTimes(evalDate, city.lat, city.lon);
       const selInfo = getMoonDayInfo(moonSelectedDate.getFullYear(), moonSelectedDate.getMonth(), moonSelectedDate.getDate());
       const fracPct = Math.round(illum.fraction * 100);
+      const tide = getTideInfo(selInfo.age);
+      const wxData = weatherDataByCity[city.id] || null;
+      const sky = computeSkyViewing(city, moonSelectedDate, illum.fraction, wxData);
 
       document.getElementById('moonDetailSvg').innerHTML = createMoonSVG(selInfo.phase, 84);
       document.getElementById('moonSelectedDateLabel').textContent =
         `${moonSelectedDate.getMonth() + 1}/${moonSelectedDate.getDate()}（${WEEKDAYS[moonSelectedDate.getDay()]}）`;
       document.getElementById('moonPhaseBadge').textContent = selInfo.name;
+
+      const tideBadge = document.getElementById('moonTideBadge');
+      if (tideBadge) {
+        tideBadge.textContent = tide.name;
+        tideBadge.className = `moon-tide-chip ${tide.badgeCls}`;
+      }
+
       const evTimeNote = selInfo.tagEvent ? `（${MOON_EVENT_SHORT[selInfo.tagEvent.type]} ${fmtClock(selInfo.tagEvent.date)}）` : '';
       document.getElementById('moonAgeIllum').textContent = `月齢 ${selInfo.age.toFixed(1)} 日 ・ 輝面率 ${fracPct}%${evTimeNote}`;
+
+      // 潮回り＋高潮注意メモ
+      const tideNoteEl = document.getElementById('moonTideNote');
+      if (tideNoteEl) {
+        const isHighSurgeRisk = tide.level === 'spring' && sky.hasDayForecast && (
+          (sky.minPres !== null && sky.minPres <= 1002) || (sky.maxWind !== null && sky.maxWind >= 10)
+        );
+        if (isHighSurgeRisk) {
+          const conds = [];
+          if (sky.minPres !== null && sky.minPres <= 1002) conds.push(`最低気圧 ${Math.round(sky.minPres)}hPa`);
+          if (sky.maxWind !== null && sky.maxWind >= 10) conds.push(`最大風速 ${sky.maxWind.toFixed(1)}m/s`);
+          tideNoteEl.className = 'rounded-xl px-3 py-2 text-xs border bg-amber-50 dark:bg-amber-950/40 border-amber-300/80 dark:border-amber-700/70 text-amber-900 dark:text-amber-200 font-medium';
+          tideNoteEl.textContent = `【大潮＋気象注意】${conds.join('・')}の予報です。沿岸部や河口付近では満潮時の高潮・波浪に注意してください。`;
+        } else {
+          tideNoteEl.className = 'rounded-xl px-3 py-2 text-xs border bg-white dark:bg-[#11223a] border-slate-200/70 dark:border-slate-700/60 text-slate-600 dark:text-slate-300';
+          tideNoteEl.textContent = `${tide.name}：${tide.desc}`;
+        }
+      }
 
       document.getElementById('moonRiseTime').textContent = times.rise ? fmtClock(times.rise) : (times.alwaysUp ? '終日上' : '—');
       document.getElementById('moonSetTime').textContent = times.set ? fmtClock(times.set) : (times.alwaysDown ? '終日下' : '—');
       document.getElementById('moonTransitTime').textContent = times.transit ? fmtClock(times.transit) : '—';
+
+      // 夜空の観望おすすめ度（月見・星空）
+      const skyTag = document.getElementById('moonSkyDateTag');
+      if (skyTag) skyTag.textContent = `${moonSelectedDate.getMonth() + 1}/${moonSelectedDate.getDate()}夜（天気連動）`;
+      const mvRank = document.getElementById('moonViewRank');
+      const mvDetail = document.getElementById('moonViewDetail');
+      const svRank = document.getElementById('starViewRank');
+      const svDetail = document.getElementById('starViewDetail');
+      if (mvRank && mvDetail && svRank && svDetail) {
+        if (!sky.available) {
+          mvRank.textContent = '対象外';
+          mvRank.className = 'moon-rank-badge bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+          mvDetail.textContent = sky.reason;
+          svRank.textContent = '対象外';
+          svRank.className = 'moon-rank-badge bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+          svDetail.textContent = sky.reason;
+        } else {
+          mvRank.textContent = sky.moonEval.rank.label;
+          mvRank.className = `moon-rank-badge ${sky.moonEval.rank.cls}`;
+          mvDetail.textContent = sky.moonEval.detail;
+          svRank.textContent = sky.starEval.rank.label;
+          svRank.className = `moon-rank-badge ${sky.starEval.rank.cls}`;
+          svDetail.textContent = sky.starEval.detail;
+        }
+      }
+
+      // 太陽・薄明と作業可能時間
+      const sunTimes = SunCalc.getSunTimes(moonSelectedDate, city.lat, city.lon);
+      const prevDateObj = new Date(moonSelectedDate.getFullYear(), moonSelectedDate.getMonth(), moonSelectedDate.getDate() - 1);
+      const prevSunTimes = SunCalc.getSunTimes(prevDateObj, city.lat, city.lon);
+      const dayMsLen = (sunTimes.sunrise && sunTimes.sunset) ? (sunTimes.sunset - sunTimes.sunrise) : NaN;
+      const prevDayMsLen = (prevSunTimes.sunrise && prevSunTimes.sunset) ? (prevSunTimes.sunset - prevSunTimes.sunrise) : NaN;
+      const twilightMsLen = (sunTimes.dawn && sunTimes.dusk) ? (sunTimes.dusk - sunTimes.dawn) : NaN;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('sunRiseCalc', sunTimes.sunrise ? fmtClock(sunTimes.sunrise) : '—');
+      setTxt('sunSetCalc', sunTimes.sunset ? fmtClock(sunTimes.sunset) : '—');
+      setTxt('sunDayLength', fmtDurationHM(dayMsLen));
+      setTxt('sunTwilightRange', (sunTimes.dawn && sunTimes.dusk) ? `${fmtClock(sunTimes.dawn)} 〜 ${fmtClock(sunTimes.dusk)}` : '—');
+      setTxt('sunTwilightDur', Number.isFinite(twilightMsLen) ? `計 ${fmtDurationHM(twilightMsLen)}` : '--');
+      if (Number.isFinite(dayMsLen) && Number.isFinite(prevDayMsLen)) {
+        const diffMin = Math.round((dayMsLen - prevDayMsLen) / 60000);
+        const diffLabel = diffMin > 0 ? `前日比 +${diffMin}分` : diffMin < 0 ? `前日比 ${diffMin}分` : '前日比 ±0分';
+        setTxt('sunDayDiffBadge', diffLabel);
+      } else {
+        setTxt('sunDayDiffBadge', '--');
+      }
 
       const todayRef = new Date();
       const fmtNextEv = (ev) => {
@@ -8718,6 +9116,7 @@
         const dt = new Date(moonViewYear, moonViewMonth, day, 21, 0, 0);
         const iso = toIsoLocalDay(dt);
         const info = getMoonDayInfo(moonViewYear, moonViewMonth, day, monthEvents);
+        const dayTide = getTideInfo(info.age);
         const isSel = iso === selIso;
         const isToday = iso === todayIso;
 
@@ -8731,11 +9130,12 @@
         const labelCls = info.tagEvent
           ? 'text-[10px] font-bold text-amber-600 dark:text-amber-300'
           : 'text-[10px] text-slate-500 dark:text-slate-400 tabular-nums';
-        cell.title = `${moonViewMonth + 1}/${day} ${info.name}（21時の月齢 ${info.age.toFixed(1)}）${info.tagEvent ? ` ／ ${MOON_EVENT_SHORT[info.tagEvent.type]} ${fmtClock(info.tagEvent.date)}` : ''}`;
+        cell.title = `${moonViewMonth + 1}/${day} ${info.name}・${dayTide.name}（21時の月齢 ${info.age.toFixed(1)}）${info.tagEvent ? ` ／ ${MOON_EVENT_SHORT[info.tagEvent.type]} ${fmtClock(info.tagEvent.date)}` : ''}`;
         cell.innerHTML = `
           <span class="text-[11px] font-semibold ${isToday ? 'text-sky-600 dark:text-sky-400' : 'text-slate-700 dark:text-slate-300'}">${day}${isToday ? '●' : ''}</span>
           <span>${createMoonSVG(info.phase, 22)}</span>
           <span class="${labelCls}">${labelText}</span>
+          <span class="moon-tide-cell ${dayTide.cellCls}">${dayTide.name}</span>
         `;
         cell.addEventListener('click', () => {
           moonSelectedDate = new Date(moonViewYear, moonViewMonth, day);
@@ -14459,7 +14859,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.5';
+    const BOARD_VERSION = 'v22.6';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -14981,6 +15381,16 @@
       if (moonViewMonth > 11) { moonViewMonth = 0; moonViewYear += 1; }
       renderMoonSection();
     });
+    const moonTodayBtn = document.getElementById('moonTodayBtn');
+    if (moonTodayBtn) {
+      moonTodayBtn.addEventListener('click', () => {
+        const t = new Date();
+        moonViewYear = t.getFullYear();
+        moonViewMonth = t.getMonth();
+        moonSelectedDate = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+        renderMoonSection();
+      });
+    }
 
     // 天気図タブ
     document.querySelectorAll('.wxarea-btn').forEach((btn) => {
