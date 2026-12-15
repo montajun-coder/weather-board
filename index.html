@@ -1353,6 +1353,9 @@
     #pbCounts small,#pbReason,#pbGuide,#pbRawHint,#pbEditor small{font-size:12px;line-height:1.6;color:var(--mute)}
     #pbGrid em{display:block;font:inherit;font-style:normal;line-height:1.25;font-size:clamp(10px,2.9vw,13px)}
     #pbGrid svg{display:block;margin:1px auto 3px}
+    #pbGrid[data-format=long] button,#pbGrid[data-format=raw] button{padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:58px}
+    #pbGrid[data-format=long] em,#pbGrid[data-format=raw] em{font-size:clamp(9px,2.3vw,11px);line-height:1.2;overflow-wrap:anywhere;word-break:break-word;padding:0 1px}
+    #pbGrid[data-format=long] svg,#pbGrid[data-format=raw] svg{width:18px;height:18px;margin:1px auto 2px;flex-shrink:0}
     #pbSelection svg,#pbTable svg{vertical-align:middle;margin-right:3px}
     #pbDetail,#pbPlace,#pbStatus,#pbTable td{overflow-wrap:anywhere}
     #pbDetail{scroll-margin-top:68px}
@@ -1559,7 +1562,7 @@
         <div id="pbCopyStatus" role="status"></div>
         <textarea hidden readonly id="pbPaste" rows="4" aria-label="コピー用データ"></textarea>
         <div id="pbGrid"></div>
-        <p id="pbGuide">日付をタップで詳細・修正　※ 推定　✎ 手動<br>カレンダーは主な天気を表示。一覧・コピー・CSVは選んだ表記で出力します。</p>
+        <p id="pbGuide">日付をタップで詳細・修正　※ 推定　✎ 手動<br>カレンダー・一覧・コピー・CSVはすべて選んだ表記で表示・出力します。</p>
         <details id="pbCompare"><summary>近隣の天気概況と比較</summary>
           <div class="pb-box">
             <div class="pb-line"><select id="pbNeighbor" aria-label="比較する気象官署"></select><button id="pbMatch">比較する</button></div>
@@ -3349,7 +3352,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.9 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.10 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -15786,12 +15789,15 @@
       wxEl('pbPaste').hidden=true;wxEl('pbPaste').value='';
       const start=new Date(dates[0]+'T00:00Z').getUTCDay();
       const tone=i=>(start+i)%7===0?'sun':(start+i)%7===6?'sat':'';
-      wxEl('pbGrid').innerHTML=Array.from('日月火水木金土',w=>'<span>'+w+'</span>').join('')+'<i></i>'.repeat(start)+dates.map((d,i)=>{
+      const pbGridEl=wxEl('pbGrid');
+      pbGridEl.dataset.format=k==='weather'?mode:'metric';
+      pbGridEl.innerHTML=Array.from('日月火水木金土',w=>'<span>'+w+'</span>').join('')+'<i></i>'.repeat(start)+dates.map((d,i)=>{
         const c=rows[i]?.[k],w=items[i],weather=k==='weather';
         const label=weather?'天気 '+w.text+' '+w.kind:pbFields[k][0]+' '+(c?.value??'値なし');
         const mark=w.kind==='推定'?'※':w.kind==='手動'?'✎':'';
         const short=w.main==='その他'&&w.text.length<=3?w.text:w.main;
-        const face=weather?(w.main?pbIcon(w.main)+'<em>'+escapeHtml(short)+'</em>':'—'):escapeHtml(c?.value??'—')+(pbFlag(c)?'*':'');
+        const cellText=mode==='simple'?short:(w.text?w.text.replace(/（推定）$/,''):'');
+        const face=weather?(cellText?(pbIcon(w.main)+'<em>'+escapeHtml(cellText)+'</em>'):'—'):escapeHtml(c?.value??'—')+(pbFlag(c)?'*':'');
         return `<button data-day="${d}" aria-label="${d} ${escapeHtml(label)}" title="${escapeHtml(label)}" aria-pressed="${pbFocus===d}" ${rows[i]?'':'disabled'}><b class="${tone(i)}">${i+1}${weather?mark:''}</b>${face}</button>`;
       }).join('');
       const fields=['hi','lo','rain','snow','depth','sun','wind','gust','mean','sky','night'];
@@ -16379,7 +16385,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.9';
+    const BOARD_VERSION = 'v22.10';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
