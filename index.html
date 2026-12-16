@@ -627,7 +627,7 @@
     #wxSky {text-shadow:0 1px 5px #041e3b99}
     #wxSky .wx-temp {max-width:76%}
     #wxSky .wx-temp > div:last-child {min-width:0}
-    #wxSky .wx-now,#wxSky #wxCompare,#wxSky #currentRegionBadge {text-shadow:0 1px 4px #011d39,0 0 4px #011d39}
+    #wxSky .wx-now,#wxSky #wxCompare,#wxSky #wxSun,#wxSky #currentRegionBadge {text-shadow:0 1px 4px #011d39,0 0 4px #011d39}
     :is(#wxScenery,#galleryArt)::after {mask-image:linear-gradient(to right,#0003 15%,#0006 46%,#000 75%);content:"";position:absolute;inset:-100px -50px 0;pointer-events:none;opacity:.6;animation-play-state:paused}
     :is(#wxSky,#galleryFrame)[data-sky=snow] :is(#wxScenery,#galleryArt)::after {background:
       radial-gradient(circle at 10% 27%,#fff 1.6px,transparent 2px) 0 0/71px 90px,
@@ -878,6 +878,9 @@
     /* 24時間予報・昨日同時刻比・雪かきの目安 */
     #wxCompare {display:flex;flex-wrap:wrap;gap:2px 12px;color:#d2e9fa;font-size:12px;margin-top:6px}
     #wxCompare b {color:white;font-weight:650}
+    #wxSun {display:flex;flex-wrap:wrap;gap:2px 14px;color:#d2e9fa;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}
+    #wxSun b {color:white;font-weight:650;margin-left:2px}
+    #wxSun[hidden] {display:none!important}
     #wxChanges {margin:0 -6px 12px;padding:6px 10px;background:var(--soft);border-radius:9px;font-size:13px;color:var(--ink)}
     #wxChanges div {padding:3px 0}
     #wxChanges div::before {content:'›';font-weight:700;color:var(--sea);margin-right:7px}
@@ -1049,7 +1052,7 @@
       #tenCanvas text {font-size:10px}
     }
     #openSceneGallery[hidden] {display:none}
-    #wxSky :is(.wx-now,#wxCompare,#currentRegionBadge) {padding-right:34px}
+    #wxSky :is(.wx-now,#wxCompare,#wxSun,#currentRegionBadge) {padding-right:34px}
     #openSceneGallery {position:absolute;bottom:3px;right:4px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:#fff}
     #openSceneGallery svg {background:#071c35aa;border:1px solid #f4fbff59;border-radius:50%;width:32px;height:32px;padding:6px}
     #openSceneGallery:hover svg {background:#0e597e}
@@ -1781,6 +1784,7 @@
           <div class="wx-now"><span>風速<b id="wxNowWind">—</b> m/s</span>
             <span><span id="wxNowLabel">湿度</span><b id="wxNowValue">—</b> <span id="wxNowUnit">%</span></span>
           </div>
+          <div id="wxSun" hidden><span>🌅 日の出 <b id="wxSunrise">--:--</b></span><span>🌇 日の入 <b id="wxSunset">--:--</b></span></div>
           <div id="wxCompare" hidden></div>
           <span id="currentRegionBadge"></span>
         </div>
@@ -3352,7 +3356,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.10 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.11 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6804,6 +6808,16 @@
       document.getElementById('todayPop').textContent = `${todayPop}%`;
       document.getElementById('todaySunrise').textContent = daily.sunrise ? fmtTimeOnly(daily.sunrise[todayIdx]) : '--:--';
       document.getElementById('todaySunset').textContent = daily.sunset ? fmtTimeOnly(daily.sunset[todayIdx]) : '--:--';
+      // 現在カード（風景の上）にも日の出・日の入りを表示
+      {
+        const sunBox = document.getElementById('wxSun');
+        const sr = daily.sunrise?.[todayIdx], ss = daily.sunset?.[todayIdx];
+        if (sunBox) {
+          document.getElementById('wxSunrise').textContent = sr ? fmtTimeOnly(sr) : '--:--';
+          document.getElementById('wxSunset').textContent = ss ? fmtTimeOnly(ss) : '--:--';
+          sunBox.hidden = !(sr || ss);
+        }
+      }
 
       // 昼の長さ（昨日との比較付き）
       const daylightEl = document.getElementById('todayDaylight');
@@ -16385,7 +16399,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.10';
+    const BOARD_VERSION = 'v22.11';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
