@@ -3364,7 +3364,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.15 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.17 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -8132,8 +8132,18 @@
       return Math.hypot(stLat - lat, (stLon - lon) * cosLat);
     }
 
-    async function findNearestAmedasStation(lat, lon, requireTemp = true) {
+    // 市区町村ごとに代表させる観測所（幾何学的な最寄りが市街地の外の局になる場合の補正）
+    // 札幌市の各区（01101〜01110）は札幌（中央区）を使う。北部の区では石狩（郊外・沿岸で冷え込みやすい）の方が近いことがあるため
+    const AMEDAS_BY_MUNI_PREFIX = { '011': '14163' };
+    async function findNearestAmedasStation(lat, lon, requireTemp = true, city = null) {
       const table = await ensureAmedasTable();
+      const muni = String(city?.muniCd || '');
+      const prefKey = Object.keys(AMEDAS_BY_MUNI_PREFIX).find((k) => muni.startsWith(k));
+      const pref = prefKey ? table[AMEDAS_BY_MUNI_PREFIX[prefKey]] : null;
+      if (pref && pref.lat && pref.lon) {
+        const id = AMEDAS_BY_MUNI_PREFIX[prefKey];
+        return { id, name: pref.kjName || pref.enName || id, distKm: amedasDistDeg(lat, lon, pref) * 111 };
+      }
       let bestId = null;
       let bestStation = null;
       let minDist = Infinity;
@@ -8190,7 +8200,7 @@
 
         const result = {};
         for (const city of cityList) {
-          const st = await findNearestAmedasStation(city.lat, city.lon, true);
+          const st = await findNearestAmedasStation(city.lat, city.lon, true, city);
           if (!st || !mapJson[st.id]) continue;
           const obs = mapJson[st.id];
 
@@ -8261,7 +8271,7 @@
       if (amedas10mInFlight[cacheKey]) return amedas10mInFlight[cacheKey];
 
       const task = (async () => {
-      const station = await findNearestAmedasStation(city.lat, city.lon, true);
+      const station = await findNearestAmedasStation(city.lat, city.lon, true, city);
       if (!station) { amedas10mEmpty[cacheKey] = true; return null; }
 
       const latestRes = await fetch('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt');
@@ -16302,12 +16312,14 @@
           saveUiState();
           msgEl.textContent = '現在地の気象データを取得中...';
           try {
-            const [wData, aqMap, amMap, geo] = await Promise.all([
+            const [wData, aqMap, geo] = await Promise.all([
               fetchCityWeather(locCity),
               fetchAllAirQualityBatch([locCity]),
-              fetchLatestAmedasForCities([locCity]),
               reverseGeocodeMuni(lat, lon)
             ]);
+            // 観測所は市区町村コードで代表局を決める場合があるため、市区町村が分かってから取得する
+            if (geo?.muniCd) locCity.muniCd = geo.muniCd;
+            const amMap = await fetchLatestAmedasForCities([locCity]);
             if (geo) {
               locCity.muniCd = geo.muniCd;
               // 市区町村名（気象庁の区域名）＋町字名で地域名を表示
@@ -16492,7 +16504,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.15';
+    const BOARD_VERSION = 'v22.17';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
