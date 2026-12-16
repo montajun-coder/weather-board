@@ -3407,7 +3407,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.21 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.22 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6499,6 +6499,21 @@
     }
 
     /* ===== 本日の最高・最低気温 実測補正（高精度版） ===== */
+
+    // 今日の気象庁予報（最高・最低）を読む（取得済みの府県天気予報＋端末の記憶）。未取得なら null
+    function readTodayJmaTemps(city, data) {
+      const { day } = wxClock(data, new Date());
+      const best = cachedJmaTemps(city)?.data || null;
+      let memo = null;
+      try { memo = (JSON.parse(localStorage.getItem('wb_jma_today_temps_v2') || '{}') || {})[jmaCityKey(city)] || null; } catch (e) { memo = null; }
+      if (memo && memo.date !== day) memo = null;
+      const max = best?.max?.[day] ?? memo?.max ?? null;
+      const min = best?.min?.[day] ?? memo?.min ?? null;
+      if (!best && !memo) return null;
+      return { max: max == null ? null : Number(max), min: min == null ? null : Number(min) };
+    }
+
+    function fmtModelT(eff, v) { return v === null || v === undefined ? '--' : (eff.modelSrc === 'jma' ? String(v) : Number(v).toFixed(1)); }
     function getEffectiveTodayTemps(city, data) {
       const cur = data?.current || {};
       const daily = data?.daily || {};
@@ -6506,8 +6521,14 @@
 
       const rawMax = daily.temperature_2m_max?.[todayIdx];
       const rawMin = daily.temperature_2m_min?.[todayIdx];
-      const modelMax = (rawMax != null && Number.isFinite(Number(rawMax))) ? Number(rawMax) : null;
-      const modelMin = (rawMin != null && Number.isFinite(Number(rawMin))) ? Number(rawMin) : null;
+      let modelMax = (rawMax != null && Number.isFinite(Number(rawMax))) ? Number(rawMax) : null;
+      let modelMin = (rawMin != null && Number.isFinite(Number(rawMin))) ? Number(rawMin) : null;
+      // 日本国内：「予報」は気象庁の府県天気予報（今日の最高・最低）。発表のない値は Open-Meteo で補わず空欄
+      let modelSrc = 'om';
+      if (city && isInJapanBounds(city.lat, city.lon) && data) {
+        const jm = readTodayJmaTemps(city, data);
+        if (jm) { modelMax = jm.max; modelMin = jm.min; modelSrc = 'jma'; }
+      }
       const rawYestMax = daily.temperature_2m_max?.[0];
       const rawYestMin = daily.temperature_2m_min?.[0];
       let yestMax = (rawYestMax != null && Number.isFinite(Number(rawYestMax))) ? Number(rawYestMax) : null;
@@ -6565,14 +6586,14 @@
       const stationName = dayCache?.stationName || am?.stationName || '';
       const hasFullDayObs = Boolean(dayStats && (dayStats.maxTemp != null || dayStats.minTemp != null));
 
-      let maxTooltip = modelMax !== null ? `モデル予想最高: ${modelMax.toFixed(1)}℃` : 'モデル予想最高: --';
+      let maxTooltip = modelMax !== null ? `${modelSrc === 'jma' ? '気象庁予報' : 'モデル予想'}最高: ${modelSrc === 'jma' ? modelMax : modelMax.toFixed(1)}℃` : `${modelSrc === 'jma' ? '気象庁予報' : 'モデル予想'}最高: --`;
       if (maxAdjusted) {
         maxTooltip = `当初モデル予想: ${modelMax !== null ? modelMax.toFixed(1) + '℃' : '--'} → アメダス${stationName ? '「' + stationName + '」' : ''}実測 ${obsMax.toFixed(1)}℃（${obsMaxTime || '最新'}）で更新`;
       } else if (obsMax !== null) {
         maxTooltip += `（本日ここまでの実測最高: ${obsMax.toFixed(1)}℃ / ${obsMaxTime || '最新'}）`;
       }
 
-      let minTooltip = modelMin !== null ? `モデル予想最低: ${modelMin.toFixed(1)}℃` : 'モデル予想最低: --';
+      let minTooltip = modelMin !== null ? `${modelSrc === 'jma' ? '気象庁予報' : 'モデル予想'}最低: ${modelSrc === 'jma' ? modelMin : modelMin.toFixed(1)}℃` : `${modelSrc === 'jma' ? '気象庁予報（今日の最低は朝5時以降は発表なし）' : 'モデル予想'}最低: --`;
       if (minAdjusted) {
         minTooltip = `当初モデル予想: ${modelMin !== null ? modelMin.toFixed(1) + '℃' : '--'} → アメダス${stationName ? '「' + stationName + '」' : ''}実測 ${obsMin.toFixed(1)}℃（${obsMinTime || '最新'}）で更新`;
       } else if (obsMin !== null) {
@@ -6589,6 +6610,7 @@
         min,
         modelMax,
         modelMin,
+        modelSrc,
         yestMax,
         yestMin,
         yestSource,
@@ -6685,12 +6707,12 @@
         if (effToday.modelMax !== null) {
           if (effToday.obsMax >= effToday.modelMax) {
             maxDiffEl.textContent = fmtTempDiffBracket(effToday.obsMax, effToday.yestMax);
-            maxForecastEl.textContent = `予報 ${effToday.modelMax.toFixed(1)}℃`;
+            maxForecastEl.textContent = `予報 ${fmtModelT(effToday, effToday.modelMax)}℃`;
             maxForecastEl.className = 'text-[11px] px-1.5 py-0.5 rounded-md bg-slate-200/75 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums';
           } else {
             const fDiff = fmtTempDiffBracket(effToday.modelMax, effToday.yestMax);
             maxDiffEl.textContent = '';
-            maxForecastEl.textContent = `予報 ${effToday.modelMax.toFixed(1)}℃${fDiff ? ' ' + fDiff : ''}`;
+            maxForecastEl.textContent = `予報 ${fmtModelT(effToday, effToday.modelMax)}℃${fDiff ? ' ' + fDiff : ''}`;
             maxForecastEl.className = 'text-[11px] px-1.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60 font-medium tabular-nums';
           }
           maxForecastEl.classList.remove('hidden');
@@ -6699,8 +6721,8 @@
           maxForecastEl.classList.add('hidden');
         }
       } else {
-        maxEl.textContent = fmtNum(effToday.modelMax, 1);
-        maxTimeEl.textContent = '予報';
+        maxEl.textContent = effToday.modelMax === null ? '--' : fmtModelT(effToday, effToday.modelMax);
+        maxTimeEl.textContent = effToday.modelSrc === 'jma' ? '気象庁予報' : '予報';
         maxDiffEl.textContent = fmtTempDiffBracket(effToday.modelMax, effToday.yestMax);
         maxForecastEl.classList.add('hidden');
       }
@@ -6718,12 +6740,12 @@
         if (effToday.modelMin !== null) {
           if (effToday.obsMin <= effToday.modelMin) {
             minDiffEl.textContent = fmtTempDiffBracket(effToday.obsMin, effToday.yestMin);
-            minForecastEl.textContent = `予報 ${effToday.modelMin.toFixed(1)}℃`;
+            minForecastEl.textContent = `予報 ${fmtModelT(effToday, effToday.modelMin)}℃`;
             minForecastEl.className = 'text-[11px] px-1.5 py-0.5 rounded-md bg-slate-200/75 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums';
           } else {
             const fDiff = fmtTempDiffBracket(effToday.modelMin, effToday.yestMin);
             minDiffEl.textContent = '';
-            minForecastEl.textContent = `予報 ${effToday.modelMin.toFixed(1)}℃${fDiff ? ' ' + fDiff : ''}`;
+            minForecastEl.textContent = `予報 ${fmtModelT(effToday, effToday.modelMin)}℃${fDiff ? ' ' + fDiff : ''}`;
             minForecastEl.className = 'text-[11px] px-1.5 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60 font-medium tabular-nums';
           }
           minForecastEl.classList.remove('hidden');
@@ -6732,8 +6754,8 @@
           minForecastEl.classList.add('hidden');
         }
       } else {
-        minEl.textContent = fmtNum(effToday.modelMin, 1);
-        minTimeEl.textContent = '予報';
+        minEl.textContent = effToday.modelMin === null ? '--' : fmtModelT(effToday, effToday.modelMin);
+        minTimeEl.textContent = effToday.modelSrc === 'jma' ? '気象庁予報' : '予報';
         minDiffEl.textContent = fmtTempDiffBracket(effToday.modelMin, effToday.yestMin);
         minForecastEl.classList.add('hidden');
       }
@@ -13001,7 +13023,13 @@
       };
       draw();
       if (isInJapanBounds(city.lat, city.lon) && (!jmaDaysStore[jmaCityKey(city)] || !cachedJmaTemps(city))) {
-        Promise.all([loadJmaDays(city), loadJmaTemps(city)]).then(draw).catch(() => {});
+        Promise.all([loadJmaDays(city), loadJmaTemps(city)]).then(() => {
+          draw();
+          // 気象庁の今日の最高・最低が届いたら、気温パネルなどを気象庁の値で描き直す
+          if (getSelectedCity()?.id === city.id && weatherDataByCity[city.id] === data) {
+            try { renderCurrentCard(city, data); } catch (e) { /* noop */ }
+          }
+        }).catch(() => {});
       }
     }
 
@@ -16680,7 +16708,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.21';
+    const BOARD_VERSION = 'v22.22';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
