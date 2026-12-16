@@ -661,6 +661,13 @@
     .wx-temp sup {font-size:22px;vertical-align:top;top:6px;line-height:1.3;margin-left:3px}
     #currentCondition {font-size:16px;font-weight:700}
     #wxFeel {font-size:13px;display:block;margin-top:6px}
+    #wxFeel .wx-range {white-space:nowrap;font-variant-numeric:tabular-nums}
+    #wxFeel .wx-range b {font-weight:700}
+    #wxFeel .wx-range.is-max b {color:#ffb4b4}
+    #wxFeel .wx-range.is-min b {color:#9fd8ff}
+    #wxFeel .wx-range-sep {margin:0 6px;opacity:.6}
+    #wxFeel .wx-range-head {display:block;font-size:11px;opacity:.8;margin-bottom:1px}
+    @media (max-width:639px) {#wxFeel .wx-range {display:block} #wxFeel .wx-range-sep {display:none}}
     .wx-links {margin-top:10px;gap:6px}
     .wx-links a {min-height:30px;display:inline-flex;align-items:center;background:#092848a1;border:1px solid #d6edff5c;border-radius:9px;padding:4px 9px;color:white;font-size:12px;font-weight:600}
     .wx-links a:hover {background:#0d345d}
@@ -3356,7 +3363,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.11 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.12 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -12727,6 +12734,19 @@
       return (m===0?'±':m>0?'+':'−')+Math.abs(m).toFixed(digits)+unit;
     }
     // 同一観測局・日付・時刻でそろえられる項目だけ比較する。
+
+    // 現在カード：今日の予想最高・最低気温（予報値）
+    function wxTodayRange(city,data) {
+      const el=wxEl('wxFeel');
+      if (!el) return;
+      const t=getEffectiveTodayTemps(city,data);
+      const mx=t.modelMax, mn=t.modelMin;
+      const cell=(label,cls,v)=>`<span class="wx-range ${cls}">${label} <b>${v===null?'--':fmtNum(v,1)}</b>℃</span>`;
+      el.innerHTML = '<span class="wx-range-head">今日の予想</span>'
+        + cell('最高','is-max',mx) + '<span class="wx-range-sep">／</span>' + cell('最低','is-min',mn);
+      el.setAttribute('aria-label', `今日の予想最高 ${mx===null?'不明':fmtNum(mx,1)+'度'}、予想最低 ${mn===null?'不明':fmtNum(mn,1)+'度'}`);
+    }
+
     function wxCompare(city,data,am) {
       const box=wxEl('wxCompare'), y=amedas10mCache[city.id+'_yesterday'];
       const day=wxClock(data,new Date()).day;
@@ -13457,7 +13477,7 @@
     function renderBrief(data) {
       const cur=data.current||{};
       updateScene(getSelectedCity(),data);
-      wxEl('wxFeel').textContent = '体感 ' + fmtNum(cur.apparent_temperature,1) + '℃';
+      wxTodayRange(getSelectedCity(),data);
       const {day,hour} = wxClock(data,new Date());
       const index = wxIndex(data);
       const rows = Array.from({length:6},(_,i)=>wxSlot(data,index,day,hour+i));
@@ -13558,7 +13578,7 @@
         loadAllWeather(true);
         return;
       }
-      if (city) { renderAccum(city,data); wxCompare(city,data,amedasLatestByCity[city.id]); }
+      if (city) { renderAccum(city,data); wxCompare(city,data,amedasLatestByCity[city.id]); wxTodayRange(city,data); }
       renderHourlyStrip(data);
       if(city) renderDailyList(city,data);
       if (activeTab==='site') renderWorkDays(getSelectedCity(),data);
@@ -16399,7 +16419,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.11';
+    const BOARD_VERSION = 'v22.12';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
