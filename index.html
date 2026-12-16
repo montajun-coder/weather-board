@@ -3364,7 +3364,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.13 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.14 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -8005,10 +8005,15 @@
             if (!code) return;
             if (Array.isArray(a.temps)) {
               // 短期予報：00:00 は朝の最低、09:00 は日中の最高
+              // 発表日当日の「朝の最低」は5時発表以降は発表されず、00:00の欄には日中の最高と同じ値が入る。
+              // 同様に17時発表以降は当日の最高も対象外。これらは予報値として使わない。
+              const rep = String(block.reportDatetime || '');
+              const repDate = rep.slice(0, 10), repHour = Number(rep.slice(11, 13));
               a.temps.forEach((v, i) => {
                 const t = times[i] || ''; const date = t.slice(0, 10); const hh = t.slice(11, 13);
                 const kind = hh === '00' ? 'min' : hh === '09' ? 'max' : null;
                 if (!kind) return;
+                if (date === repDate && Number.isFinite(repHour) && ((kind === 'min' && repHour >= 5) || (kind === 'max' && repHour >= 17))) return;
                 if(put(code, name, kind, date, v)) pts[code].src[kind + date] = 'short';
               });
             }
@@ -12739,7 +12744,7 @@
     // 現在カード：今日の最高・最低気温（気象庁の府県天気予報。最寄りの気温予想地点）
     // 気象庁の短期予報は、朝の発表以降は「今日の最低」、夕方の発表以降は「今日の最高」を載せなくなるため、
     // 一度取得した今日の値を端末に覚えておき、それもなければアメダス実測（気象庁の観測値）を「実測」として出す。
-    const WX_TODAY_JMA_KEY='wb_jma_today_temps_v1';
+    const WX_TODAY_JMA_KEY='wb_jma_today_temps_v2';
     function wxTodayJmaMemo(city,day,jma){
       const key=jmaCityKey(city);
       let memo={};
@@ -16455,7 +16460,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.13';
+    const BOARD_VERSION = 'v22.14';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
