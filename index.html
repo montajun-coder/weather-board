@@ -666,6 +666,7 @@
     #wxFeel .wx-range.is-max b {color:#ffb4b4}
     #wxFeel .wx-range.is-min b {color:#9fd8ff}
     #wxFeel .wx-range-sep {margin:0 6px;opacity:.6}
+    #wxFeel .wx-range small {font-size:10px;opacity:.85;margin-left:1px}
     #wxFeel .wx-range-head {display:block;font-size:11px;opacity:.8;margin-bottom:1px}
     @media (max-width:639px) {#wxFeel .wx-range {display:block} #wxFeel .wx-range-sep {display:none}}
     .wx-links {margin-top:10px;gap:6px}
@@ -3363,7 +3364,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.12 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.13 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -12735,16 +12736,51 @@
     }
     // 同一観測局・日付・時刻でそろえられる項目だけ比較する。
 
-    // 現在カード：今日の予想最高・最低気温（予報値）
+    // 現在カード：今日の最高・最低気温（気象庁の府県天気予報。最寄りの気温予想地点）
+    // 気象庁の短期予報は、朝の発表以降は「今日の最低」、夕方の発表以降は「今日の最高」を載せなくなるため、
+    // 一度取得した今日の値を端末に覚えておき、それもなければアメダス実測（気象庁の観測値）を「実測」として出す。
+    const WX_TODAY_JMA_KEY='wb_jma_today_temps_v1';
+    function wxTodayJmaMemo(city,day,jma){
+      const key=jmaCityKey(city);
+      let memo={};
+      try{memo=JSON.parse(localStorage.getItem(WX_TODAY_JMA_KEY)||'{}')||{};}catch(e){memo={};}
+      const prev=memo[key]&&memo[key].date===day?memo[key]:{date:day};
+      const next={date:day,name:jma?.name||prev.name||'',
+        max:jma?.max?.[day]??prev.max??null,min:jma?.min?.[day]??prev.min??null};
+      if(next.max!==prev.max||next.min!==prev.min||next.name!==prev.name){
+        // 今日以外の古い記録は捨てる
+        Object.keys(memo).forEach(k=>{if(memo[k]?.date!==day)delete memo[k];});
+        memo[key]=next;
+        try{localStorage.setItem(WX_TODAY_JMA_KEY,JSON.stringify(memo));}catch(e){/* noop */}
+      }
+      return next;
+    }
     function wxTodayRange(city,data) {
       const el=wxEl('wxFeel');
-      if (!el) return;
-      const t=getEffectiveTodayTemps(city,data);
-      const mx=t.modelMax, mn=t.modelMin;
-      const cell=(label,cls,v)=>`<span class="wx-range ${cls}">${label} <b>${v===null?'--':fmtNum(v,1)}</b>℃</span>`;
-      el.innerHTML = '<span class="wx-range-head">今日の予想</span>'
-        + cell('最高','is-max',mx) + '<span class="wx-range-sep">／</span>' + cell('最低','is-min',mn);
-      el.setAttribute('aria-label', `今日の予想最高 ${mx===null?'不明':fmtNum(mx,1)+'度'}、予想最低 ${mn===null?'不明':fmtNum(mn,1)+'度'}`);
+      if (!el||!city) return;
+      const {day}=wxClock(data,new Date());
+      const inJapan=isInJapanBounds(city.lat,city.lon);
+      const draw=()=>{
+        if (getSelectedCity()?.id!==city.id) return;
+        const t=getEffectiveTodayTemps(city,data);
+        let head, mx, mn, mxObs=false, mnObs=false;
+        if (inJapan) {
+          const m=wxTodayJmaMemo(city,day,cachedJmaTemps(city)?.data);
+          head=m.name?`気象庁「${m.name}」今日の予想`:'気象庁 今日の予想';
+          mx=m.max; mn=m.min;
+          if (mx==null && t.obsMax!==null) { mx=t.obsMax; mxObs=true; }
+          if (mn==null && t.obsMin!==null) { mn=t.obsMin; mnObs=true; }
+        } else {
+          head='今日の予想（Open-Meteo）'; mx=t.modelMax; mn=t.modelMin;
+        }
+        const dg=(v,obs)=>v==null?'--':fmtNum(v,(inJapan&&!obs)?0:1);
+        const cell=(label,cls,v,obs)=>`<span class="wx-range ${cls}"${obs?' title="気象庁の予報に今日の値がないため、アメダス実測値"':''}>${label} <b>${dg(v,obs)}</b>℃${obs?'<small>（実測）</small>':''}</span>`;
+        el.innerHTML = `<span class="wx-range-head">${escapeHtml(head)}</span>`
+          + cell('最高','is-max',mx,mxObs) + '<span class="wx-range-sep">／</span>' + cell('最低','is-min',mn,mnObs);
+        el.setAttribute('aria-label', `${head} 最高 ${mx==null?'不明':dg(mx,mxObs)+'度'}${mxObs?'（実測）':''}、最低 ${mn==null?'不明':dg(mn,mnObs)+'度'}${mnObs?'（実測）':''}`);
+      };
+      draw();
+      if (inJapan && !cachedJmaTemps(city)) loadJmaTemps(city).then(draw).catch(()=>{});
     }
 
     function wxCompare(city,data,am) {
@@ -16419,7 +16455,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.12';
+    const BOARD_VERSION = 'v22.13';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
