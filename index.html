@@ -785,6 +785,23 @@
     #wxDays .wd-pops .is-na b {color:var(--mute);font-weight:400}
     #wxDays .wd-src {grid-column:1 / -1;font-size:11px;color:var(--mute);padding:0 var(--pad) 8px;margin-top:-2px}
     #wxTomorrow.is-merged {display:none!important}
+    #wxDays .wd-pop1 {margin-top:8px;font-size:12px;color:var(--mute)}
+    #wxDays .wd-pop1 b {font-size:15px;font-weight:700;color:var(--ink);margin-left:2px}
+    #wxDays .wd-pop1.is-wet b {color:#1d6fb5} html.dark #wxDays .wd-pop1.is-wet b {color:#8dd0ff}
+    #wxDays .wd-pop1 small {font-size:10px;margin-left:2px}
+    /* 現在カード：今日の降水確率（風景の上） */
+    #wxTodayPops {margin-top:8px;max-width:min(340px,calc(100% - 44px))}
+    #wxTodayPops[hidden] {display:none!important}
+    #wxTodayPops > p {font-size:11px;color:#d2e9fa;margin:0 0 2px;text-shadow:0 1px 4px #011d39}
+    #wxTodayPops .wtp-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #ffffff55;border-radius:8px;overflow:hidden;background:#06213b8c;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-align:center;font-variant-numeric:tabular-nums}
+    #wxTodayPops .wtp-grid div {padding:2px 0 3px;position:relative}
+    #wxTodayPops .wtp-grid div + div {border-left:1px solid #ffffff33}
+    #wxTodayPops .wtp-grid span {display:block;font-size:10px;color:#cfe6fa;line-height:1.3}
+    #wxTodayPops .wtp-grid b {display:block;font-size:13px;font-weight:700;color:#fff;line-height:1.3}
+    #wxTodayPops .wtp-grid .is-wet {background:#2f8ee066}
+    #wxTodayPops .wtp-grid .is-wet b {color:#a9dcff}
+    #wxTodayPops .wtp-grid .is-past {opacity:.45}
+    #wxTodayPops .wtp-grid .is-now {box-shadow:inset 0 0 0 2px #ffd35c;border-radius:6px}
     #tomorrowMiniBox {display:flex;align-items:center;gap:5px 10px;width:100%;font-size:13px}
     #tomorrowMiniBox .wx-pop {font-weight:500;color:var(--mute);margin-left:auto}
     #tomorrowMiniBox::after {margin-left:0}
@@ -1816,6 +1833,7 @@
           <div class="wx-now"><span>風速<b id="wxNowWind">—</b> m/s</span>
             <span><span id="wxNowLabel">湿度</span><b id="wxNowValue">—</b> <span id="wxNowUnit">%</span></span>
           </div>
+          <div id="wxTodayPops" hidden></div>
           <div id="wxSun" hidden><span>🌅 日の出 <b id="wxSunrise">--:--</b></span><span>🌇 日の入 <b id="wxSunset">--:--</b></span></div>
           <div id="wxCompare" hidden></div>
           <span id="currentRegionBadge"></span>
@@ -3389,7 +3407,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.20 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.21 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -12909,52 +12927,77 @@
       wxEl('currentCondition').title = `気象庁 府県天気予報（${jd.area}）今日の天気`;
     }
 
+    // 今日の6時間ごとの降水確率（現在カードの風景の上）。今の時間帯を強調、過ぎた時間帯は薄く
+    function renderHeroTodayPops(data, d) {
+      const el = wxEl('wxTodayPops');
+      if (!el) return;
+      const pops = d?.pops || {};
+      const any = [0, 6, 12, 18].some((h) => pops[h] !== null && pops[h] !== undefined);
+      if (!d || !any) { el.hidden = true; el.innerHTML = ''; return; }
+      const { hour } = wxClock(data, new Date());
+      const cells = [0, 6, 12, 18].map((h) => {
+        const v = pops[h];
+        const has = v !== null && v !== undefined;
+        const cls = [hour >= h + 6 ? 'is-past' : '', hour >= h && hour < h + 6 ? 'is-now' : '', has && v >= 50 ? 'is-wet' : ''].filter(Boolean).join(' ');
+        return `<div class="${cls}"><span>${h}-${h + 6}</span><b>${has ? v + '%' : '—'}</b></div>`;
+      }).join('');
+      el.innerHTML = `<p>今日の降水確率（時）</p><div class="wtp-grid" role="list" aria-label="今日の6時間ごとの降水確率">${cells}</div>`;
+      el.hidden = false;
+    }
+
     function renderWxDays(city, data) {
       const box = wxEl('wxDays');
       if (!box || !city) return;
       const tomFold = wxEl('wxTomorrow');
       const { day } = wxClock(data, new Date());
       const tom = wxTime(day, 24).slice(0, 10);
+      const d2 = wxTime(day, 48).slice(0, 10);
       const draw = () => {
         if (getSelectedCity()?.id !== city.id) return;
         const jd = jmaDaysStore[jmaCityKey(city)]?.data;
-        if (!jd || (!jd.days[day] && !jd.days[tom]) || wxOffline) {
+        if (!jd || (!jd.days[tom] && !jd.days[d2]) || wxOffline) {
           box.hidden = true; box.innerHTML = '';
           tomFold?.classList.remove('is-merged');
+          renderHeroTodayPops(data, null);
           return;
         }
-        const temps = cachedJmaTemps(city)?.data;
-        const todayMemo = wxTodayJmaMemo(city, day, temps);
+        const entry = cachedJmaTemps(city);
+        const temps = entry?.data;
+        const weekRow = (date) => entry?.week?.rows?.find((r) => r.date === date) || null;
+        wxTodayJmaMemo(city, day, temps); // 今日の最高・最低を端末に記憶（上の欄で使用）
         const fmtT = (v) => (v == null ? '--' : String(v));
-        const card = (label, date, d, mx, mn, mnObs = false) => {
-          const info = d?.code != null ? jmaWeekSymbol(d.code) : null;
+        const card = (label, date, d, mx, mn, dailyPop) => {
+          const info = d?.code != null ? jmaWeekSymbol(d.code) : (weekRow(date)?.info || null);
+          const hasSlots = [0, 6, 12, 18].some((h) => d?.pops?.[h] !== null && d?.pops?.[h] !== undefined);
           const pops = [0, 6, 12, 18].map((h) => {
             const v = d?.pops?.[h];
             const has = v !== null && v !== undefined;
             return `<div class="${has ? (v >= 50 ? 'is-wet' : '') : 'is-na'}"><span>${h}-${h + 6}</span><b>${has ? v + '%' : '—'}</b></div>`;
           }).join('');
           const temp = (mx != null || mn != null)
-            ? `<p class="wd-temp">${mx != null ? `最高 <b class="is-max">${fmtT(mx)}</b>℃` : ''}${mx != null && mn != null ? ' ／ ' : ''}${mn != null ? `最低 <b class="is-min">${fmtT(mn)}</b>℃${mnObs ? '<small>（実測）</small>' : ''}` : ''}</p>`
+            ? `<p class="wd-temp">${mx != null ? `最高 <b class="is-max">${fmtT(mx)}</b>℃` : ''}${mx != null && mn != null ? ' ／ ' : ''}${mn != null ? `最低 <b class="is-min">${fmtT(mn)}</b>℃` : ''}</p>`
             : '';
+          const popHtml = hasSlots
+            ? `<p class="wd-pop-cap">降水確率（時）</p><div class="wd-pops" aria-label="${label}の6時間ごとの降水確率">${pops}</div>`
+            : (dailyPop != null
+              ? `<p class="wd-pop1${dailyPop >= 50 ? ' is-wet' : ''}">降水確率 <b>${dailyPop}%</b><small>（1日）</small></p>`
+              : '');
           return `<div class="wd-day">
             <div class="wd-head">${label} ${escapeHtml(fmtShortDate(date, 1))}</div>
             <div class="wd-main">${info && info.code !== null ? weatherSymbol(info, 30) : ''}<span class="wd-text">${escapeHtml(d?.text || info?.label || '—')}</span></div>
             ${temp}
-            <p class="wd-pop-cap">降水確率（時）</p>
-            <div class="wd-pops" aria-label="${label}の6時間ごとの降水確率">${pops}</div>
+            ${popHtml}
           </div>`;
         };
         const rep = jd.report ? `${Number(jd.report.slice(11, 13))}時発表` : '';
-        // 今日の朝の最低は5時発表以降は発表されないため、取れていなければ上の欄と同じくアメダス実測で補う
-        const eff = getEffectiveTodayTemps(city, data);
-        const tMinObs = todayMemo.min == null && eff.obsMin !== null;
-        const tMin = todayMemo.min ?? (tMinObs ? Math.round(eff.obsMin * 10) / 10 : null);
-        box.innerHTML = card('今日', day, jd.days[day], todayMemo.max, tMin, tMinObs)
-          + card('明日', tom, jd.days[tom], temps?.max?.[tom], temps?.min?.[tom])
-          + `<p class="wd-src">気象庁 府県天気予報（${escapeHtml(jd.area)}${todayMemo.name ? '・気温は「' + escapeHtml(todayMemo.name) + '」' : ''}）${rep}</p>`;
+        const r2 = weekRow(d2);
+        box.innerHTML = card('明日', tom, jd.days[tom], temps?.max?.[tom] ?? weekRow(tom)?.max, temps?.min?.[tom] ?? weekRow(tom)?.min, weekRow(tom)?.pop ?? null)
+          + card('明後日', d2, jd.days[d2], temps?.max?.[d2] ?? r2?.max, temps?.min?.[d2] ?? r2?.min, r2?.pop ?? null)
+          + `<p class="wd-src">気象庁 府県天気予報・週間天気予報（${escapeHtml(jd.area)}${temps?.name ? '・気温は「' + escapeHtml(temps.name) + '」' : ''}）${rep}</p>`;
         box.hidden = false;
         tomFold?.classList.add('is-merged');
         applyHeroJmaCondition(city, data);
+        renderHeroTodayPops(data, jd.days[day]);
       };
       draw();
       if (isInJapanBounds(city.lat, city.lon) && (!jmaDaysStore[jmaCityKey(city)] || !cachedJmaTemps(city))) {
@@ -16637,7 +16680,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.20';
+    const BOARD_VERSION = 'v22.21';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
