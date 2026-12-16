@@ -3364,7 +3364,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.14 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.15 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5786,6 +5786,28 @@
         return { status: 'ambiguous', reason: `同名自治体が複数あるため特定を保留しました（${city.name}）。上の気象庁ページでご確認ください。` };
       }
 
+      // 気象庁が市町村を分割している場合（例：北見市 → 北見市北見／北見市常呂）は、中心部側の区域を使う
+      if (/[市町村]$/.test(city.name)) {
+        const base = city.name.replace(/[市町村]$/, '');
+        const parts = [];
+        for (const [c20Code, c20] of Object.entries(class20s)) {
+          if (!c20?.name || c20.name === city.name || !c20.name.startsWith(city.name)) continue;
+          const c15 = class15s[c20.parent];
+          const c10 = c15 ? class10s[c15.parent] : null;
+          const officeCode = c10 ? c10.parent : null;
+          const office = officeCode ? offices[officeCode] : null;
+          if (!office) continue;
+          parts.push({ officeCode, areaCode: c20Code, itemKey: 'class20Items', areaLabel: c20.name, officeName: office.name || '', c10Name: c10.name || '' });
+        }
+        if (parts.length) {
+          // 同じ番号帯（同一市町村）に限る。中心部（「北見市北見」のように市名と同じ地名）を優先、なければ番号の若い区域
+          const head = parts.slice().sort((a, b) => a.areaCode.localeCompare(b.areaCode))[0];
+          const same = parts.filter((m) => m.areaCode.slice(0, 5) === head.areaCode.slice(0, 5));
+          const pick = same.find((m) => m.areaLabel === city.name + base) || head;
+          return { status: 'ok', ...pick };
+        }
+      }
+
       // 都道府県名（offices）と一致する場合は最初のclass10sを使用
       for (const [oCode, off] of Object.entries(offices)) {
         if (off && off.name === city.name && Array.isArray(off.children) && off.children.length > 0) {
@@ -5811,6 +5833,15 @@
         const c20 = class20s[code];
         if (!c20) continue;
         const c15 = class15s[c20.parent];
+        const c10 = c15 ? class10s[c15.parent] : null;
+        const officeCode = c10 ? c10.parent : null;
+        if (!officeCode || !offices[officeCode]) continue;
+        return { code, name: c20.name, officeCode, officeName: offices[officeCode].name || '', c10Name: c10.name || '' };
+      }
+      // 気象庁が1つの市町村を複数区域に分けている場合（例：北見市→北見市北見・北見市常呂）は、番号の若い区域（市の中心部側）を使う
+      for (const code of Object.keys(class20s).filter((k) => k.startsWith(m5)).sort()) {
+        const c20 = class20s[code];
+        const c15 = class15s[c20?.parent];
         const c10 = c15 ? class10s[c15.parent] : null;
         const officeCode = c10 ? c10.parent : null;
         if (!officeCode || !offices[officeCode]) continue;
@@ -12773,7 +12804,8 @@
           const m=wxTodayJmaMemo(city,day,cachedJmaTemps(city)?.data);
           head=m.name?`気象庁「${m.name}」今日の予想`:'気象庁 今日の予想';
           mx=m.max; mn=m.min;
-          if (mx==null && t.obsMax!==null) { mx=t.obsMax; mxObs=true; }
+          // 最高の実測値は日中が終わるまで確定しないため、気象庁が今日の最高を載せなくなる17時以降だけ代わりに使う
+          if (mx==null && t.obsMax!==null && wxClock(data,new Date()).hour>=17) { mx=t.obsMax; mxObs=true; }
           if (mn==null && t.obsMin!==null) { mn=t.obsMin; mnObs=true; }
         } else {
           head='今日の予想（Open-Meteo）'; mx=t.modelMax; mn=t.modelMin;
@@ -16460,7 +16492,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.14';
+    const BOARD_VERSION = 'v22.15';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
