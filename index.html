@@ -3388,7 +3388,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.18 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.19 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6633,6 +6633,8 @@
       if (simpleHeaderCityEl) simpleHeaderCityEl.textContent = `${city.name}（${city.region}）`;
       renderCurrentRegionAndLocMeta(city);
       document.getElementById('currentCondition').textContent = wInfo.label;
+      document.getElementById('currentCondition').title = 'Open-Meteo の現在の推定天気';
+      applyHeroJmaCondition(city, data);
       const am = amedasLatestByCity[city.id];
       const hasAmTemp = am && am.temp != null;
       const obsEl = document.getElementById('currentObservedAt');
@@ -12892,6 +12894,20 @@
       jmaDaysStore[key] = { ts: Date.now(), data: out };
       return out;
     }
+
+    // 現在カードの天気（アイコン・文言）は、気象庁の今日の予報が取れていればそれを使う（明日の欄と同じ表し方）
+    function applyHeroJmaCondition(city, data) {
+      if (!city || getSelectedCity()?.id !== city.id) return;
+      const jd = jmaDaysStore[jmaCityKey(city)]?.data;
+      const { day } = wxClock(data, new Date());
+      const d = jd?.days?.[day];
+      if (!d || d.code == null) return;
+      const info = jmaWeekSymbol(d.code);
+      if (info.code !== null) wxEl('currentIcon').innerHTML = weatherSymbol(info, 27);
+      wxEl('currentCondition').textContent = d.text || info.label;
+      wxEl('currentCondition').title = `気象庁 府県天気予報（${jd.area}）今日の天気`;
+    }
+
     function renderWxDays(city, data) {
       const box = wxEl('wxDays');
       if (!box || !city) return;
@@ -12933,6 +12949,7 @@
           + `<p class="wd-src">気象庁 府県天気予報（${escapeHtml(jd.area)}${todayMemo.name ? '・気温は「' + escapeHtml(todayMemo.name) + '」' : ''}）${rep}</p>`;
         box.hidden = false;
         tomFold?.classList.add('is-merged');
+        applyHeroJmaCondition(city, data);
       };
       draw();
       if (isInJapanBounds(city.lat, city.lon) && (!jmaDaysStore[jmaCityKey(city)] || !cachedJmaTemps(city))) {
@@ -16615,7 +16632,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.18';
+    const BOARD_VERSION = 'v22.19';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
