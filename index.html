@@ -772,6 +772,7 @@
     #wxDays .wd-text {font-size:13px;font-weight:650;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
     #wxDays .wd-temp {font-size:13px;margin-top:4px;color:var(--mute);font-variant-numeric:tabular-nums}
     #wxDays .wd-temp b {font-size:15px;font-weight:700}
+    #wxDays .wd-temp small {font-size:10px;margin-left:1px}
     #wxDays .wd-temp .is-max {color:#d63555} html.dark #wxDays .wd-temp .is-max {color:#ff8fa3}
     #wxDays .wd-temp .is-min {color:#1d7fcf} html.dark #wxDays .wd-temp .is-min {color:#7cc8ff}
     #wxDays .wd-pop-cap {font-size:10px;color:var(--mute);margin-top:6px}
@@ -3388,7 +3389,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.19 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.20 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -12925,7 +12926,7 @@
         const temps = cachedJmaTemps(city)?.data;
         const todayMemo = wxTodayJmaMemo(city, day, temps);
         const fmtT = (v) => (v == null ? '--' : String(v));
-        const card = (label, date, d, mx, mn) => {
+        const card = (label, date, d, mx, mn, mnObs = false) => {
           const info = d?.code != null ? jmaWeekSymbol(d.code) : null;
           const pops = [0, 6, 12, 18].map((h) => {
             const v = d?.pops?.[h];
@@ -12933,7 +12934,7 @@
             return `<div class="${has ? (v >= 50 ? 'is-wet' : '') : 'is-na'}"><span>${h}-${h + 6}</span><b>${has ? v + '%' : '—'}</b></div>`;
           }).join('');
           const temp = (mx != null || mn != null)
-            ? `<p class="wd-temp">${mx != null ? `最高 <b class="is-max">${fmtT(mx)}</b>℃` : ''}${mx != null && mn != null ? ' ／ ' : ''}${mn != null ? `最低 <b class="is-min">${fmtT(mn)}</b>℃` : ''}</p>`
+            ? `<p class="wd-temp">${mx != null ? `最高 <b class="is-max">${fmtT(mx)}</b>℃` : ''}${mx != null && mn != null ? ' ／ ' : ''}${mn != null ? `最低 <b class="is-min">${fmtT(mn)}</b>℃${mnObs ? '<small>（実測）</small>' : ''}` : ''}</p>`
             : '';
           return `<div class="wd-day">
             <div class="wd-head">${label} ${escapeHtml(fmtShortDate(date, 1))}</div>
@@ -12944,7 +12945,11 @@
           </div>`;
         };
         const rep = jd.report ? `${Number(jd.report.slice(11, 13))}時発表` : '';
-        box.innerHTML = card('今日', day, jd.days[day], todayMemo.max, todayMemo.min)
+        // 今日の朝の最低は5時発表以降は発表されないため、取れていなければ上の欄と同じくアメダス実測で補う
+        const eff = getEffectiveTodayTemps(city, data);
+        const tMinObs = todayMemo.min == null && eff.obsMin !== null;
+        const tMin = todayMemo.min ?? (tMinObs ? Math.round(eff.obsMin * 10) / 10 : null);
+        box.innerHTML = card('今日', day, jd.days[day], todayMemo.max, tMin, tMinObs)
           + card('明日', tom, jd.days[tom], temps?.max?.[tom], temps?.min?.[tom])
           + `<p class="wd-src">気象庁 府県天気予報（${escapeHtml(jd.area)}${todayMemo.name ? '・気温は「' + escapeHtml(todayMemo.name) + '」' : ''}）${rep}</p>`;
         box.hidden = false;
@@ -16632,7 +16637,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.19';
+    const BOARD_VERSION = 'v22.20';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
