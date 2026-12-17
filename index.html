@@ -786,6 +786,22 @@
     #wxDays .wd-src {grid-column:1 / -1;font-size:11px;color:var(--mute);padding:0 var(--pad) 8px;margin-top:-2px}
     #wxTomorrow.is-merged {display:none!important}
     #summaryCard[hidden] {display:none!important}
+    /* ===== 3段構成（v22.25）===== */
+    #forecastDetail {display:flex;flex-direction:column;gap:1.25rem;min-width:0}
+    #forecastDetail[hidden] {display:none!important}
+    #forecastDetail .fd-head {font-size:15px;font-weight:700;color:var(--mute);margin:6px 2px -6px;letter-spacing:.04em}
+    #forecastDetail .fd-head small {font-size:11px;font-weight:400;margin-left:8px;opacity:.8}
+    @media (min-width:1280px){html:not(.simple-mode) #forecastDetail {grid-column:1/-1}}
+    .card-fold-head {display:flex!important;align-items:center;flex-wrap:wrap;gap:6px 10px}
+    .card-fold-head > h3, .card-fold-head > div:first-child {min-width:0}
+    .card-fold-btn {margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:600;color:var(--sea);border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:transparent;cursor:pointer}
+    .card-fold-btn:hover {background:var(--soft)}
+    html.simple-mode .card-fold-btn, html.simple-mode .fold-sum {display:none!important}
+    .fold-sum {display:none;flex-basis:100%;order:9;font-size:12px;color:var(--mute);line-height:1.5}
+    .is-folded .fold-sum {display:block}
+    .card.is-folded > :not(:first-child) {display:none!important}
+    #dayPanel.is-folded .dp-buttons, #hourlyCard.is-folded > :first-child > :not(:first-child):not(.card-fold-btn):not(.fold-sum) {display:none!important}
+    #conditionDetailCard > h3.card-fold-head {margin:0}
     /* 今日の注意（現在カード内） */
     #todayAlerts {margin:0 calc(-1 * var(--pad));padding:9px var(--pad) 10px;border-bottom:1px solid var(--line)}
     #todayAlerts[hidden] {display:none}
@@ -2308,6 +2324,11 @@
       </section>
       </div><!-- /#forecastRightCol -->
 
+      <!-- 詳しく（3段目）：24時間予報・路面と気圧など。見出しを押すと開く -->
+      <div id="forecastDetail">
+        <h2 class="fd-head">詳しく <small>見出しを押すと開きます</small></h2>
+      </div>
+
       <!-- 路面・気圧コンディション＋詳細指標（ページ下部） -->
       <section id="conditionDetailCard" class="card p-5 sm:p-6">
         <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> 路面・気圧<span class="simple-hide">と詳細データ</span></h3><span class="src-tag is-model" title="Open-Meteo（予報モデル）とアメダスから計算">モデル</span>
@@ -3429,7 +3450,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.24 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.25 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -3787,16 +3808,22 @@
 
     let cities = loadStoredCities();
     const initialUiState = loadUiState();
+    // 並び順の既定（3段構成）：いま（レーダー）→ この先（週間予報・推移グラフ）→ 詳しく（24時間・路面気圧）
     const boardCards={
-      dayPanel:'24時間予報',radarCard:'雨雲・雪雲レーダー',dayBoard:'気象庁の週間予報',
-      conditionDetailCard:'路面・気圧と詳細',hourlyCard:'昨日・今日・明日のグラフ',summaryCard:'天気の概要'
+      radarCard:'雨雲・雪雲レーダー',dayBoard:'気象庁の週間予報',hourlyCard:'昨日・今日・明日のグラフ',
+      dayPanel:'24時間予報',conditionDetailCard:'路面・気圧と詳細',summaryCard:'天気の概要'
     };
+    const boardGroup={radarCard:'now',dayBoard:'future',hourlyCard:'future',dayPanel:'detail',conditionDetailCard:'detail',summaryCard:'detail'};
+    const BOARD_LAYOUT_V=2;
     const boardFolds=['snowStrip','snowPlan','wxBrief','wxToday','wxTomorrow','radarSettings'];
     function boardPreferences(input={}){
       const keys=Object.keys(boardCards);
       const valid=(list,allowed)=>Array.isArray(list)?Array.from(new Set(list.filter(k=>allowed.includes(k)))):[];
+      // 3段構成（v2）より前の保存内容は、並び順だけ新しい既定に戻す（非表示の設定は引き継ぐ）
+      const fresh=input?.layoutV!==BOARD_LAYOUT_V;
       return {
-        order:[...new Set([...valid(input?.order,keys),...keys])],
+        layoutV:BOARD_LAYOUT_V,
+        order:fresh?[...keys]:[...new Set([...valid(input?.order,keys),...keys])],
         hidden:valid(input?.hidden,keys),
         pinned:valid(input?.pinned,cities.map(c=>c.id)),
         expanded:valid(input?.expanded,boardFolds)
@@ -5408,20 +5435,89 @@
       };
       if(simpleMode){
         right.hidden=false;
+        wxEl('forecastDetail').hidden=true;
         for(const id of ['dayPanel','hourlyCard','summaryCard'])put(left,id);
         for(const id of ['radarCard','dayBoard'])put(right,id);
         wxEl('conditionDetailCard').removeAttribute('data-board-hidden');
         right.after(wxEl('conditionDetailCard'));
       }else{
+        // 3段構成：左＝いま（現在カード・レーダー）、右＝この先（週間予報・グラフ）、下＝詳しく（横いっぱい）
+        const detail=wxEl('forecastDetail');
+        // 横長画面（2列）は左右の長さをそろえる：左＝現在カード＋週間予報、右＝レーダー＋推移グラフ
         const split=boardWide.matches;
-        right.hidden=shown.length<2;
+        const side=id=>split?(id==='dayBoard'?left:right):(boardGroup[id]==='now'?left:right);
         boardPrefs.order.forEach(id=>{
-          const i=shown.indexOf(id);
-          put(i>0&&(!split||i%2===1)?right:left,id);
+          const g=boardGroup[id]||'detail';
+          put(g==='detail'?detail:side(id),id);
         });
+        right.hidden=!shown.some(id=>(boardGroup[id]||'detail')!=='detail'&&side(id)===right);
+        detail.hidden=!shown.some(id=>(boardGroup[id]||'detail')==='detail'&&id!=='summaryCard');
         if(boardPrefs.hidden.includes('radarCard'))stopRadarPlay();
       }
-      requestAnimationFrame(()=>{sizeRadar();metResize();wxDrawDay();boardDock()});
+      setupCardFolds();
+      requestAnimationFrame(()=>{sizeRadar();metResize();wxDrawDay();boardDock();updateFoldSummaries()});
+    }
+
+    // ===== 畳める枠（推移グラフ・24時間予報・路面と気圧）=====
+    // 既定は畳んだ状態。開いた枠はこの端末に記憶する。
+    const CARD_FOLD_KEY='wb_card_open_v1';
+    const foldCards=['hourlyCard','dayPanel','conditionDetailCard'];
+    function cardOpenSet(){
+      try{return new Set(JSON.parse(localStorage.getItem(CARD_FOLD_KEY)||'[]'));}catch(e){return new Set();}
+    }
+    function setupCardFolds(){
+      const open=cardOpenSet();
+      for(const id of foldCards){
+        const card=wxEl(id);
+        if(!card)continue;
+        const head=card.firstElementChild;
+        if(!head)continue;
+        let btn=head.querySelector(':scope .card-fold-btn');
+        if(!btn){
+          head.classList.add('card-fold-head');
+          const sum=document.createElement('span');
+          sum.className='fold-sum';
+          btn=document.createElement('button');
+          btn.type='button';
+          btn.className='card-fold-btn';
+          btn.setAttribute('aria-controls',id);
+          head.append(sum,btn);
+          const toggle=()=>{
+            const set=cardOpenSet();
+            const willOpen=card.classList.contains('is-folded');
+            if(willOpen)set.add(id);else set.delete(id);
+            try{localStorage.setItem(CARD_FOLD_KEY,JSON.stringify([...set]));}catch(e){}
+            applyCardFold(card,btn,willOpen);
+            if(willOpen)requestAnimationFrame(()=>{
+              const data=weatherDataByCity[selectedCityId];
+              if(id==='hourlyCard'&&data)try{renderHourlyChart(data);}catch(e){}
+              metResize();wxDrawDay();
+            });
+          };
+          btn.addEventListener('click',e=>{e.stopPropagation();toggle();});
+          const title=head.querySelector('h3')||head;
+          title.style.cursor='pointer';
+          title.addEventListener('click',e=>{if(e.target.closest('button:not(.card-fold-btn),a,input,select'))return;toggle();});
+        }
+        applyCardFold(card,btn,open.has(id));
+      }
+    }
+    function applyCardFold(card,btn,isOpen){
+      card.classList.toggle('is-folded',!isOpen&&!simpleMode); // 簡易版では畳まない
+      btn.setAttribute('aria-expanded',String(isOpen));
+      btn.textContent=isOpen?'閉じる ▴':'開く ▾';
+      updateFoldSummaries();
+    }
+    function updateFoldSummaries(){
+      const set=(id,text)=>{const el=wxEl(id)?.querySelector('.fold-sum');if(el)el.textContent=text||'';};
+      const dry=(wxEl('dryWindowBanner')?.hidden||wxEl('dryWindowBanner')?.classList.contains('hidden'))?'':wxEl('dryWindowBanner')?.textContent.trim();
+      const periods=Array.from(document.querySelectorAll('#periodGrid button')).slice(0,3)
+        .map(b=>`${b.querySelector('strong')?.textContent||''} ${b.querySelector('.ph-label')?.textContent||''} ${b.querySelector('.ph-pop')?.textContent||''}`.trim()).filter(Boolean).join('　');
+      set('dayPanel',periods||dry);
+      const cm=(wxEl('hourlyChartComment')?.textContent||'').replace(/^推移のポイント：/,'').split('。')[0];
+      set('hourlyCard',cm?cm+'。':'');
+      const ice=wxEl('condIceBadge')?.textContent||'',pr=wxEl('condPressureBadge')?.textContent||'',ns=wxEl('condNightSnowBadge')?.textContent||'';
+      set('conditionDetailCard',[ice&&'凍結 '+ice,ns&&'今夜の雪 '+ns,pr&&'気圧 '+pr].filter(Boolean).join('／'));
     }
     function boardEdge(){
       return boardMobile.matches||simpleMode?0:wxEl('mainTabsNav').offsetHeight+12;
@@ -7067,6 +7163,7 @@
       }
 
       renderTodayAlerts(assess, effectiveWind, todaySnow);
+      requestAnimationFrame(updateFoldSummaries);
       if (false && badges.length > 0) {
         badges.forEach((b) => {
           const sp = document.createElement('span');
@@ -16915,7 +17012,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.24';
+    const BOARD_VERSION = 'v22.25';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
