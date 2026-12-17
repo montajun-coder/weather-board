@@ -785,6 +785,27 @@
     #wxDays .wd-pops .is-na b {color:var(--mute);font-weight:400}
     #wxDays .wd-src {grid-column:1 / -1;font-size:11px;color:var(--mute);padding:0 var(--pad) 8px;margin-top:-2px}
     #wxTomorrow.is-merged {display:none!important}
+    #summaryCard[hidden] {display:none!important}
+    /* 今日の注意（現在カード内） */
+    #todayAlerts {margin:0 calc(-1 * var(--pad));padding:9px var(--pad) 10px;border-bottom:1px solid var(--line)}
+    #todayAlerts[hidden] {display:none}
+    #todayAlerts .ta-head {font-size:12px;font-weight:700;color:var(--mute);margin-bottom:5px}
+    #todayAlerts .ta-item {display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;border-left:4px solid var(--line);background:var(--soft);margin-top:5px}
+    #todayAlerts .ta-item[data-lv="high"] {border-left-color:#e0395a}
+    #todayAlerts .ta-item[data-lv="mid"] {border-left-color:#e3a21a}
+    #todayAlerts .ta-item[data-lv="info"] {border-left-color:#3a8fd9}
+    #todayAlerts .ta-ico {font-size:18px;line-height:1.2}
+    #todayAlerts .ta-title {font-size:14px;font-weight:700;color:var(--ink);line-height:1.35}
+    #todayAlerts .ta-text {font-size:12px;color:var(--mute);line-height:1.45;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    #todayAlerts .ta-item:hover .ta-text, #todayAlerts .ta-item:focus-within .ta-text {-webkit-line-clamp:unset}
+    #todayAlerts .ta-src {font-size:10px;opacity:.75;margin-left:4px;font-weight:400}
+    #todayAlerts details > summary {cursor:pointer;font-size:12px;color:var(--sea);margin-top:6px;list-style:none}
+    #todayAlerts details > summary::-webkit-details-marker {display:none}
+    #todayAlerts .ta-calm {font-size:13px;color:var(--mute)}
+    /* 出どころの印 */
+    .src-tag {display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:2px 6px;vertical-align:middle;margin-left:6px;line-height:1.4}
+    .src-tag.is-jma {background:var(--soft);color:var(--sea)}
+    .src-tag.is-model {background:#8a94a31f;color:var(--mute);border:1px dashed #8a94a366}
     #wxDays .wd-pop1 {margin-top:8px;font-size:12px;color:var(--mute)}
     #wxDays .wd-pop1 b {font-size:15px;font-weight:700;color:var(--ink);margin-left:2px}
     #wxDays .wd-pop1.is-wet b {color:#1d6fb5} html.dark #wxDays .wd-pop1.is-wet b {color:#8dd0ff}
@@ -1853,6 +1874,7 @@
           </div>
         </details>
         <div id="wxNotices" hidden aria-live="polite"></div>
+        <div id="todayAlerts" hidden aria-live="polite"></div>
         <details id="snowStrip" class="wx-fold" hidden>
           <summary><span class="acc-grid" id="accValues"></span></summary>
           <div class="wx-more" id="accDetails"></div>
@@ -2026,7 +2048,7 @@
 
       <section id="dayPanel" class="card p-4 sm:p-5 space-y-2.5">
         <div class="dp-header">
-          <h3>これから24時間</h3>
+          <h3>これから24時間 <span class="src-tag is-jma" id="dayPanelSrc">気象庁</span></h3>
           <div class="dp-buttons" id="dayPlotTools" role="group" aria-label="24時間予報の表示">
             <button type="button" id="dayPeriodBtn" aria-pressed="true">時間帯</button>
             <button type="button" id="dayGraphBtn" aria-pressed="false">グラフ</button>
@@ -2071,7 +2093,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div>
             <h3 id="hourlyChartTitle" class="text-base font-bold text-slate-900 dark:text-white">昨日・今日・明日の気温・降水確率推移</h3>
-            <span class="text-xs text-slate-400 dark:text-slate-500">1時間ごと（昨日0時〜明日23時）</span>
+            <span class="text-xs text-slate-400 dark:text-slate-500">1時間ごと（昨日0時〜明日23時）</span><span class="src-tag is-jma" id="hourlyChartSrc">気象庁・アメダス</span>
           </div>
           <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start sm:self-auto">
             <button type="button" id="chartModeTempBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow-sm transition">気温・降水確率</button>
@@ -2083,7 +2105,7 @@
       </section>
 
       <!-- 天気の概要カード -->
-      <section id="summaryCard" class="simple-hide card p-5 sm:p-6 space-y-3">
+      <section id="summaryCard" class="simple-hide card p-5 sm:p-6 space-y-3" hidden>
         <h3 class="text-base font-bold text-slate-900 dark:text-white">天気の概要</h3>
         <div class="space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           <div class="flex items-start gap-2.5">
@@ -2106,7 +2128,7 @@
         <div class="r-header flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="r-heading">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 1 1 0 6ZM8 18l-1 3m6-3-1 3m6-3-1 3"/></svg> 雨雲・雪雲レーダー</h3>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 1 1 0 6ZM8 18l-1 3m6-3-1 3m6-3-1 3"/></svg> 雨雲・雪雲レーダー</h3><span class="src-tag is-jma">気象庁</span>
               <span id="radarKindBadge" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold">実況</span>
             </div>
             <p id="radarStatusText" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">高解像度降水ナウキャストを読み込んでいます...</p>
@@ -2288,7 +2310,7 @@
 
       <!-- 路面・気圧コンディション＋詳細指標（ページ下部） -->
       <section id="conditionDetailCard" class="card p-5 sm:p-6">
-        <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> 路面・気圧<span class="simple-hide">と詳細データ</span></h3>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> 路面・気圧<span class="simple-hide">と詳細データ</span></h3><span class="src-tag is-model" title="Open-Meteo（予報モデル）とアメダスから計算">モデル</span>
         <!-- 冬期・路面・気圧コンディション判定パネル -->
         <div id="conditionAssessGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3">
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
@@ -3407,7 +3429,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.23 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.24 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -7044,7 +7066,8 @@
         badges.push({ text: '🌀 気圧低下・注意', cls: 'bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200' });
       }
 
-      if (badges.length > 0) {
+      renderTodayAlerts(assess, effectiveWind, todaySnow);
+      if (false && badges.length > 0) {
         badges.forEach((b) => {
           const sp = document.createElement('span');
           sp.className = `inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${b.cls}`;
@@ -7055,6 +7078,33 @@
       } else {
         alertsEl.classList.add('hidden');
       }
+    }
+
+
+    // 今日の注意：路面凍結・気圧・降雪・強風を大事な順に並べ、最大2件を表示（残りは「ほか○件」）
+    function renderTodayAlerts(assess, wind, todaySnow) {
+      const box = document.getElementById('todayAlerts');
+      if (!box) return;
+      const items = [];
+      const add = (rank, lv, ico, title, text, src) => items.push({ rank, lv, ico, title, text, src });
+      if (assess?.ice?.level === 'high') add(10, 'high', '🧊', 'ブラックアイスバーン（再凍結）に警戒', assess.ice.text, '');
+      if (assess?.pressure?.level === 'high') add(20, 'high', '🌀', '気圧が急に下がります', assess.pressure.text, 'モデル');
+      const ns = assess?.nightSnow;
+      if (ns && (ns.level === 'high' || ns.level === 'mid' || ns.cm >= 5)) add(30, ns.level === 'high' ? 'high' : 'mid', '🌨️', `今夜〜明朝の降雪 ${fmtNum(ns.cm, 1)}cm`, ns.text, 'モデル');
+      else if (Number.isFinite(todaySnow) && todaySnow >= 5) add(31, 'mid', '☃️', `今日の降雪 ${fmtNum(todaySnow, 1)}cm`, '', 'モデル');
+      if (Number.isFinite(wind) && wind >= 10) add(40, wind >= 15 ? 'high' : 'mid', '💨', `強い風 ${fmtNum(wind, 1)}m/s`, '外での作業や運転に注意', 'アメダス');
+      if (assess?.ice?.level === 'mid') add(50, 'mid', '❄️', '路面凍結に注意', assess.ice.text, '');
+      if (assess?.pressure?.level === 'mid') add(60, 'mid', '🌀', '気圧が下がります', assess.pressure.text, 'モデル');
+      items.sort((a, b) => a.rank - b.rank);
+      const row = (it) => `<div class="ta-item" data-lv="${it.lv}" tabindex="0" title="${escapeHtml(it.text || '')}"><span class="ta-ico" aria-hidden="true">${it.ico}</span><div><div class="ta-title">${escapeHtml(it.title)}${it.src ? `<span class="ta-src">（${escapeHtml(it.src)}）</span>` : ''}</div>${it.text ? `<div class="ta-text">${escapeHtml(it.text)}</div>` : ''}</div></div>`;
+      if (!items.length) {
+        box.innerHTML = '<div class="ta-calm">✅ 今日、特に注意することはありません</div>';
+      } else {
+        const top = items.slice(0, 2), rest = items.slice(2);
+        box.innerHTML = '<div class="ta-head">今日の注意</div>' + top.map(row).join('')
+          + (rest.length ? `<details><summary>ほか${rest.length}件 ▾</summary>${rest.map(row).join('')}</details>` : '');
+      }
+      box.hidden = false;
     }
 
     function updateActionOneLineMemo(effToday, effectiveTemp, apparentTemp, effectiveWind, assess) {
@@ -7137,6 +7187,64 @@
       }
     }
 
+
+    // 「これから24時間」：天気・気温・降水確率を気象庁の値に置き換える（降水量・降雪量・風は Open-Meteo のまま）
+    // 天気・気温は地域時系列予報（3時間ごと）、降水確率は府県天気予報（6時間ごと）
+    function jmaTextToCode(t) {
+      t = String(t || '');
+      if (/雪/.test(t) && /雨/.test(t)) return 303;
+      if (/雪/.test(t)) return 400;
+      if (/雨/.test(t)) return 300;
+      if (/くもり|曇/.test(t)) return 200;
+      if (/晴/.test(t)) return 100;
+      return null;
+    }
+    function applyJmaToSlots(city, data, clock, slots) {
+      if (!city || !isInJapanBounds(city.lat, city.lon)) return false;
+      const jd = jmaDaysStore[jmaCityKey(city)]?.data;
+      const raw = jd?.c10 ? jmaVpfdStore[jd.c10]?.data : null;
+      const vp = jmaVpfdTemps(city);
+      if (!jd && !raw) return false;
+      const area = raw?.areaTimeSeries;
+      const wSlots = (area?.timeDefines || []).map((t, i) => ({ start: Date.parse(typeof t === 'string' ? t : t.dateTime), text: area.weather?.[i] }));
+      const isoAt = (r) => wxTime(clock.day, r.hour);
+      const ms = (iso) => Date.parse(iso + ':00+09:00');
+      // 気温：現在の実測と3時間ごとの予想気温を直線でつなぐ
+      const am = amedasLatestByCity[city.id];
+      const anchors = [];
+      if (am && am.temp != null && Number.isFinite(Number(am.temp))) anchors.push([0, Number(am.temp)]);
+      slots.forEach((r, n) => { const v = vp?.map?.[isoAt(r).slice(0, 13)]; if (v !== undefined && n > 0) anchors.push([n, v]); });
+      let applied = false;
+      if (vp && anchors.length >= 2) {
+        const tv = slots.map(() => null);
+        anchors.forEach(([n, v]) => { tv[n] = v; });
+        for (let a = 0; a + 1 < anchors.length; a++) {
+          const [n0, v0] = anchors[a], [n1, v1] = anchors[a + 1];
+          for (let k = n0 + 1; k < n1; k++) tv[k] = Math.round((v0 + (v1 - v0) * (k - n0) / (n1 - n0)) * 10) / 10;
+        }
+        slots.forEach((r, n) => { if (tv[n] !== null) { r.temp = tv[n]; r.tempSrc = 'jma'; } });
+        applied = true;
+      }
+      slots.forEach((r) => {
+        const iso = isoAt(r), t = ms(iso);
+        // 発表直後で最初の3時間枠より前の時刻は、最初の枠の天気を使う（Open-Meteo の天気と混ぜない）
+        const w = wSlots.find((x) => Number.isFinite(x.start) && t >= x.start && t < x.start + 3 * 3600000)
+          || (wSlots.length && Number.isFinite(wSlots[0].start) && t < wSlots[0].start ? wSlots[0] : null);
+        if (w && w.text) { r.jmaText = w.text; r.jmaCode = jmaTextToCode(w.text); applied = true; }
+        const d = jd?.days?.[iso.slice(0, 10)];
+        const pv = d?.pops?.[Math.floor(Number(iso.slice(11, 13)) / 6) * 6];
+        if (pv !== undefined && pv !== null) { r.pop = pv; r.popSrc = 'jma'; applied = true; }
+      });
+      return applied;
+    }
+    function jmaSlotWeather(r, isDay) {
+      if (!r || r.jmaCode == null) return null;
+      const info = jmaWeekSymbol(r.jmaCode);
+      if (info.code == null) return null;
+      const w = decodeWeatherCode(info.code, isDay ? 1 : 0);
+      return { ...w, label: r.jmaText || w.label };
+    }
+
     function renderHourlyStrip(data) {
       const container = document.getElementById('hourlyStripContainer');
       if (!container) return;
@@ -7155,6 +7263,16 @@
         return;
       }
       const slots = Array.from({length:24},(_,n)=>wxSlot(data,index,clock.day,clock.hour+n));
+      const stripCity = getSelectedCity();
+      const jmaApplied = applyJmaToSlots(stripCity, data, clock, slots);
+      if (stripCity && isInJapanBounds(stripCity.lat, stripCity.lon)) {
+        const jd0 = jmaDaysStore[jmaCityKey(stripCity)]?.data;
+        if (!jd0 || !jmaVpfdStore[jd0.c10 || '']) {
+          loadJmaVpfd(stripCity).then(() => { if (getSelectedCity()?.id === stripCity.id && weatherDataByCity[stripCity.id] === data) renderHourlyStrip(data); }).catch(() => {});
+        }
+      }
+      wxEl('dayPanel').dataset.src = jmaApplied ? 'jma' : 'model';
+      { const tg = wxEl('dayPanelSrc'); if (tg) { tg.textContent = jmaApplied ? '気象庁' : 'モデル'; tg.className = 'src-tag ' + (jmaApplied ? 'is-jma' : 'is-model'); } }
       // 時刻が飛んでいるときは、後ろの値を前の時間帯に使わない。
       let endIdx = startIdx;
       while (endIdx-startIdx < 24 && hourly.time[endIdx] === wxTime(clock.day,clock.hour+endIdx-startIdx)) endIdx++;
@@ -7204,7 +7322,7 @@
           ? (tStr >= sunBound.sunrise && tStr < sunBound.sunset ? 1 : 0)
           : (hourNum >= 6 && hourNum < 17 ? 1 : 0);
         const slot = slots[i-startIdx];
-        const wInfo = decodeWeatherCode(hourly.weather_code?.[i], isDay);
+        const wInfo = jmaSlotWeather(slot, isDay) || decodeWeatherCode(hourly.weather_code?.[i], isDay);
         const rawTemp = slot.temp;
         const temp = fmtNum(rawTemp, 0);
         const rawPop = slot.pop;
@@ -13260,7 +13378,8 @@
       detail.hidden=true;
       const val=(v,u)=>v==null?'—':escapeHtml(wxAmount(v))+u;
       const temp=t=>t==null?'—':(Object.is(Math.round(t),-0)?'0':Math.round(t))+'℃';
-      wxEl('periodKey').textContent=(wxOffline?'保存データ · ':'')+'開始時の気温 ／ 最大降水確率 ／ '+kind+'合計';
+      wxEl('periodKey').textContent=(wxOffline?'保存データ · ':'')+'開始時の気温 ／ 最大降水確率 ／ '+kind+'合計'
+        +(wxEl('dayPanel').dataset.src==='jma'?'　（天気・気温・降水確率は気象庁、'+kind+'量はモデル）':'　（Open-Meteo）');
       for(const g of groups){
         const b=document.createElement('button');
         b.type='button';
@@ -13313,7 +13432,7 @@
         const night=b&&(iso<b.sunrise||iso>=b.sunset);
         const commute=h>=6&&h<9?'出勤':h>=17&&h<20?'帰宅':'';
         const code=data.hourly?.weather_code?.[index.get(iso)];
-        return {...r,night,commute,weather:decodeWeatherCode(code,night?0:1)};
+        return {...r,night,commute,weather:jmaSlotWeather(r,!night)||decodeWeatherCode(code,night?0:1)};
       });
       dayPlot={key,rows,data,period:old?.period,selected:old?.selected??0,field:old?.manual?old.field:
         rows.some(r=>r.snow>0)?'snow':'precip',manual:old?.manual??false};
@@ -16796,7 +16915,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.23';
+    const BOARD_VERSION = 'v22.24';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
