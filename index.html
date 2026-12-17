@@ -3318,7 +3318,7 @@
         <section id="siteTimeline" aria-label="時間帯別の作業目安" tabindex="-1" hidden>
           <div id="wxWorkPreview"></div>
           <div id="wxDayHeading" class="wx-heading"><b>時間帯別の作業目安</b><span>現地時刻・予報値</span></div>
-          <div id="wxDays" class="wx-days" role="group" aria-label="対象日">
+          <div id="siteDays" class="wx-days" role="group" aria-label="対象日">
             <button type="button" data-day="1">今日</button>
             <button type="button" data-day="2">明日</button>
             <button type="button" data-day="3">明後日</button>
@@ -3616,7 +3616,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.31 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.32 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -14381,7 +14381,7 @@
       const today = evaluateWorkDay(data,1,th,now);
       const day = wxDay || (today.ended ? 2 : 1);
       const r = day === 1 ? today : evaluateWorkDay(data,day,th,now);
-      document.querySelectorAll('#wxDays button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.day===day)));
+      document.querySelectorAll('#siteDays button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.day===day)));
       const track = wxEl('wxTrack'), detail = wxEl('wxHourDetail');
       wxEl('wxDailyRisk').textContent = r.ended ? '本日の設定時間は終了しました。' :
         (r.slots.length ? `${wxDayNames[day]}の総合目安　${wxLevel[r.status][1]}　${r.dayReasons.join('・')}` : r.reasons.join('・'));
@@ -14424,7 +14424,8 @@
       wxEl('siteTimeline').focus({preventScroll:true});
       wxEl('siteTimeline').scrollIntoView({block:'start'});
     });
-    wxEl('wxDays').addEventListener('click',e=>{
+    // 現場タブの「今日／明日／明後日」（v22.18で天気の欄に同じidを付けてしまい、押しても切り替わらなかったため id を分けた）
+    wxEl('siteDays').addEventListener('click',e=>{
       const b = e.target.closest('button[data-day]');
       if (!b) return;
       wxDay = +b.dataset.day; wxHour = null;
@@ -17294,7 +17295,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.31';
+    const BOARD_VERSION = 'v22.32';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
