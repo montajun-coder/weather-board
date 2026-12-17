@@ -797,6 +797,41 @@
     .card-fold-btn {margin-left:auto;flex:0 0 auto;font-size:12px;font-weight:600;color:var(--sea);border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:transparent;cursor:pointer}
     .card-fold-btn:hover {background:var(--soft)}
     html.simple-mode .card-fold-btn, html.simple-mode .fold-sum {display:none!important}
+    /* ===== 見た目の決まり（v22.26）=====
+       文字：見出し17px／本文14px／注記12px（表の小さな見出しも11px以上）
+       色：最高気温＝赤、最低気温＝青（気象庁の表示と同じ）、降水確率50%以上＝青、注意＝橙〜赤、出典タグ＝気象庁は青地・モデルは点線 */
+    :root {--t-max:#d03a2f;--t-min:#1f68c9;--fs-title:17px;--fs-body:14px;--fs-note:12px}
+    html.dark {--t-max:#ff9aa8;--t-min:#7cc8ff}
+    /* 枠の見出しをそろえる */
+    #radarCard .r-heading h3,#dayBoard .day-title h3,#hourlyCard h3,#dayPanel .dp-header h3,#conditionDetailCard > h3 {
+      font-size:var(--fs-title)!important;font-weight:700!important;line-height:1.35;display:flex;align-items:center;flex-wrap:wrap;gap:4px 0;margin:0}
+    #radarCard .r-heading h3 svg,#conditionDetailCard > h3 svg {margin-right:6px}
+    .card-sub {display:block;font-size:var(--fs-note);color:var(--mute);margin-top:2px}
+    #tab-forecast .src-tag {font-size:11px}
+    /* 最高＝赤・最低＝青 */
+    #wxDays .wd-temp b.is-max,#todayMax {color:var(--t-max)!important}
+    #wxDays .wd-temp b.is-min,#todayMin {color:var(--t-min)!important}
+    #dailyForecastList .day-entry .day-cols>span:nth-child(4):not([data-temp=missing]),#dailyMetrics>span:nth-child(1) b {color:var(--t-min)!important}
+    #dailyForecastList .day-entry .day-cols>span:nth-child(5):not([data-temp=missing]),#dailyMetrics>span:nth-child(2) b {color:var(--t-max)!important}
+    /* 小さすぎる文字を11px以上に */
+    #wxDays .wd-pops span {font-size:11px}
+    #wxTodayPops .wtp-grid span {font-size:11px}
+    #wxFeel .wx-range small,#wxFeel .wx-range-head {font-size:11px}
+    #dayBoard .day-labels {font-size:11px!important}
+    /* 枠の中の枠を減らす：区切り線だけにする */
+    #conditionDetailCard .grid {gap:0 18px!important}
+    #conditionDetailCard .grid > div {background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:10px 2px!important}
+    #conditionDetailCard .grid > div p.text-xs,#conditionDetailCard .grid > div p.text-\[11px\] {font-size:var(--fs-note)!important}
+    #hourlyChartComment {background:transparent!important;border:0!important;border-left:3px solid var(--sea)!important;border-radius:0!important;padding:2px 0 2px 10px!important;font-size:13px!important}
+    /* 季節 */
+    html[data-season=warm] [data-season-only=winter] {display:none!important}
+    html[data-season=warm] #conditionAssessGrid {grid-template-columns:1fr!important}
+    /* 設定 */
+    #bmRows .bm-group {margin:12px 0 2px;font-size:12px;font-weight:700;color:var(--sea);letter-spacing:.04em}
+    #bmRows .bm-group:first-child {margin-top:0}
+    #bmRows .bm-group + div {border-top:0}
+    .bm-season {display:flex;flex-direction:column;gap:6px;margin:14px 0 4px;font-size:13px;font-weight:600}
+    .bm-season select {font-size:14px;font-weight:400;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:var(--ink)}
     .fold-sum {display:none;flex-basis:100%;order:9;font-size:12px;color:var(--mute);line-height:1.5}
     .is-folded .fold-sum {display:block}
     .card.is-folded > :not(:first-child) {display:none!important}
@@ -1577,8 +1612,15 @@
       <button id="bmEdit" type="button">表示順・表示項目を変更</button>
     </div>
     <div id="bmConfig" hidden>
-      <p>現在の天気と警報・注意報は先頭に固定します。チェックを外すと通常版で非表示になります。</p>
+      <p>現在の天気と警報・注意報は先頭に固定します。チェックを外すと通常版で非表示になります。↑↓ は同じ段の中で並べ替えます。</p>
       <div id="bmRows"></div>
+      <label class="bm-season">季節の表示
+        <select id="bmSeason">
+          <option value="auto">自動（11〜4月と雪の予報がある日は冬）</option>
+          <option value="winter">いつも冬（雪・路面凍結を表示）</option>
+          <option value="warm">冬以外（雪・路面凍結を隠す）</option>
+        </select>
+      </label>
       <div class="bm-controls">
         <button type="button" id="bmReset">標準に戻す</button>
         <button type="button" id="bmApply">保存する</button>
@@ -2108,8 +2150,8 @@
       <section id="hourlyCard" class="simple-hide card p-5 sm:p-6 met-host">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div>
-            <h3 id="hourlyChartTitle" class="text-base font-bold text-slate-900 dark:text-white">昨日・今日・明日の気温・降水確率推移</h3>
-            <span class="text-xs text-slate-400 dark:text-slate-500">1時間ごと（昨日0時〜明日23時）</span><span class="src-tag is-jma" id="hourlyChartSrc">気象庁・アメダス</span>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white"><span id="hourlyChartTitle">昨日・今日・明日の気温・降水確率推移</span><span class="src-tag is-jma" id="hourlyChartSrc">気象庁・アメダス</span></h3>
+            <span class="card-sub">1時間ごと（昨日0時〜明日23時）</span>
           </div>
           <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start sm:self-auto">
             <button type="button" id="chartModeTempBtn" class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow-sm transition">気温・降水確率</button>
@@ -2292,7 +2334,7 @@
       </section>
 
       <section class="simple-hide card" id="dayBoard">
-        <div class="day-title"><h3 class="text-base font-bold">週間予報 <span class="week-tag">気象庁</span></h3>
+        <div class="day-title"><h3 class="text-base font-bold">週間予報<span class="src-tag is-jma">気象庁</span></h3>
           <button type="button" id="dailyExtraToggle" hidden aria-controls="dailyForecastList" aria-pressed="false">すべて開く</button>
         </div>
         <p id="weekSource" aria-live="polite"></p>
@@ -2331,17 +2373,17 @@
 
       <!-- 路面・気圧コンディション＋詳細指標（ページ下部） -->
       <section id="conditionDetailCard" class="card p-5 sm:p-6">
-        <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> 路面・気圧<span class="simple-hide">と詳細データ</span></h3><span class="src-tag is-model" title="Open-Meteo（予報モデル）とアメダスから計算">モデル</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M16 8l-2.5 5.5L8 16l2.5-5.5Z"/></svg> <span data-season-only="winter">路面・</span>気圧<span class="simple-hide">と詳細データ</span><span class="src-tag is-model" title="Open-Meteo（予報モデル）とアメダスから計算">モデル</span></h3>
         <!-- 冬期・路面・気圧コンディション判定パネル -->
         <div id="conditionAssessGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3">
-          <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
+          <div data-season-only="winter" class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
             <div class="flex items-center justify-between gap-1.5">
               <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9 5l3 2 3-2M9 19l3-2 3 2"/></svg><span>再凍結（路面凍結）</span></span>
               <span id="condIceBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">--</span>
             </div>
             <p id="condIceText" class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">--</p>
           </div>
-          <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
+          <div data-season-only="winter" class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 space-y-1">
             <div class="flex items-center justify-between gap-1.5">
               <span class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6Z M9 19h.01M12 20h.01M15 19h.01"/></svg><span id="condNightSnowTitle">今夜〜明朝の降雪</span></span>
               <span id="condNightSnowBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">-- cm</span>
@@ -2379,7 +2421,7 @@
             <p class="text-xs text-slate-500 dark:text-slate-400">現在積雪深</p>
             <p id="detailSnowDepth" class="text-base font-semibold text-slate-800 dark:text-slate-100 mt-1">---</p>
           </div>
-          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+          <div data-season-only="winter" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
             <p class="text-xs text-slate-500 dark:text-slate-400">今日の降雪予報</p>
             <p id="detailSnow" class="text-base font-semibold text-slate-800 dark:text-slate-100 mt-1">-- cm</p>
           </div>
@@ -3450,7 +3492,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.25 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.26 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -3825,6 +3867,7 @@
         layoutV:BOARD_LAYOUT_V,
         order:fresh?[...keys]:[...new Set([...valid(input?.order,keys),...keys])],
         hidden:valid(input?.hidden,keys),
+        season:['auto','winter','warm'].includes(input?.season)?input.season:'auto',
         pinned:valid(input?.pinned,cities.map(c=>c.id)),
         expanded:valid(input?.expanded,boardFolds)
       };
@@ -5517,7 +5560,8 @@
       const cm=(wxEl('hourlyChartComment')?.textContent||'').replace(/^推移のポイント：/,'').split('。')[0];
       set('hourlyCard',cm?cm+'。':'');
       const ice=wxEl('condIceBadge')?.textContent||'',pr=wxEl('condPressureBadge')?.textContent||'',ns=wxEl('condNightSnowBadge')?.textContent||'';
-      set('conditionDetailCard',[ice&&'凍結 '+ice,ns&&'今夜の雪 '+ns,pr&&'気圧 '+pr].filter(Boolean).join('／'));
+      const winter=document.documentElement.dataset.season!=='warm';
+      set('conditionDetailCard',[winter&&ice&&'凍結 '+ice,winter&&ns&&'今夜の雪 '+ns,pr&&'気圧 '+pr].filter(Boolean).join('／'));
     }
     function boardEdge(){
       return boardMobile.matches||simpleMode?0:wxEl('mainTabsNav').offsetHeight+12;
@@ -5596,7 +5640,7 @@
           drawRows();
         }else{
           feed.replaceChildren();
-          for(const [id,name] of [['top','ページの先頭'],['nowCard','現在の天気・警報'],...boardPrefs.order.map(k=>[k,boardCards[k]])]){
+          for(const [id,name] of [['top','ページの先頭'],['nowCard','現在の天気・警報'],...boardPrefs.order.filter(k=>k!=='summaryCard').map(k=>[k,boardCards[k]])]){
             if(boardPrefs.hidden.includes(id))continue;
             const b=document.createElement('button');
             b.type='button';
@@ -5612,7 +5656,18 @@
       }
       function drawRows(){
         rows.replaceChildren();
-        draft.order.forEach((id,i)=>{
+        const groupName={now:'いま・今日',future:'この先',detail:'詳しく'};
+        const ids=draft.order.filter(id=>id!=='summaryCard');
+        let lastGroup='';
+        ids.forEach(id=>{
+          const g=boardGroup[id]||'detail';
+          if(g!==lastGroup){
+            const h=document.createElement('p');
+            h.className='bm-group';
+            h.textContent=groupName[g];
+            rows.append(h);
+            lastGroup=g;
+          }
           const row=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input');
           row.dataset.card=id;
           input.type='checkbox';
@@ -5620,22 +5675,26 @@
           input.onchange=()=>{draft.hidden=input.checked?draft.hidden.filter(k=>k!==id):[...draft.hidden,id]};
           label.append(input,boardCards[id]);
           row.append(label);
+          const same=ids.filter(k=>(boardGroup[k]||'detail')===g),pos=same.indexOf(id);
           for(const step of [-1,1]){
-            const b=document.createElement('button'),to=i+step;
+            const b=document.createElement('button'),other=same[pos+step];
             b.type='button';
-            b.disabled=to<0||to>=draft.order.length;
+            b.disabled=!other;
             b.textContent=step<0?'↑':'↓';
             b.setAttribute('aria-label',boardCards[id]+(step<0?'を上へ':'を下へ'));
             b.onclick=()=>{
-              [draft.order[i],draft.order[to]]=[draft.order[to],draft.order[i]];
+              const a=draft.order.indexOf(id),c=draft.order.indexOf(other);
+              [draft.order[a],draft.order[c]]=[draft.order[c],draft.order[a]];
               drawRows();
-              const moved=rows.children[to];
+              const moved=rows.querySelector(`[data-card="${id}"]`);
               (moved.children[step<0?1:2].disabled?moved.querySelector('input'):moved.children[step<0?1:2]).focus();
             };
             row.append(b);
           }
           rows.append(row);
         });
+        wxEl('bmSeason').value=draft.season||'auto';
+        wxEl('bmSeason').onchange=e=>{draft.season=e.target.value};
       }
       wxEl('openBoardMenu').onclick=wxEl('dockJump').onclick=()=>show(false);
       wxEl('boardSettings').onclick=wxEl('bmEdit').onclick=()=>show(true);
@@ -5644,9 +5703,12 @@
       wxEl('bmApply').onclick=()=>{
         boardPrefs.order=draft.order;
         boardPrefs.hidden=draft.hidden;
+        const seasonChanged=boardPrefs.season!==draft.season;
+        boardPrefs.season=draft.season;
         saveUiState();
         menu.close();
         boardLayout();
+        if(seasonChanged)try{renderAll();}catch(e){}
         if(activeTab==='forecast')boardJump('nowCard');
       };
       wxEl('dockTop').onclick=()=>boardJump('top');
@@ -6249,9 +6311,17 @@
     function wxAmount(n) {
       return n==null ? '—' : n>0 && n<0.05 ? '<0.1' : String(+n.toFixed(1));
     }
+    // 冬の表示にするか（設定「季節の表示」：自動／いつも冬／冬以外）
     function wxSeason(data) {
+      if(boardPrefs.season==='winter')return true;
+      if(boardPrefs.season==='warm')return false;
       const month = Number(wxClock(data,new Date()).day.slice(5,7));
       return month>=11 || month<=4 || data.daily?.snowfall_sum?.slice(1,11).some(v=>v>0);
+    }
+    // 冬以外は「路面凍結・今夜の雪・今日の降雪予報」を隠す（雪の実測があれば冬扱い）
+    function applySeason(data,snowNow){
+      const winter=!!(wxSeason(data)||(boardPrefs.season!=='warm'&&snowNow));
+      document.documentElement.dataset.season=winter?'winter':'warm';
     }
     function wxMorning(data, day, hour, snowy) {
       const index=wxIndex(data), field=snowy?'snow':'precip', unit=snowy?'cm':'mm';
@@ -6273,6 +6343,7 @@
     }
     function renderAccum(city,data) {
       const panel=wxEl('snowStrip');
+      applySeason(data,wxValue(amedasLatestByCity[city.id]?.snow,0)>0);
       if(!isInJapanBounds(city.lat,city.lon)){wxShowPlan(data,!!wxSeason(data));panel.hidden=true;wxEl('wxNowLabel').parentElement.hidden=false;return;}
       const {day,hour}=wxClock(data,new Date());
       const lookup=(mode,iso)=>{
@@ -17012,7 +17083,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.25';
+    const BOARD_VERSION = 'v22.26';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
