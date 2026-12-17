@@ -898,6 +898,34 @@
     #navHint button {flex:none;width:40px;height:40px;border-radius:10px;color:#fff;font-size:16px}
     .bm-nav-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     .bm-nav-row select {font-size:13px;font-weight:400;padding:8px 4px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:var(--ink);min-width:0}
+
+    /* ===== PC・配色の見直し（v22.31）===== */
+    /* 文字と背景のコントラスト：通常の文字は4.5:1以上に */
+    .bg-sky-600,#navMoreBtn[aria-pressed=true] {background-color:#0369a1!important}
+    .hover\:bg-sky-700:hover {background-color:#075985!important}
+    html:not(.dark) .text-slate-400 {color:#64748b}
+    html.dark .dark\:text-slate-500 {color:#8b9bb4}
+    html:not(.dark) .text-sky-500\/90 {color:#0369a1}
+    #forecastDetail .fd-head small {opacity:1}
+    html:not(.dark) #wxDays .wd-pops .is-wet b {color:#155e9c}
+    html:not(.dark) footer.text-slate-500,html:not(.dark) .text-slate-500 {color:#526277}
+    html:not(.dark) .text-emerald-600 {color:#047857}
+    html:not(.dark) .text-amber-600 {color:#b45309}
+    html:not(.dark) .text-sky-500,html:not(.dark) .text-sky-600 {color:#0369a1}
+    html:not(.dark) .text-rose-500 {color:#be123c}
+    :root {--t-max:#b8322a}
+    html:not(.dark) .text-sky-800\/80 {color:#075985}
+    @media (min-width:1280px){
+      /* 列の間隔を24pxに */
+      html:not(.simple-mode) #tab-forecast:not(.hidden) {column-gap:24px}
+      /* 都市のタイルを1行の低いタイルにして6列に（上部の高さを詰める） */
+      html:not(.simple-mode) #cityButtons {grid-template-columns:repeat(6,minmax(0,1fr))}
+      html:not(.simple-mode) #cityButtons .city-pick {display:flex;align-items:center;gap:8px;padding:6px 40px 6px 12px;min-height:44px}
+      html:not(.simple-mode) #cityButtons .city-pick > strong {margin:0;flex:0 1 auto;min-width:0}
+      html:not(.simple-mode) #cityButtons .city-pick > span {font-size:15px;margin-left:auto;white-space:nowrap}
+      html:not(.simple-mode) #cityButtons .city-pick .wx-glyph {width:20px;height:18px}
+      html:not(.simple-mode) #cityButtons .city-pin {top:50%;transform:translateY(-50%)}
+    }
     /* 11px未満が残っていた小さな文字 */
     #wxSky #wxTodayPops .wtp-grid span,#nowCard #wxDays .wd-pops span,#nowCard #wxDays .wd-temp small,#nowCard #wxDays .wd-pop-cap,#nowCard #wxDays .wd-pop1 small {font-size:11px}
     /* 現在の天気の欄の警報の印（v22.28） */
@@ -3588,7 +3616,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.30 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.31 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5604,10 +5632,18 @@
 
     // ===== 畳める枠（推移グラフ・24時間予報・路面と気圧）=====
     // 既定は畳んだ状態。開いた枠はこの端末に記憶する。
-    const CARD_FOLD_KEY='wb_card_open_v1';
+    // PC（横幅1280px以上）は広い画面を活かして最初から開いておく（開閉はスマホと別に記憶）
+    const CARD_FOLD_KEY_NARROW='wb_card_open_v1', CARD_FOLD_KEY_WIDE='wb_card_open_wide_v1';
     const foldCards=['hourlyCard','dayPanel','conditionDetailCard'];
+    let CARD_FOLD_KEY=CARD_FOLD_KEY_NARROW;
     function cardOpenSet(){
-      try{return new Set(JSON.parse(localStorage.getItem(CARD_FOLD_KEY)||'[]'));}catch(e){return new Set();}
+      const wide=boardWide.matches;
+      CARD_FOLD_KEY=wide?CARD_FOLD_KEY_WIDE:CARD_FOLD_KEY_NARROW;
+      try{
+        const raw=localStorage.getItem(CARD_FOLD_KEY);
+        if(raw==null&&wide)return new Set(foldCards);
+        return new Set(JSON.parse(raw||'[]'));
+      }catch(e){return new Set(wide?foldCards:[]);}
     }
     function setupCardFolds(){
       const open=cardOpenSet();
@@ -17258,7 +17294,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.30';
+    const BOARD_VERSION = 'v22.31';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
