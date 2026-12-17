@@ -826,6 +826,27 @@
     #hourlyChartComment {background:transparent!important;border:0!important;border-left:3px solid var(--sea)!important;border-radius:0!important;padding:2px 0 2px 10px!important;font-size:13px!important}
     /* 季節 */
     html[data-season=warm] [data-season-only=winter] {display:none!important}
+    /* ===== スマホの押しやすさ・最初の画面（v22.29）===== */
+    /* 上部の4つのボタン（過去・月報／リンク集／設定／更新）を1行に収める */
+    @media (max-width:480px){
+      #headerToolbarRow > .ml-auto {margin-left:0;flex:1 1 100%;flex-wrap:nowrap}
+      #headerToolbarRow > .ml-auto > button {flex:1 1 auto;justify-content:center;padding-left:6px;padding-right:6px;min-height:44px}
+    }
+    @media (max-width:359px){ #headerToolbarRow > .ml-auto > button svg {display:none} }
+    /* 指で押す端末では、押せる範囲を44px前後に広げる（見た目はほぼ変えず、透明な余白で広げる） */
+    @media (pointer:coarse){
+      #radarPrevBtn,#radarNextBtn {min-width:40px;min-height:40px}
+      .radar-speed-btn {min-width:44px;min-height:40px}
+      .card-fold-btn {min-height:36px;position:relative}
+      .card-fold-btn::after,#wxAlertChip::after,#currentMoonChip::after,#currentRoadChip::after {content:"";position:absolute;inset:-9px -4px}
+      #currentMoonChip,#currentRoadChip {position:relative}
+      #wxAlertChip {min-height:32px}
+      .note-details > summary.note-summary,#radarSettings > summary.note-summary {min-height:40px}
+      .leaflet-touch .leaflet-bar a {width:40px;height:40px;line-height:40px;font-size:20px}
+      #radarCard a[href*="nowcast"] {min-height:36px;display:inline-flex;align-items:center}
+    }
+    /* 11px未満が残っていた小さな文字 */
+    #wxSky #wxTodayPops .wtp-grid span,#nowCard #wxDays .wd-pops span,#nowCard #wxDays .wd-temp small,#nowCard #wxDays .wd-pop-cap,#nowCard #wxDays .wd-pop1 small {font-size:11px}
     /* 現在の天気の欄の警報の印（v22.28） */
     #wxAlertChip {position:relative;z-index:2;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px;max-width:calc(83% - 4px);margin:6px 0 2px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700;line-height:1.35;text-align:left;cursor:pointer;box-shadow:0 1px 4px #0006}
     #wxAlertChip[hidden] {display:none}
@@ -3502,7 +3523,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.28 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.29 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -17153,7 +17174,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.28';
+    const BOARD_VERSION = 'v22.29';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
