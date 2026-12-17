@@ -829,10 +829,10 @@
     /* ===== スマホの押しやすさ・最初の画面（v22.29）===== */
     /* 上部の4つのボタン（過去・月報／リンク集／設定／更新）を1行に収める */
     @media (max-width:480px){
-      #headerToolbarRow > .ml-auto {margin-left:0;flex:1 1 100%;flex-wrap:nowrap}
-      #headerToolbarRow > .ml-auto > button {flex:1 1 auto;justify-content:center;padding-left:6px;padding-right:6px;min-height:44px}
+      html.simple-mode #headerToolbarRow > .ml-auto {margin-left:0;flex:1 1 100%;flex-wrap:nowrap}
+      html.simple-mode #headerToolbarRow > .ml-auto > button {flex:1 1 auto;justify-content:center;padding-left:6px;padding-right:6px;min-height:44px}
     }
-    @media (max-width:359px){ #headerToolbarRow > .ml-auto > button svg {display:none} }
+    @media (max-width:359px){ html.simple-mode #headerToolbarRow > .ml-auto > button svg {display:none} }
     /* 指で押す端末では、押せる範囲を44px前後に広げる（見た目はほぼ変えず、透明な余白で広げる） */
     @media (pointer:coarse){
       #radarPrevBtn,#radarNextBtn {min-width:40px;min-height:40px}
@@ -845,6 +845,59 @@
       .leaflet-touch .leaflet-bar a {width:40px;height:40px;line-height:40px;font-size:20px}
       #radarCard a[href*="nowcast"] {min-height:36px;display:inline-flex;align-items:center}
     }
+
+    /* ===== スマホ：上部を2段に・下のナビを5つに（v22.30）===== */
+    #cityLocTile,#navMoreBtn {display:none}
+    @media (max-width:639px){
+      /* 上部：更新時刻の行に［更新］だけを残す。ほかのボタンは下の「その他」へ */
+      html:not(.simple-mode) #pbOpen,html:not(.simple-mode) #openLinksBtn,html:not(.simple-mode) #toolbarMenuBtn {display:none!important}
+      html:not(.simple-mode) #headerToolbarRow {flex-wrap:nowrap}
+      html:not(.simple-mode) #headerToolbarRow > .ml-auto {flex:0 0 auto;margin-left:0}
+      html:not(.simple-mode) #refreshBtn {width:44px;min-height:44px;padding:0;justify-content:center;border-radius:12px}
+      html:not(.simple-mode) #refreshBtn > span {display:none}
+      html:not(.simple-mode) #appContainer {padding-top:8px}
+      html:not(.simple-mode) #headerToolbarRow {margin-top:6px!important}
+      html:not(.simple-mode) #citySelectorSection,html:not(.simple-mode) #tab-forecast {margin-top:8px!important}
+      /* 都市：先頭に現在地タイル、タイルを低く */
+      html:not(.simple-mode) #citySelectorSection {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:7px;row-gap:0;padding:6px 10px}
+      html:not(.simple-mode) #citySelectorSection > * {margin-top:0!important}
+      html:not(.simple-mode) #citySelectorSection > :not(#cityLocTile):not(#cityButtons) {grid-column:1/-1}
+      html:not(.simple-mode) #cityLocTile {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:52px;margin:3px 0 6px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--sea);font-weight:700}
+      html:not(.simple-mode) #cityLocTile span {font-size:18px;line-height:1.2}
+      html:not(.simple-mode) #cityLocTile small {font-size:11px;line-height:1.2}
+      html:not(.simple-mode) #cityButtons .city-pick {padding:4px 10px}
+      html:not(.simple-mode) .city-pick > strong {font-size:13px;line-height:18px;margin-bottom:0}
+      html:not(.simple-mode) .city-pick > span {font-size:15px;line-height:1.3}
+      html:not(.simple-mode) #cityButtons .city-pin {width:34px;height:34px}
+      html:not(.simple-mode) #useCurrentLocationBtn,html:not(.simple-mode) #openCompareModalBtn,html:not(.simple-mode) #openBoardMenu {display:none!important}
+      html:not(.simple-mode) #citySelectorSection > div:has(#cityActions):not(:has(#geoStatusMsg:not(.hidden))) {display:none}
+      /* 下のナビ：天気＋選んだ3つ＋その他 */
+      #mainTabsNav {grid-template-columns:repeat(5,minmax(0,1fr))!important}
+      #mainTabsNav .tab-btn {order:var(--nav-order,20)}
+      #mainTabsNav .tab-btn[data-nav-hide=true] {display:none!important}
+      #navMoreBtn {display:flex;order:30;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0 4px;font-size:10.5px;font-weight:600;line-height:1.2;border-radius:.6rem;color:var(--mute);background:transparent;white-space:nowrap;min-height:44px}
+      #navMoreBtn > span:first-child {font-size:1.15rem;line-height:1.25}
+      #navMoreBtn[aria-pressed=true] {background:#0284c7;color:#fff}
+    }
+    /* 「その他」シート（画面の下から出る） */
+    #moreSheet {position:fixed;inset:auto 0 0 0;margin:0;width:100%;max-width:560px;margin-inline:auto;max-height:85vh;overflow:auto;border:0;border-radius:18px 18px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));background:var(--card,#fff);color:var(--ink)}
+    html.dark #moreSheet {background:#10223b}
+    #moreSheet::backdrop {background:#0009}
+    #moreSheet .ms-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+    #moreSheet h2 {font-size:17px;font-weight:700}
+    #moreSheet .ms-head button {width:44px;height:44px;border-radius:12px;font-size:18px}
+    #moreSheet .ms-cap {font-size:12px;font-weight:700;color:var(--sea);margin:10px 2px 6px;letter-spacing:.04em}
+    #moreSheet .ms-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #moreSheet .ms-grid button {display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px;font-weight:650;text-align:left;line-height:1.3}
+    #moreSheet .ms-grid button.is-current {border-color:#0284c7;box-shadow:inset 0 0 0 1px #0284c7}
+    #moreSheet .ms-ico {flex:none;width:24px;text-align:center;font-size:18px;color:var(--sea)}
+    #moreSheet .ms-ico svg {width:20px;height:20px}
+    /* 初回の案内 */
+    #navHint {position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:46;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:12px;background:#0b3b5c;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 4px 16px #0006}
+    #navHint[hidden] {display:none}
+    #navHint button {flex:none;width:40px;height:40px;border-radius:10px;color:#fff;font-size:16px}
+    .bm-nav-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .bm-nav-row select {font-size:13px;font-weight:400;padding:8px 4px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:var(--ink);min-width:0}
     /* 11px未満が残っていた小さな文字 */
     #wxSky #wxTodayPops .wtp-grid span,#nowCard #wxDays .wd-pops span,#nowCard #wxDays .wd-temp small,#nowCard #wxDays .wd-pop-cap,#nowCard #wxDays .wd-pop1 small {font-size:11px}
     /* 現在の天気の欄の警報の印（v22.28） */
@@ -1644,6 +1697,9 @@
     <div id="bmConfig" hidden>
       <p>現在の天気と警報・注意報は先頭に固定します。チェックを外すと通常版で非表示になります。↑↓ は同じ段の中で並べ替えます。</p>
       <div id="bmRows"></div>
+      <div class="bm-season bm-nav"><span>スマホの下のナビに出す画面（3つ）</span>
+        <div class="bm-nav-row"><select id="bmNav0"></select><select id="bmNav1"></select><select id="bmNav2"></select></div>
+      </div>
       <label class="bm-season">季節の表示
         <select id="bmSeason">
           <option value="auto">自動（11〜4月と雪の予報がある日は冬）</option>
@@ -1657,6 +1713,13 @@
       </div>
     </div>
   </dialog>
+  <dialog id="moreSheet" aria-labelledby="moreSheetTitle">
+    <div class="ms-head"><h2 id="moreSheetTitle">その他</h2><button type="button" id="moreSheetClose" aria-label="閉じる">✕</button></div>
+    <p class="ms-cap">画面</p><div class="ms-grid" id="moreTabs"></div>
+    <p class="ms-cap">便利機能</p><div class="ms-grid" id="moreTools"></div>
+    <p class="ms-cap">設定</p><div class="ms-grid" id="moreSettings"></div>
+  </dialog>
+  <div id="navHint" hidden role="status"><span>過去・月報、リンク集、設定、都市比較は、下の「その他」に移りました。</span><button type="button" id="navHintClose" aria-label="閉じる">✕</button></div>
   <dialog id="freshDialog" aria-labelledby="freshTitle">
     <div class="cmp-head"><h2 id="freshTitle">データの更新状況</h2><button id="freshClose" type="button" aria-label="閉じる">✕</button></div>
     <p><strong id="freshCity"></strong>　日本時間</p>
@@ -1867,6 +1930,7 @@
 
     <!-- 都市選択エリア -->
     <section id="citySelectorSection" aria-label="都市選択" class="hidden card p-3 sm:p-4 space-y-2">
+      <button type="button" id="cityLocTile" aria-label="現在地の天気を取得"><span aria-hidden="true">📍</span><small>現在地</small></button>
       <div id="cityButtons" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
       <div class="simple-hide flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
         <div id="cityActions" class="flex items-center gap-2 flex-wrap">
@@ -1915,6 +1979,7 @@
       <button type="button" data-tab="site" class="tab-btn px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15a9 9 0 0 1 6-9M15 6a9 9 0 0 1 6 9M9 11V4h6v7M2 15h20v4H2Z"/></svg><span class="tab-label-long">現場</span><span class="tab-label-short">現場</span>
       </button>
+      <button type="button" id="navMoreBtn" aria-haspopup="dialog" aria-controls="moreSheet" aria-pressed="false"><span aria-hidden="true">☰</span><span id="navMoreLabel">その他</span></button>
     </nav>
 
     <!-- ローディング表示 -->
@@ -3523,7 +3588,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.29 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.30 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -3889,6 +3954,9 @@
     const boardGroup={radarCard:'now',dayBoard:'future',hourlyCard:'future',dayPanel:'detail',conditionDetailCard:'detail',summaryCard:'detail'};
     const BOARD_LAYOUT_V=2;
     const boardFolds=['snowStrip','snowPlan','wxBrief','wxToday','wxTomorrow','radarSettings'];
+    // スマホの下のナビ：天気と「その他」は固定、間の3つを選べる
+    const NAV_TAB_CHOICES=['wxmap','observations','history','moon','quake','road','site'];
+    const NAV_TAB_DEFAULT=['wxmap','quake','road'];
     function boardPreferences(input={}){
       const keys=Object.keys(boardCards);
       const valid=(list,allowed)=>Array.isArray(list)?Array.from(new Set(list.filter(k=>allowed.includes(k)))):[];
@@ -3899,6 +3967,7 @@
         order:fresh?[...keys]:[...new Set([...valid(input?.order,keys),...keys])],
         hidden:valid(input?.hidden,keys),
         season:['auto','winter','warm'].includes(input?.season)?input.season:'auto',
+        navTabs:(()=>{const v=valid(input?.navTabs,NAV_TAB_CHOICES);return v.length===3?v:[...NAV_TAB_DEFAULT];})(),
         pinned:valid(input?.pinned,cities.map(c=>c.id)),
         expanded:valid(input?.expanded,boardFolds)
       };
@@ -5443,6 +5512,7 @@
           : `tab-btn ${spanCls}px-2.5 py-2 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800`;
       });
 
+      if (typeof updateNavMore === 'function') updateNavMore();
       const sections = ['forecast', 'wxmap', 'site', 'observations', 'history', 'moon', 'quake', 'road'];
       sections.forEach((sec) => {
         const el = document.getElementById(`tab-${sec}`);
@@ -5725,6 +5795,18 @@
           rows.append(row);
         });
         wxEl('bmSeason').value=draft.season||'auto';
+        const tabName=t=>document.querySelector(`#mainTabsNav .tab-btn[data-tab="${t}"] .tab-label-long`)?.textContent||t;
+        [0,1,2].forEach(i=>{
+          const sel=wxEl('bmNav'+i);
+          sel.replaceChildren(...NAV_TAB_CHOICES.map(t=>{const o=document.createElement('option');o.value=t;o.textContent=tabName(t);return o;}));
+          sel.value=draft.navTabs[i];
+          sel.onchange=()=>{
+            const v=sel.value,j=draft.navTabs.indexOf(v);
+            if(j>=0&&j!==i)draft.navTabs[j]=draft.navTabs[i]; // 同じ画面を選んだら入れ替える
+            draft.navTabs[i]=v;
+            [0,1,2].forEach(k=>{wxEl('bmNav'+k).value=draft.navTabs[k];});
+          };
+        });
         wxEl('bmSeason').onchange=e=>{draft.season=e.target.value};
       }
       wxEl('openBoardMenu').onclick=wxEl('dockJump').onclick=()=>show(false);
@@ -5736,7 +5818,9 @@
         boardPrefs.hidden=draft.hidden;
         const seasonChanged=boardPrefs.season!==draft.season;
         boardPrefs.season=draft.season;
+        boardPrefs.navTabs=[...draft.navTabs];
         saveUiState();
+        applyNavTabs();
         menu.close();
         boardLayout();
         if(seasonChanged)try{renderAll();}catch(e){}
@@ -17174,7 +17258,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.29';
+    const BOARD_VERSION = 'v22.30';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -17865,6 +17949,78 @@
       if (activeTab === 'quake' && quakeMap) quakeMap.invalidateSize();
     });
 
+
+    // ===== スマホの下のナビ（5つ）と「その他」シート（v22.30）=====
+    const navMobile=window.matchMedia('(max-width: 639px)');
+    function applyNavTabs(){
+      const keep=new Set(['forecast',...(boardPrefs.navTabs||NAV_TAB_DEFAULT)]);
+      document.querySelectorAll('#mainTabsNav .tab-btn').forEach(b=>{b.dataset.navHide=String(!keep.has(b.dataset.tab));});
+      // 表示順：天気 → 選んだ3つ（選んだ順）→ その他
+      const order=['forecast',...(boardPrefs.navTabs||NAV_TAB_DEFAULT)];
+      document.querySelectorAll('#mainTabsNav .tab-btn').forEach(b=>{const i=order.indexOf(b.dataset.tab);b.style.setProperty('--nav-order',i<0?20:i);});
+      updateNavMore();
+    }
+    function updateNavMore(){
+      const btn=wxEl('navMoreBtn'),label=wxEl('navMoreLabel');
+      if(!btn)return;
+      const cur=document.querySelector(`#mainTabsNav .tab-btn[data-tab="${activeTab}"]`);
+      const inMore=cur&&cur.dataset.navHide==='true';
+      btn.setAttribute('aria-pressed',String(!!inMore));
+      label.textContent=inMore?(cur.querySelector('.tab-label-short')?.textContent||'その他'):'その他';
+    }
+    function moreItem(label,icon,fn,extraCls){
+      const b=document.createElement('button');
+      b.type='button';
+      if(extraCls)b.className=extraCls;
+      if(icon){const i=document.createElement('span');i.className='ms-ico';if(typeof icon==='string')i.textContent=icon;else i.append(icon);b.append(i);}
+      const t=document.createElement('span');t.textContent=label;b.append(t);
+      b.onclick=()=>{wxEl('moreSheet').close();fn();};
+      return b;
+    }
+    function openMoreSheet(){
+      const keep=new Set(['forecast',...(boardPrefs.navTabs||NAV_TAB_DEFAULT)]);
+      const tabs=wxEl('moreTabs');
+      tabs.replaceChildren(...[...document.querySelectorAll('#mainTabsNav .tab-btn')].filter(b=>!keep.has(b.dataset.tab)).map(b=>{
+        const svg=b.querySelector('svg')?.cloneNode(true);
+        return moreItem(b.querySelector('.tab-label-long')?.textContent||b.dataset.tab,svg,()=>b.click(),b.dataset.tab===activeTab?'is-current':'');
+      }));
+      const click=id=>()=>wxEl(id)?.click();
+      wxEl('moreTools').replaceChildren(
+        moreItem('過去・月報','🗓',click('pbOpen')),
+        moreItem('リンク集','🔗',click('openLinksBtn')),
+        moreItem('都市比較','📊',click('openCompareModalBtn')),
+        moreItem('天気の目次','☰',()=>{if(activeTab!=='forecast')document.querySelector('#mainTabsNav .tab-btn[data-tab="forecast"]')?.click();setTimeout(()=>wxEl('openBoardMenu')?.click(),50);})
+      );
+      const lab=(id,fb)=>(wxEl(id)?.textContent||fb).trim();
+      wxEl('moreSettings').replaceChildren(
+        moreItem('天気の表示設定','⚙',click('boardSettings')),
+        moreItem('都市の追加・削除','🏙',click('openCityManagerBtn')),
+        moreItem('設定の引継ぎ','⇄',click('openSettingsTransferBtn')),
+        moreItem('ダウンロード','⬇',click('openDownloadBtn')),
+        moreItem('表示：'+lab('themeLabel','テーマ'),'◐',click('themeToggleBtn')),
+        moreItem(lab('sceneMotionLabel','背景の動き'),'❄',click('sceneMotion')),
+        moreItem(lab('autoRefreshLabel','自動更新'),'⟳',click('autoRefreshToggleBtn'))
+      );
+      const d=wxEl('moreSheet');
+      if(!d.open)d.showModal();
+    }
+    function setupMobileNav(){
+      wxEl('navMoreBtn').addEventListener('click',openMoreSheet);
+      wxEl('moreSheetClose').addEventListener('click',()=>wxEl('moreSheet').close());
+      wxEl('moreSheet').addEventListener('click',e=>{if(e.target===wxEl('moreSheet'))wxEl('moreSheet').close();});
+      wxEl('cityLocTile').addEventListener('click',()=>wxEl('useCurrentLocationBtn')?.click());
+      applyNavTabs();
+      // 初回だけ、ボタンの移動先を知らせる（スマホの通常版のみ）
+      const KEY='wb_nav_hint_v1';
+      let seen=false;try{seen=localStorage.getItem(KEY)==='1';}catch(e){}
+      if(!seen&&navMobile.matches&&!simpleMode){
+        const h=wxEl('navHint');h.hidden=false;
+        const close=()=>{h.hidden=true;try{localStorage.setItem(KEY,'1');}catch(e){}};
+        wxEl('navHintClose').onclick=close;
+        setTimeout(close,12000);
+      }
+    }
+
     // 並べ替え部品（Sortable）は後から届くので、届いた時点で都市ボタンのドラッグを有効にする
     window.addEventListener('load', () => {
       try { if (typeof Sortable !== 'undefined' && !cityButtonsSortable && weatherDataByCity[selectedCityId]) renderCityButtons(); } catch (e) { /* noop */ }
@@ -17883,6 +18039,7 @@
       syncRadarNowBtn();
       resetAutoRefreshTimer();
       setActiveTab('forecast');
+      setupMobileNav();
       loadAllWeather(false);
     });
   </script>
