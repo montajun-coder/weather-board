@@ -3407,7 +3407,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.22 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.23 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -7419,6 +7419,82 @@
 
 
 
+
+    // ===== 推移グラフ（気温・降水確率）を気象庁の値で作る =====
+    // 気温：現在までアメダス実測（1時間ごと）、以降は気象庁「地域時系列予報」（3時間ごとの予想気温を直線でつなぐ）
+    // 降水確率：気象庁の府県天気予報（6時間ごと）。気象庁の値が取れない場所（海外など）は Open-Meteo のまま
+    const jmaVpfdStore = {};
+    async function loadJmaVpfd(city) {
+      const jd = await loadJmaDays(city);
+      const c10 = jd?.c10;
+      if (!c10) return null;
+      const hit = jmaVpfdStore[c10];
+      if (hit && Date.now() - hit.ts < 30 * 60000) return hit.data;
+      let data = null;
+      try {
+        const res = await fetch(`https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/${c10}.json`, { cache: 'no-store' });
+        if (res.ok) data = await res.json();
+      } catch (e) { data = null; }
+      jmaVpfdStore[c10] = { ts: Date.now(), data };
+      return data;
+    }
+    function jmaVpfdTemps(city) {
+      const jd = jmaDaysStore[jmaCityKey(city)]?.data;
+      const v = jd?.c10 ? jmaVpfdStore[jd.c10]?.data : null;
+      if (!v) return null;
+      const list = Array.isArray(v.pointTimeSeries) ? v.pointTimeSeries : (v.pointTimeSeries ? [v.pointTimeSeries] : []);
+      if (!list.length) return null;
+      const want = cachedJmaTemps(city)?.data?.name || '';
+      const pt = list.find((p) => p.pointNameJP === want) || list[0];
+      const map = {};
+      (pt.timeDefines || []).forEach((t, i) => {
+        const iso = typeof t === 'string' ? t : t?.dateTime;
+        const val = pt.temperature?.[i];
+        if (iso && val !== '' && val != null && Number.isFinite(Number(val))) map[iso.slice(0, 13)] = Number(val);
+      });
+      return { name: pt.pointNameJP || want, map, report: v.reportDateTime || '' };
+    }
+    function jmaChartSeries(city, data, times) {
+      if (!city || !isInJapanBounds(city.lat, city.lon)) return null;
+      const jd = jmaDaysStore[jmaCityKey(city)]?.data;
+      const vp = jmaVpfdTemps(city);
+      if (!jd && !vp) return null;
+      const nowH = String(data?.current?.time || '').slice(0, 13);
+      const yRows = amedas10mCache[`${city.id}_yesterday`]?.rows1h || [];
+      const tRows = amedas10mCache[`${city.id}_today`]?.rows1h || [];
+      const dates = data?.daily?.time || [];
+      const obsAt = (t) => {
+        const d = t.slice(0, 10), hh = t.slice(11, 13);
+        const pick = (rows, key) => { const r = rows.find((x) => x.time === key); return r && r.temp != null && Number.isFinite(Number(r.temp)) ? Number(r.temp) : null; };
+        if (d === dates[0]) return pick(yRows, `${hh}:00`);
+        if (d === dates[1]) return hh === '00' ? (pick(tRows, '00:00') ?? pick(yRows, '24:00')) : pick(tRows, `${hh}:00`);
+        return null;
+      };
+      const temps = times.map((t) => (t.slice(0, 13) <= nowH ? obsAt(t) : null));
+      const isObs = temps.map((v) => v !== null);
+      // 気象庁の予想気温（3時間ごと）を置き、間を直線でつなぐ
+      if (vp) {
+        const idxs = [];
+        times.forEach((t, i) => { const v = vp.map[t.slice(0, 13)]; if (v !== undefined && t.slice(0, 13) > nowH) { temps[i] = v; idxs.push(i); } });
+        // 最後の実測と最初の予想の間、予想どうしの間を補間
+        const lastObs = isObs.lastIndexOf(true);
+        const anchors = (lastObs >= 0 ? [lastObs] : []).concat(idxs);
+        for (let a = 0; a + 1 < anchors.length; a++) {
+          const i0 = anchors[a], i1 = anchors[a + 1];
+          if (i1 - i0 <= 1 || i1 - i0 > 6) continue;
+          for (let k = i0 + 1; k < i1; k++) temps[k] = Math.round((temps[i0] + (temps[i1] - temps[i0]) * (k - i0) / (i1 - i0)) * 10) / 10;
+        }
+      }
+      const pops = times.map((t) => {
+        const d = jd?.days?.[t.slice(0, 10)];
+        if (!d) return null;
+        const h = Number(t.slice(11, 13));
+        const v = d.pops?.[Math.floor(h / 6) * 6];
+        return v === undefined ? null : v;
+      });
+      return { temps, pops, hasFc: !!vp, hasPop: pops.some((v) => v !== null), pointName: vp?.name || '', area: jd?.area || '' };
+    }
+
     function renderHourlyChart(data) {
       const hourly = data.hourly || {};
       if (!hourly.time?.length) {
@@ -7503,6 +7579,16 @@
       }
 
       const key=hourlyChartMode==='temp'?'forecast':'pressure';
+      const city=getSelectedCity();
+      const js=key==='forecast'?jmaChartSeries(city,data,hourly.time.slice(0,count)):null;
+      if(js){
+        // 気象庁の値に置き換え（取れない時間帯は空欄。Open-Meteoでは補わない）
+        if(js.hasFc||js.temps.some(v=>v!==null)) js.temps.forEach((v,i)=>{temps[i]=v;});
+        if(js.hasPop) js.pops.forEach((v,i)=>{pops[i]=v;});
+      }
+      if(key==='forecast'&&city&&isInJapanBounds(city.lat,city.lon)&&(!jmaDaysStore[jmaCityKey(city)]||!jmaVpfdStore[jmaDaysStore[jmaCityKey(city)]?.data?.c10||''])){
+        loadJmaVpfd(city).then(()=>{ if(getSelectedCity()?.id===city.id&&weatherDataByCity[city.id]===data&&hourlyChartMode==='temp') renderHourlyChart(data); }).catch(()=>{});
+      }
       const series=key==='forecast'?[metSeries('temp',temps),metSeries('pop',pops)]:
         [metSeries('pressure',pressures),metSeries('wind',winds)];
       const groups=[{i:0,label:resolveRelDay(hourly.time[0],0).full},...dayBoundaries.map(b=>({i:b.idx,label:b.label}))];
@@ -7539,7 +7625,8 @@
         return idx < 48 ? '今日' : '明日';
       };
 
-      const pops = hourly.precipitation_probability || [];
+      const jsC = hourlyChartMode === 'temp' ? jmaChartSeries(city, data, hourly.time.slice(0, count)) : null;
+      const pops = jsC?.hasPop ? jsC.pops : (hourly.precipitation_probability || []);
       const pressures = hourly.pressure_msl || [];
       const winds = hourly.wind_speed_10m || [];
 
@@ -7577,7 +7664,8 @@
           : '';
 
         commentEl.innerHTML =
-          `<strong>推移のポイント：</strong>今日の最高気温は${fmtNum(tMax, 1)}℃${maxSrcNote}（昨日${effToday.yestSource === 'obs' ? '実測' : ''}比 ${diffYestStr}）、明日は${fmtNum(mMax, 1)}℃（今日比 ${diffTomStr}）／最低${fmtNum(mMin, 1)}℃の予想です。${popNote}`;
+          `<strong>推移のポイント：</strong>今日の最高気温は${fmtNum(tMax, 1)}℃${maxSrcNote}（昨日${effToday.yestSource === 'obs' ? '実測' : ''}比 ${diffYestStr}）、明日は${fmtNum(mMax, 1)}℃（今日比 ${diffTomStr}）／最低${fmtNum(mMin, 1)}℃の予想です。${popNote}`
+          + (jsC ? `<span class="block mt-1 text-[11px] opacity-75">出典：気温は現在までアメダス実測${jsC.hasFc ? `、以降は気象庁 地域時系列予報（${escapeHtml(jsC.pointName || jsC.area)}・3時間ごと、間は直線補間）` : '（予想気温は気象庁の発表を取得中）'}／降水確率は気象庁 府県天気予報（6時間ごと）</span>` : '');
       } else if (hourlyChartMode === 'pressure') {
         let minP = Infinity, maxP = -Infinity, minPIdx = -1;
         let maxW = -1, maxWIdx = -1;
@@ -12919,7 +13007,7 @@
             const pickArea = (ts) => ts?.areas?.find((a) => a.area?.code === c10) || (ts?.areas?.length === 1 ? ts.areas[0] : null);
             const zone = pickArea(tsW), pz = pickArea(tsP);
             if (zone) {
-              out = { area: zone.area.name, report: short.reportDatetime || '', days: {} };
+              out = { area: zone.area.name, c10: zone.area.code || c10, report: short.reportDatetime || '', days: {} };
               (tsW.timeDefines || []).forEach((t, i) => {
                 out.days[t.slice(0, 10)] = { code: zone.weatherCodes?.[i] ?? null, text: String(zone.weathers?.[i] || '').replace(/　+/g, ' ').replace(/ ?(から|のち|時々|一時) ?/g, '$1').trim(), pops: {} };
               });
@@ -16708,7 +16796,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.22';
+    const BOARD_VERSION = 'v22.23';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
