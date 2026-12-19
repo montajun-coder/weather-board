@@ -301,9 +301,10 @@ async function amedasHistory(st, id, days) {
 // ---------------- まとめ取得（ボードの表示を速くする） ----------------
 // 地域表・府県予報・警報を1回の問い合わせで返す。Cloudflare の中で少しの間とっておき、気象庁への問い合わせを減らす。
 async function cachedJson(url, ttl) {
-  const r = await fetch(url, { cf: { cacheTtl: ttl, cacheEverything: true } });
+  const r = await fetch(url, { cf: { cacheTtl: ttl, cacheEverything: true }, headers: { "User-Agent": "Mozilla/5.0 (weather-board; personal use)" } });
   if (!r.ok) throw new Error(`${url} HTTP ${r.status}`);
-  return r.json();
+  // JR北海道の JSON は先頭に BOM が付くので取り除いてから読む
+  return JSON.parse((await r.text()).replace(/^\uFEFF/, ""));
 }
 async function bundle(office) {
   const out = { ok: true, at: Date.now() };
