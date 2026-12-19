@@ -505,7 +505,7 @@ async function overview(st, env, office) {
   const src = await cachedJson(`${JMA}/forecast/data/overview_forecast/${office}.json`, 300);
   const text = String(src.text || "").replace(/\s+/g, " ").trim();
   if (!text) return { ok: false, error: "概況の本文がありません" };
-  const ck = `ov:${office}:${src.reportDatetime}`;
+  const ck = `ov:v2:${office}:${src.reportDatetime}`;
   const hit = await st.get(ck);
   if (hit) return { ok: true, ...hit, cached: true };
   const rd = new Date(src.reportDatetime), hour = isNaN(rd) ? 12 : jstParts(rd.getTime()).mins / 60;
@@ -513,7 +513,7 @@ async function overview(st, env, office) {
     `気象台が発表した「天気概況」を、北海道の現場で働く人向けに3行にまとめてください。発表は日本時間 ${String(src.reportDatetime).slice(0, 16).replace("T", " ")}。`,
     hour >= 15 ? "夕方の発表なので「今夜」「明日」を中心に。" : "「今日」「今夜」「明日」を中心に。",
     "【出力】JSON の配列だけを返す。各要素は {\"when\": \"今日\"|\"今夜\"|\"明日\"|\"あさって\", \"text\": \"…\"}。時間の順に最大3つ。text は各40字以内で、天気・雨や雪・風・気温の変化のうち大事なことを書く。",
-    "【ルール】本文にないことは書かない。数字や地名は本文どおり。気圧配置の説明は短く。です・ます調にしない（「〜の見込み」「〜に注意」で終える）。",
+    "【ルール】本文にないことは書かない。数字や地名は本文どおり。気圧配置の説明は短く。波の高さ・海上のことは書かない（陸上の現場向け）。です・ます調にしない（「〜の見込み」「〜に注意」で終える）。",
     "",
     "■ 本文（" + (src.publishingOffice || "") + "）",
     text.slice(0, 2500),
@@ -626,7 +626,8 @@ async function handle(request, env) {
       offs.forEach((x) => { o[x] = Date.now(); });
       const cutO = Date.now() - 21 * 86400e3;
       await st.put("offices", Object.fromEntries(Object.entries(o).filter(([, v]) => v > cutO).slice(-20)));
-      if (!(await st.get("fcSince"))) await st.put("fcSince", jstParts(Date.now() + 86400e3).day);
+      // 最初の予報の保存は次の17時台。その翌日の分から比べられる
+      if (!(await st.get("fcSince"))) await st.put("fcSince", jstParts(Date.now() + (jstParts().mins < 17 * 60 ? 1 : 2) * 86400e3).day);
     }
     return json({ ok: true, added });
   }
