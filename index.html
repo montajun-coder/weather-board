@@ -1493,7 +1493,7 @@
     /* ===== 今日のひとこと・交通（v22.35）===== */
     #wbExtra[hidden],#wbHitokoto[hidden],#wbExtra [hidden]{display:none!important}
     #wbExtra{display:grid;gap:10px;font-size:14px;line-height:1.7}
-    #wbHitokoto{padding:10px 12px;border-radius:12px;background:var(--soft);border-left:4px solid #0ea5e9}
+    #wbHitokoto{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--soft);border-left:4px solid #0ea5e9;line-height:1.65}
     #wbHitokotoText{margin:0;font-weight:700;font-size:15px}
     .wbx-cap{margin:0 0 2px;font-size:12px;font-weight:800;color:var(--mute)}
     .wbx-cap small{margin-left:8px;font-weight:600}
@@ -2126,6 +2126,7 @@
           </div>
         </details>
         <div id="wxNotices" hidden aria-live="polite"></div>
+        <div id="wbHitokoto" hidden><p class="wbx-cap">💬 今日のひとこと<small id="wbHitokotoMeta"></small></p><p id="wbHitokotoText"></p></div>
         <div id="todayAlerts" hidden aria-live="polite"></div>
         <details id="snowStrip" class="wx-fold" hidden>
           <summary><span class="acc-grid" id="accValues"></span></summary>
@@ -2298,8 +2299,7 @@
         </details>
       </section>
 
-      <section id="wbExtra" class="card p-4 sm:p-5" hidden aria-label="今日のひとことと交通">
-        <div id="wbHitokoto" hidden><p class="wbx-cap">💬 今日のひとこと<small id="wbHitokotoMeta"></small></p><p id="wbHitokotoText"></p></div>
+      <section id="wbExtra" class="card p-4 sm:p-5" hidden aria-label="交通">
         <div id="wbTraffic"></div>
       </section>
       <section id="dayPanel" class="card p-4 sm:p-5 space-y-2.5">
@@ -3690,7 +3690,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.35 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.36 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -17425,7 +17425,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.35';
+    const BOARD_VERSION = 'v22.36';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -18490,7 +18490,7 @@
       if (!box || !city) return;
       const inJp = isInJapanBounds(city.lat, city.lon);
       box.hidden = !inJp;
-      if (!inJp) return;
+      if (!inJp) { hk.hidden = true; return; }
       // 交通（高速道路は常に表示）
       let place = null, warnNames = [];
       try {
