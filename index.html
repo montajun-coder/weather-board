@@ -1490,6 +1490,19 @@
       #periodGrid button small {font-size:10px;letter-spacing:-.05em;min-height:2.8em;display:grid;align-items:center}
       #periodGrid .ph-label {font-size:11px}
     }
+    /* ===== 今日のひとこと・交通（v22.35）===== */
+    #wbExtra[hidden],#wbHitokoto[hidden],#wbExtra [hidden]{display:none!important}
+    #wbExtra{display:grid;gap:10px;font-size:14px;line-height:1.7}
+    #wbHitokoto{padding:10px 12px;border-radius:12px;background:var(--soft);border-left:4px solid #0ea5e9}
+    #wbHitokotoText{margin:0;font-weight:700;font-size:15px}
+    .wbx-cap{margin:0 0 2px;font-size:12px;font-weight:800;color:var(--mute)}
+    .wbx-cap small{margin-left:8px;font-weight:600}
+    .wbx-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .wbx-row a{display:inline-flex;align-items:center;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;font-weight:650;color:var(--sea);text-decoration:none;background:var(--wb-card)}
+    .wbx-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft)}
+    .wbx-chip.bad{background:#fee2e2;color:#991b1b}.dark .wbx-chip.bad{background:#7f1d1d;color:#fecaca}
+    .wbx-alert{margin:2px 0;font-size:13px;font-weight:700;color:#b91c1c}.dark .wbx-alert{color:#fca5a5}
+    .wbx-note{font-size:11px;color:var(--mute)}
     /* ===== 通知・観測の記録（v22.34）===== */
     html:has(#wbnBoard[open]){overflow:hidden}
     #wbnBoard{margin:auto;padding:0;width:min(96vw,640px);max-width:96vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--wb-card);font:inherit;font-size:14px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:18px;overflow-wrap:anywhere}
@@ -1792,6 +1805,15 @@
         <label>朝の天気 <select id="wbnMorning" aria-label="朝の天気を送る時刻"><option value="">送らない</option><option>05:30</option><option>06:00</option><option selected>06:30</option><option>07:00</option><option>07:30</option><option>08:00</option></select></label>
         <div class="wbn-row"><button type="button" id="wbnTest">テスト通知を送る</button></div>
         <p class="wbn-note">10分ごとに気象庁の発表を確認して知らせます。通知はこのボードの裏方（Cloudflare）から届き、登録するのは通知の宛先と地点だけです。iPhone はホーム画面に追加したボードからのみ使えます。発表内容は気象庁でご確認ください。</p>
+      </section>
+      <section aria-labelledby="wbnViewTitle">
+        <h3 id="wbnViewTitle">🧭 表示</h3>
+        <label><input type="checkbox" id="wbxHitokoto" checked>今日のひとこと（AI が気象庁の発表から一言にまとめる）</label>
+        <label><input type="checkbox" checked disabled>高速道路（公式サイトをすぐ開けるボタン。大雪・暴風雪の警報中は注意を表示）</label>
+        <label><input type="checkbox" id="wbxJr">JR北海道の運行状況（地域ごとの遅れ・運休の有無）</label>
+        <label><input type="checkbox" id="wbxAir">空港（新千歳・丘珠のフライト情報を開くボタン）</label>
+        <label><input type="checkbox" id="wbxFast" checked>表示を速くする（気象庁のデータを裏方からまとめて受け取る）</label>
+        <p id="wbxStatus" class="wbn-note" role="status"></p>
       </section>
       <section aria-labelledby="wbnHistTitle">
         <h3 id="wbnHistTitle">📈 観測の記録（アメダス）</h3>
@@ -2276,6 +2298,10 @@
         </details>
       </section>
 
+      <section id="wbExtra" class="card p-4 sm:p-5" hidden aria-label="今日のひとことと交通">
+        <div id="wbHitokoto" hidden><p class="wbx-cap">💬 今日のひとこと<small id="wbHitokotoMeta"></small></p><p id="wbHitokotoText"></p></div>
+        <div id="wbTraffic"></div>
+      </section>
       <section id="dayPanel" class="card p-4 sm:p-5 space-y-2.5">
         <div class="dp-header">
           <h3>これから24時間 <span class="src-tag is-jma" id="dayPanelSrc">気象庁</span></h3>
@@ -3664,7 +3690,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.34 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.35 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -17399,7 +17425,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.34';
+    const BOARD_VERSION = 'v22.35';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -18395,6 +18421,128 @@
       }));
       // 起動の少し後に、登録都市の観測所を記録対象として知らせる（失敗しても表示には影響しない）
       setTimeout(() => { wbnRegisterStations(false).catch(() => {}); }, 15000);
+    })();
+
+    /* ===== 今日のひとこと・交通・表示を速く（v22.35）=====
+       ・今日のひとこと：裏方が気象庁の予報・警報・アメダスから AI で一言にまとめる（地域ごとに30分使い回し）
+       ・交通：高速道路は公式サイトを開くボタン（データは各サイトの規約により取り込まない）。JR北海道は地域ごとの状態だけ。空港はボタン
+       ・速く：地域表・府県予報・警報を裏方から1回で受け取り、ボードの取得処理の控えに入れる（失敗したら今までどおり気象庁から） */
+    const WBX_KEY = 'wb_display_v1';
+    function wbxLoad() { try { return Object.assign({ hitokoto: true, jr: false, air: false, fast: true }, JSON.parse(localStorage.getItem(WBX_KEY) || '{}') || {}); } catch (e) { return { hitokoto: true, jr: false, air: false, fast: true }; } }
+    function wbxSave(v) { try { localStorage.setItem(WBX_KEY, JSON.stringify(v)); } catch (e) {} }
+    // ---- 速く：まとめ取得 ----
+    const wbxBundles = {};
+    function wbxBundle(office) {
+      const key = office || '-';
+      const hit = wbxBundles[key];
+      if (hit && Date.now() - hit.ts < 5 * 60 * 1000) return hit.p;
+      const p = fetch(`${WB_API}/api/bundle?office=${encodeURIComponent(office || '')}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      wbxBundles[key] = { ts: Date.now(), p };
+      return p;
+    }
+    (function wbxWrapFetchers() {
+      const origArea = fetchJmaAreaTable, origFc = fetchJmaForecastJson, origWarn = fetchJmaWarningsForOffice;
+      fetchJmaAreaTable = async function () {
+        if (!jmaAreaCache && wbxLoad().fast) {
+          const b = await Promise.race([wbxBundle(''), new Promise((r) => setTimeout(() => r(null), 2500))]);
+          if (b && b.area && b.area.offices) jmaAreaCache = b.area;
+        }
+        return origArea();
+      };
+      fetchJmaForecastJson = async function (officeCode) {
+        const hit = jmaForecastCache[officeCode];
+        if (!(hit && Date.now() - hit.ts < 30 * 60 * 1000) && wbxLoad().fast) {
+          const b = await Promise.race([wbxBundle(officeCode), new Promise((r) => setTimeout(() => r(null), 2500))]);
+          if (b && Array.isArray(b.forecast)) jmaForecastCache[officeCode] = { ts: Date.now(), data: b.forecast };
+          if (b && b.area && b.area.offices && !jmaAreaCache) jmaAreaCache = b.area;
+        }
+        return origFc(officeCode);
+      };
+      fetchJmaWarningsForOffice = async function (officeCode) {
+        const c = jmaWarningCache[officeCode];
+        if (!(c && Date.now() - c.fetchedAt < CACHE_TTL_MS) && wbxLoad().fast) {
+          const b = await Promise.race([wbxBundle(officeCode), new Promise((r) => setTimeout(() => r(null), 2500))]);
+          if (b && Array.isArray(b.warning) && b.warning.length) jmaWarningCache[officeCode] = { fetchedAt: Date.now(), reports: b.warning };
+        }
+        return origWarn(officeCode);
+      };
+    })();
+    // ---- 表示 ----
+    const wbxState = { seq: 0, traffic: null, trafficAt: 0 };
+    async function wbxTraffic() {
+      if (wbxState.traffic && Date.now() - wbxState.trafficAt < 3 * 60 * 1000) return wbxState.traffic;
+      const r = await fetch(`${WB_API}/api/traffic`).then((x) => x.json()).catch(() => null);
+      if (r && r.ok) { wbxState.traffic = r; wbxState.trafficAt = Date.now(); }
+      return r;
+    }
+    function wbxJrHtml(jr) {
+      if (!jr) return '';
+      if (jr.error) return `<p class="wbx-note">${escapeHtml(jr.error)}</p>`;
+      const chip = (a) => `<span class="wbx-chip${a.status ? ' bad' : ''}">${escapeHtml(a.name)} ${a.status >= 2 ? '見合わせ等あり' : a.status ? '遅れ・運休あり' : '平常'}</span>`;
+      const tm = (jr.tomorrow || []).filter((a) => a.status);
+      return `<div class="wbx-row">${(jr.today || []).map(chip).join('')}</div>` +
+        (tm.length ? `<p class="wbx-note">明日（${escapeHtml(jr.tomorrowDate || '')}）に運休などの予定：${tm.map((a) => escapeHtml(a.name)).join('・')}</p>` : '') +
+        `<p class="wbx-note">${escapeHtml(jr.time || '')}・JR北海道の運行情報ページの状態を表示（内容は公式でご確認ください）</p>`;
+    }
+    async function wbxRender(city) {
+      const seq = ++wbxState.seq, opt = wbxLoad();
+      const box = wxEl('wbExtra'), hk = wxEl('wbHitokoto'), tr = wxEl('wbTraffic');
+      if (!box || !city) return;
+      const inJp = isInJapanBounds(city.lat, city.lon);
+      box.hidden = !inJp;
+      if (!inJp) return;
+      // 交通（高速道路は常に表示）
+      let place = null, warnNames = [];
+      try {
+        place = await wbnPlace(city);
+        if (place) {
+          const reps = await fetchJmaWarningsForOffice(place.officeCode);
+          warnNames = extractActiveJmaWarnings(reps, { itemKey: place.itemKey, areaCode: place.areaCode }).active.map((w) => w.name);
+        }
+      } catch (e) {}
+      if (seq !== wbxState.seq) return;
+      const roadRisk = warnNames.filter((n) => /暴風雪|大雪|暴風|風雪|着雪/.test(n));
+      let html = `<div><p class="wbx-cap">🛣 高速道路の規制</p>` +
+        (roadRisk.length ? `<p class="wbx-alert">⚠ ${escapeHtml(roadRisk.join('・'))}が発表中です。高速道路・峠は通行止めや規制の可能性があります</p>` : '') +
+        `<div class="wbx-row"><a href="https://www.jartic.or.jp/" target="_blank" rel="noopener">日本道路交通情報センター（JARTIC）↗</a><a href="https://www.drivetraffic.jp/?area=01" target="_blank" rel="noopener">ドラとら 北海道 ↗</a></div>` +
+        `<p class="wbx-note">各サイトの規約により内容は取り込まず、公式サイトを開きます。</p></div>`;
+      if (opt.jr) html += `<div><p class="wbx-cap">🚆 JR北海道</p><div id="wbxJrBody"><p class="wbx-note">確認中…</p></div><div class="wbx-row"><a href="https://www3.jrhokkaido.co.jp/webunkou/" target="_blank" rel="noopener">JR北海道 列車運行情報 ↗</a></div></div>`;
+      if (opt.air) html += `<div><p class="wbx-cap">✈ 空港</p><div class="wbx-row"><a href="https://www.hokkaido-airports.com/ja/new-chitose/airport/fis/?initial" target="_blank" rel="noopener">新千歳空港 本日のフライト ↗</a><a href="https://okadama-airport.co.jp/flight/" target="_blank" rel="noopener">丘珠空港 フライト情報 ↗</a></div></div>`;
+      tr.innerHTML = html;
+      if (opt.jr) wbxTraffic().then((t) => { const el = wxEl('wbxJrBody'); if (el && seq === wbxState.seq) el.innerHTML = t && t.ok ? wbxJrHtml(t.jr) : '<p class="wbx-note">運行状況を取得できませんでした</p>'; });
+      // 今日のひとこと
+      if (!opt.hitokoto || !place) { hk.hidden = true; return; }
+      const q = new URLSearchParams({ office: place.officeCode, area: place.areaCode, item: place.itemKey, c10: place.c10Code, amedas: place.amedas, name: city.name, label: place.areaLabel });
+      const r = await fetch(`${WB_API}/api/hitokoto?${q}`).then((x) => x.json()).catch(() => null);
+      if (seq !== wbxState.seq) return;
+      const st = wxEl('wbxStatus');
+      if (!r || !r.ok) {
+        hk.hidden = true;
+        if (st) st.textContent = r && r.setup ? '今日のひとこと：AI のキーがまだ裏方に設定されていません。' : '';
+        return;
+      }
+      wxEl('wbHitokotoText').textContent = r.text;
+      const at = new Date(r.at);
+      wxEl('wbHitokotoMeta').textContent = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} 作成・AI（気象庁の発表から）`;
+      hk.hidden = false;
+      if (st) st.textContent = '';
+    }
+    (function wbxSetup() {
+      const opt = wbxLoad();
+      wxEl('wbxHitokoto').checked = opt.hitokoto;
+      wxEl('wbxJr').checked = opt.jr;
+      wxEl('wbxAir').checked = opt.air;
+      wxEl('wbxFast').checked = opt.fast;
+      ['wbxHitokoto', 'wbxJr', 'wbxAir', 'wbxFast'].forEach((id) => wxEl(id).addEventListener('change', () => {
+        wbxSave({ hitokoto: wxEl('wbxHitokoto').checked, jr: wxEl('wbxJr').checked, air: wxEl('wbxAir').checked, fast: wxEl('wbxFast').checked });
+        wbxRender(getSelectedCity()).catch(() => {});
+      }));
+      // 都市の表示が切り替わるたびに更新する（警報の確認と同じ時機）
+      const origWarnBox = updateJmaWarningBox;
+      updateJmaWarningBox = function (city) {
+        wbxRender(city).catch(() => {});
+        return origWarnBox.apply(this, arguments);
+      };
     })();
   </script>
 </body>
