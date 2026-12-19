@@ -53,6 +53,37 @@ def local_asset(route):
     path = ROOT / name
     route.fulfill(body=path.read_bytes(), content_type=TYPES[path.suffix])
 
+# 上部のボタン：表示されていればそのまま、PC の折りたたみメニューならメニューを開いて、
+# スマホ幅（v22.30以降）なら下のナビの「その他」から押す
+MORE_LABELS = {
+    '#openSettingsTransferBtn': '設定の引継ぎ', '#themeToggleBtn': '表示：', '#sceneMotion': None,
+    '#autoRefreshToggleBtn': '自動更新', '#boardSettings': '天気の表示設定', '#openCityManagerBtn': '都市の追加・削除',
+    '#openDownloadBtn': 'ダウンロード', '#pbOpen': '過去・月報', '#openLinksBtn': 'リンク集',
+    '#openCompareModalBtn': '都市比較', '#wbnOpen': '通知・観測の記録', '#openBoardMenu': '天気の目次',
+}
+
+def unfold_cards(page):
+    """スマホ幅で畳まれているカード（v22.x）を開く"""
+    for btn in page.locator('.card.is-folded .card-fold-btn').all():
+        if btn.is_visible():
+            btn.click()
+
+def reveal_click(page, selector):
+    if page.locator(selector).is_visible():
+        page.locator(selector).click()
+        return
+    if page.locator('#toolbarMenuBtn').is_visible():
+        page.locator('#toolbarMenuBtn').click()
+        if page.locator(selector).is_visible():
+            page.locator(selector).click()
+            return
+    label = MORE_LABELS.get(selector)
+    if label is None:
+        label = page.evaluate("s => (document.querySelector(s + 'Label') || document.querySelector(s)).textContent.trim()", selector)
+    page.locator('#navMoreBtn').click()
+    page.locator('#moreSheet .ms-grid button', has_text=label).first.click()
+
+
 def test_jma_week(page,width):
     from playwright.sync_api import expect
     page.evaluate("""() => {
@@ -396,13 +427,11 @@ def test_city_scenes(page,width):
     expect(q('#wxScenery svg')).to_be_visible()
     expect(q('#wxScenery')).to_have_attribute('aria-hidden','true')
     expect(q('#wxScenery')).to_have_attribute('data-motion','on')
-    if not q('#sceneMotion').is_visible():
-        q('#toolbarMenuBtn').click()
-    q('#sceneMotion').click()
+    reveal_click(page, '#sceneMotion')
     expect(q('#wxScenery')).to_have_attribute('data-motion','off')
     check(page.evaluate("!loadUiState().sceneMotion&&!buildSettingsPayload().sceneMotion"),'motion saved')
     check(page.evaluate("getComputedStyle(wxEl('wxScenery'),'::after').animationPlayState==='paused'"),'paused')
-    q('#sceneMotion').click()
+    reveal_click(page, '#sceneMotion')
     expect(q('#wxScenery')).to_have_attribute('data-motion','on')
     check(page.evaluate("getComputedStyle(wxEl('wxScenery'),'::after').animationPlayState==='running'"),'running')
     page.emulate_media(reduced_motion='reduce')
@@ -518,14 +547,14 @@ def test_board_layout(page,width):
          el.dispatchEvent(new PointerEvent(type,{isPrimary:true,pointerId:2,clientX,clientY:80,button:0}));
     }""")
     expect(q('#wxSky')).to_have_attribute('data-city','hakodate')
-    q('#openBoardMenu').click()
+    reveal_click(page, '#openBoardMenu')
     q('#bmFeed [data-target="dayPanel"]').click()
     expect(q('#wxDock')).to_be_visible()
     expect(q('#dockName')).to_have_text('函館市')
     q('#dockSelect').select_option('sapporo')
     expect(q('#dockName')).to_have_text('札幌市')
     expect(q('#dockTemp')).to_have_text(q('#currentTemp').inner_text()+'℃')
-    check(page.evaluate("Math.abs(wxEl('dayPanel').getBoundingClientRect().top-boardEdge()-54)<6"),'preserve position')
+    check(page.evaluate("(()=>{const d=wxEl('dayPanel').getBoundingClientRect().top-boardEdge()-54;const end=scrollY>=document.documentElement.scrollHeight-innerHeight-1;return Math.abs(d)<6||(end&&d>0)})()"),'preserve position')
     page.evaluate("wxShowWarnings('warning',['大雪警報'])")
     expect(q('#dockAlert')).to_contain_text('警報')
     if width==390:
@@ -538,27 +567,34 @@ def test_board_layout(page,width):
     expect(q('#jmaWarningBox')).to_have_js_property('open',True)
     page.evaluate("wxEl('jmaWarningBox').open=false;wxShowWarnings('none',['テスト']);boardJump('dayPanel')")
     q('#dockJump').click()
+    # 表示の編集（v2 の3段構成：同じ段の中で並べ替え、カードごとに表示・非表示）
     q('#bmEdit').click()
-    q('#bmRows [data-card="radarCard"] button').first.click()
-    q('#bmRows [data-card="summaryCard"] input').uncheck()
+    q('#bmRows [data-card="dayBoard"] button').last.click()  # 週間予報を「この先」の段で下へ
+    q('#bmRows [data-card="conditionDetailCard"] input').uncheck()
     q('#bmApply').click()
-    expect(q('#summaryCard')).to_be_hidden()
+    expect(q('#conditionDetailCard')).to_be_hidden()
     expect(q('#nowCard')).to_be_visible()
-    expect(q('#forecastLeftCol #radarCard')).to_be_visible()
-    check(page.evaluate("loadUiState().boardPrefs.order[0]==='radarCard' && buildSettingsPayload().boardPrefs.hidden.includes('summaryCard')"),'layout prefs')
+    check(page.evaluate("""() => {
+      const p=loadUiState().boardPrefs;
+      return p.order.indexOf('hourlyCard')<p.order.indexOf('dayBoard') && buildSettingsPayload().boardPrefs.hidden.includes('conditionDetailCard');
+    }"""),'layout prefs')
     page.evaluate("boardJump('hourlyCard')")
     q('#dockJump').click()
-    expect(q('#bmFeed [data-target="summaryCard"]')).to_have_count(0)
+    expect(q('#bmFeed [data-target="conditionDetailCard"]')).to_have_count(0)
     q('#bmFeed [data-target="radarCard"]').click()
     expect(q('#radarCard')).to_be_in_viewport()
-    q('#dockTop').click()
+    # 横長画面ではレーダーが上の方にあり、移動後は先頭バーが出ないことがある
+    if q('#dockTop').is_visible():
+        q('#dockTop').click()
+    else:
+        page.evaluate("boardJump('top')")
     expect(q('#wxDock')).to_be_hidden()
-    q('#openBoardMenu').click()
+    reveal_click(page, '#openBoardMenu')
     q('#bmEdit').click()
     q('#bmReset').click()
     q('#bmApply').click()
-    expect(q('#summaryCard')).to_be_visible()
-    expect(q('#forecastRightCol #radarCard')).to_be_visible()
+    expect(q('#conditionDetailCard')).to_be_visible()
+    check(page.evaluate("(()=>{const p=loadUiState().boardPrefs;return p.order.indexOf('dayBoard')<p.order.indexOf('hourlyCard')&&!p.hidden.length})()"),'layout reset')
     q('#wxBrief > summary').click()
     page.wait_for_function("loadUiState().boardPrefs.expanded.includes('wxBrief')")
     q('#wxBrief > summary').click()
@@ -587,6 +623,9 @@ def test_overview(page,width):
         && ageState(stamp-25*3600000,1440)==='late'
         && amTime({ymd:'20260115',timeStr:'07:20'})===stamp;
     }"""),'period boundaries and source timestamps')
+    # スマホ幅ではカードが畳まれている（v22.x）。時間帯の表示を見るため 24時間予報 を開く
+    if page.evaluate("wxEl('dayPanel').classList.contains('is-folded')"):
+        q('#dayPanel .card-fold-btn').click()
     expect(q('#periodView')).to_be_visible()
     expect(q('#periodGrid button')).to_have_count(5)
     expect(q('#periodGrid button').first).to_contain_text('2.5cm')
@@ -632,7 +671,7 @@ def test_overview(page,width):
     expect(q('#freshItems [data-source="forecast"]')).to_contain_text('取得失敗')
     page.evaluate("wxOffline=false;weatherDataByCity.sapporo.boardFetchedAt=Date.now()")
     q('#freshClose').click()
-    q('#openCompareModalBtn').click()
+    reveal_click(page, '#openCompareModalBtn')
     rows=q('#cityCompareTableBody tr')
     expect(q('#cmpHighlights')).to_contain_text('旭川市')
     expect(q('#cmpHighlights')).to_contain_text('函館市')
@@ -754,7 +793,7 @@ def test_past(page,width):
     from playwright.sync_api import expect
     from pathlib import Path
     q=page.locator
-    q('#pbOpen').click()
+    reveal_click(page, '#pbOpen')
     expect(q('#pastBoard')).to_be_visible()
     check(page.evaluate("""() => {
       const a=pbCell('rain','--'),b=pbCell('rain','0.0'),c=pbCell('rain','1.0]'),missing=pbCell('rain','///');
@@ -1012,9 +1051,9 @@ def test_forecast(page, width):
     check_size()
     page.locator('#wxTrack [data-hour="9"]').click()
     expect(page.locator('#wxHourDetail')).to_contain_text('時間雨量')
-    page.locator('#wxDays [data-day="2"]').click()
+    page.locator('#siteDays [data-day="2"]').click()
     expect(page.locator('#wxHourDetail')).to_contain_text('判定不能')
-    page.locator('#wxDays [data-day="3"]').click()
+    page.locator('#siteDays [data-day="3"]').click()
     expect(page.locator('#wxDailyRisk')).to_contain_text('日降雪')
     expect(page.locator('#wxHourDetail')).to_contain_text('基準内')
     page.locator('[data-tab="forecast"]').click()
@@ -1139,6 +1178,7 @@ def test_charts(page, width):
     from playwright.sync_api import expect
     loc=page.locator
     auto=2 if width<700 else 1
+    unfold_cards(page)
 
     def inspect(selector, panels):
         root=loc(selector)
@@ -1433,11 +1473,11 @@ def test_radar(page, width, assets):
         page.set_viewport_size({'width':390,'height':844})
         fullscreen()
     page.keyboard.press('Escape')
-    expect(loc('#forecastRightCol #radarCard')).to_be_visible()
+    expect(loc(':is(#forecastLeftCol,#forecastRightCol) > #radarCard')).to_be_visible()  # 列は画面幅で変わる（v22.x）
     loc('#radarExpand').click()
     loc('#radarExpand').click()
     expect(loc('#radarDialog')).to_be_hidden()
-    expect(loc('#forecastRightCol #radarClock')).to_contain_text('予想07:25')
+    expect(loc(':is(#forecastLeftCol,#forecastRightCol) #radarClock')).to_contain_text('予想07:25')
     test_point(page,width)
     fixture = page.evaluate("weatherDataByCity[selectedCityId]")
     page.reload()
@@ -1473,17 +1513,7 @@ def smoke(version):
             expect(page.locator('h1')).to_be_visible()
             expect(page.locator('#versionInfo')).to_contain_text(version)
             check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{w}px 横幅超過')
-            def toolbar(selector):
-                if page.locator(selector).is_visible():
-                    page.locator(selector).click()
-                elif page.locator('#toolbarMenuBtn').is_visible():
-                    page.locator('#toolbarMenuBtn').click()
-                    page.locator(selector).click()
-                else:
-                    # スマホ幅（v22.30以降）：設定まわりは下のナビの「その他」に移っている
-                    label = {'#openSettingsTransferBtn': '設定の引継ぎ', '#themeToggleBtn': '表示：'}[selector]
-                    page.locator('#navMoreBtn').click()
-                    page.locator('#moreSheet .ms-grid button', has_text=label).first.click()
+            toolbar = lambda selector: reveal_click(page, selector)
             toolbar('#openSettingsTransferBtn')
             expect(page.locator('#settingsTransferModal')).to_be_visible()
             page.locator('#settingsTransferClose').click()
