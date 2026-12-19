@@ -371,11 +371,16 @@ def test_dayview(page,width):
       wxShowPlan(d,true);
     }""")
     expect(q('#planResult')).to_have_attribute('data-over','true')
+    expect(q('#planResult')).to_have_attribute('data-level','need')
+    expect(q('#planResult')).to_contain_text('雪かき必要')
     q('#snowPlan > summary').click()
     expect(q('#planPeak')).to_contain_text('3時〜5時')
     q('#snowLimit').select_option('10')
     expect(q('#planResult')).to_have_attribute('data-over','false')
+    expect(q('#planResult')).to_have_attribute('data-level','none')
     check(page.evaluate('buildSettingsPayload().snowLimit===10'),'snow setting')
+    q('#snowLimit').select_option('3')
+    expect(q('#planResult')).to_have_attribute('data-level','many')
     q('#snowLimit').select_option('5')
     q('#snowPlan > summary').click()
     page.evaluate("""() => {
@@ -1131,6 +1136,7 @@ def test_point(page,width):
     page.evaluate("loadRadarFrames(true)")
     loc=page.locator
     expect(loc('#prSummary')).to_contain_text('07:35ごろから降水')
+    expect(loc('#prStory')).to_contain_text('降る時間は約45分')  # v22.37：降り方の説明
     expect(loc('#prTrack button')).to_have_count(13)
     loc('#prJump').click()
     expect(loc('#radarClock')).to_contain_text('予想07:35')
@@ -1156,6 +1162,12 @@ def test_point(page,width):
     mode='dry'
     page.evaluate("loadRadarFrames(true)")
     expect(loc('#prSummary')).to_contain_text('08:20まで降水の表示なし')
+    expect(loc('#prStory')).to_be_hidden()
+    check(page.evaluate("""() => {
+      const t0=Date.now(), mk=v=>v.map((x,i)=>({value:x,time:new Date(t0+i*300000)}));
+      const a=pointStory(mk([0,0,0,1,1,2,3,4,4,2,1,1,0])), b=pointStory(mk([1,1,1,1,1,1,1,1,1,1,1,1,1]));
+      return a.includes('いちばん強い（10～20 mm/h）') && a.includes('弱まる') && b.includes('約60分') && pointStory(mk(Array(13).fill(0)))==='';
+    }"""),'radar story')
     check(page.evaluate("""() => {
       const unknown=pointClass([123,123,123,255])===null && pointClass([0,0,0,0])===0;
       const stale=pointIsOld(new Date(Date.now()-16*60*1000));

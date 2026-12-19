@@ -1503,6 +1503,20 @@
     .wbx-chip.bad{background:#fee2e2;color:#991b1b}.dark .wbx-chip.bad{background:#7f1d1d;color:#fecaca}
     .wbx-alert{margin:2px 0;font-size:13px;font-weight:700;color:#b91c1c}.dark .wbx-alert{color:#fca5a5}
     .wbx-note{font-size:11px;color:var(--mute)}
+    /* v22.37：概況の3行要約・レーダーの動き・当たり具合 */
+    #wxOverviewAi{margin:0;padding:8px 10px;border-radius:10px;background:var(--soft);border-left:4px solid #0ea5e9}
+    #wxOverviewAi[hidden]{display:none}
+    #wxOverviewAi ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+    #wxOverviewAi li{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:700;line-height:1.5}
+    #wxOverviewAi li b{flex:0 0 auto;min-width:3.6em;padding:1px 6px;border-radius:999px;background:#0ea5e9;color:#fff;font-size:11px;text-align:center}
+    #wxOverviewAi p{margin:4px 0 0;font-size:11px;color:var(--mute)}
+    #prStory{margin:4px 0 0;font-size:13px;font-weight:700;line-height:1.5;color:var(--pr-text)}
+    #prStory[hidden]{display:none}
+    #wbnAcc table{width:100%;border-collapse:collapse;font-size:12px}
+    #wbnAcc th,#wbnAcc td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right}
+    #wbnAcc th:first-child,#wbnAcc td:first-child{text-align:left}
+    #wbnAcc .acc-sum{margin:4px 0 8px;font-weight:700;font-size:13px;line-height:1.6}#wbnAcc .acc-sum small{font-weight:600;font-size:11px;color:var(--mute)}
+    #planResult[data-level="many"]{color:#b91c1c}.dark #planResult[data-level="many"]{color:#fca5a5}
     /* ===== 通知・観測の記録（v22.34）===== */
     html:has(#wbnBoard[open]){overflow:hidden}
     #wbnBoard{margin:auto;padding:0;width:min(96vw,640px);max-width:96vw;max-height:94dvh;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--wb-card);font:inherit;font-size:14px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:18px;overflow-wrap:anywhere}
@@ -1803,12 +1817,14 @@
         <label><input type="checkbox" id="wbnAdvisory">注意報も知らせる</label>
         <label><input type="checkbox" id="wbnQuake" checked>地震：この地点で震度 <select id="wbnQuakeMin" aria-label="知らせる震度"><option value="3">3</option><option value="4">4</option><option value="5-">5弱</option></select> 以上（道府県内で5弱以上も）</label>
         <label>朝の天気 <select id="wbnMorning" aria-label="朝の天気を送る時刻"><option value="">送らない</option><option>05:30</option><option>06:00</option><option selected>06:30</option><option>07:00</option><option>07:30</option><option>08:00</option></select></label>
+        <label>雪かき予報 <select id="wbnSnow" aria-label="雪かき予報を送る時刻"><option value="">送らない</option><option>19:00</option><option selected>20:00</option><option>21:00</option><option>22:00</option></select> に、明朝までの予想降雪量が <select id="wbnSnowMin" aria-label="知らせる降雪量"><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option></select> cm 以上なら知らせる</label>
         <div class="wbn-row"><button type="button" id="wbnTest">テスト通知を送る</button></div>
         <p class="wbn-note">10分ごとに気象庁の発表を確認して知らせます。通知はこのボードの裏方（Cloudflare）から届き、登録するのは通知の宛先と地点だけです。iPhone はホーム画面に追加したボードからのみ使えます。発表内容は気象庁でご確認ください。</p>
       </section>
       <section aria-labelledby="wbnViewTitle">
         <h3 id="wbnViewTitle">🧭 表示</h3>
         <label><input type="checkbox" id="wbxHitokoto" checked>今日のひとこと（AI が気象庁の発表から一言にまとめる）</label>
+        <label><input type="checkbox" id="wbxOverview" checked>天気概況の3行要約（天気図の「天気概況」の上に、AI が今日・今夜・明日の要点を表示）</label>
         <label><input type="checkbox" checked disabled>高速道路（公式サイトをすぐ開けるボタン。大雪・暴風雪の警報中は注意を表示）</label>
         <label><input type="checkbox" id="wbxJr">JR北海道の運行状況（地域ごとの遅れ・運休の有無）</label>
         <label><input type="checkbox" id="wbxAir">空港（新千歳・丘珠のフライト情報を開くボタン）</label>
@@ -1822,6 +1838,11 @@
         <div id="wbnChart"></div>
         <table id="wbnTable"></table>
         <p class="wbn-note">登録した都市の近くのアメダスを、毎時の値で記録しています（最高・最低は毎時の値から計算した目安）。正式な記録は気象庁の「過去の気象データ」をご覧ください。</p>
+      </section>
+      <section aria-labelledby="wbnAccTitle">
+        <h3 id="wbnAccTitle">🎯 予報の当たり具合（上で選んだ観測所）</h3>
+        <div id="wbnAcc"><p class="wbn-note">読み込み中…</p></div>
+        <p class="wbn-note">毎日17時台に翌日の最高・最低気温の予報（気象庁の地点予報・Open-Meteo）を保存し、翌日の観測と比べます。気象庁の地点予報は、観測所が予報の地点（札幌など）のときだけ比べられます。観測は毎時の値なので、実際の最高・最低より少し穏やかに出ます。</p>
       </section>
     </div>
   </dialog>
@@ -2417,6 +2438,7 @@
             <strong id="prSummary" role="status">レーダーの時刻を確認中…</strong>
             <button type="button" id="prJump" hidden>地図で見る</button>
           </div>
+          <p id="prStory" hidden></p>
           <div id="prChart" hidden>
             <div id="prTrack" role="group" aria-label="5分ごとの時刻を選んでレーダーを表示"></div>
             <div id="prTicks" aria-hidden="true"></div>
@@ -3251,6 +3273,7 @@
             <span id="wxOverviewTime" class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums"></span>
           </div>
           <p id="wxOverviewHeadline" class="hidden text-sm font-bold text-rose-700 dark:text-rose-300 leading-relaxed"></p>
+          <div id="wxOverviewAi" hidden aria-live="polite"><ol id="wxOverviewAiList"></ol><p id="wxOverviewAiMeta"></p></div>
           <p id="wxOverviewText" class="text-sm leading-relaxed whitespace-pre-line text-slate-700 dark:text-slate-200">天気概況を取得しています...</p>
           <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
             <span id="wxOverviewNote" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
@@ -3690,7 +3713,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.36 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.37 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -11022,6 +11045,46 @@
       return result(`${end}まで降水の表示なし`);
     }
 
+    // v22.37：この1時間の降り方を言葉で（強まる時刻・いちばん強い時刻・弱まる時刻・降る時間）。
+    // 雨か雪かは、その時刻の予報気温（Open-Meteo）からの目安。
+    function pointKind(time) {
+      try {
+        const data = weatherDataByCity[selectedCityId], h = data?.hourly;
+        if (!h?.time?.length) return '';
+        const off = Number(data.utc_offset_seconds) || 0;
+        const key = new Date(time.getTime() + off * 1000 + 30 * 60000).toISOString().slice(0, 13);
+        const i = h.time.findIndex((t) => t.slice(0, 13) === key);
+        const t = Number(h.temperature_2m?.[i]);
+        if (i < 0 || !Number.isFinite(t)) return '';
+        return t <= 0.5 ? '雪' : t <= 2.5 ? '雪か雨' : '雨';
+      } catch (e) { return ''; }
+    }
+    function pointStory(slots) {
+      const wet = slots.filter((s) => s.value > 0);
+      if (!wet.length) return '';
+      const word = (v) => (v >= 5 ? '非常に強い' : v >= 4 ? '強い' : v >= 3 ? 'やや強い' : '弱い');
+      const peak = Math.max(...wet.map((s) => s.value));
+      const pi = slots.findIndex((s) => s.value === peak);
+      const kind = pointKind(slots[pi].time) || '降水';
+      const now = slots[0].value;
+      const parts = [];
+      if (now > 0) parts.push(`今は${word(now)}${kind}（${PR_SCALE[now]}）`);
+      if (peak > Math.max(now || 0, 2) && pi > 0) {
+        parts.push(`${fmtClock(slots[pi].time)}ごろがいちばん強い（${PR_SCALE[peak]}）`);
+        const j = slots.findIndex((s, i) => i > pi && s.value !== null && s.value <= Math.min(2, peak - 1));
+        if (j > 0) parts.push(`${fmtClock(slots[j].time)}ごろから弱まる見込み`);
+      } else if (!(now > 0)) {
+        parts.push(`降り始めは${word(slots.find((s) => s.value > 0).value)}${kind}`);
+      } else if (peak > now) {
+        parts.push(`${fmtClock(slots[pi].time)}ごろ${word(peak)}降りに`);
+      }
+      const known = slots.filter((s) => s.value !== null).length;
+      // 13コマ（0〜60分）を5分ずつ12区間とみなす
+      if (known >= 10) parts.push(`この1時間で降る時間は約${slots.slice(0, 12).filter((s) => s.value > 0).length * 5}分`);
+      const temp = kind === '雪' ? '（気温から雪の見込み）' : kind === '雪か雨' ? '（気温0〜2℃前後：雪か雨）' : '';
+      return parts.join('。') + '。' + temp;
+    }
+
     // 15分を過ぎた実況は新しい予想として扱わない。端末時計のずれにも対応。
     function pointIsOld(base) {
       const age = Date.now()-base;
@@ -11034,6 +11097,7 @@
       prEl('prCity').textContent = prTarget?.name || '';
       prEl('prRange').textContent = caption;
       prEl('prSummary').textContent = text;
+      prEl('prStory').hidden = true;
       prEl('prChart').hidden = true;
       prEl('prJump').hidden = true;
       prEl('prTrack').replaceChildren();
@@ -11069,6 +11133,9 @@
       }
       const info = pointMessage(slots,Date.now());
       prEl('prSummary').textContent = info.text;
+      const story = pointStory(slots);
+      prEl('prStory').textContent = story;
+      prEl('prStory').hidden = !story;
       const jump = prEl('prJump');
       jump.hidden = info.jump < 0;
       jump.onclick = () => {
@@ -12479,6 +12546,27 @@
       // 気象庁の本文は全角スペースで段落頭を下げ、改行で区切られている：そのまま改行表示（textContent で安全に描画）
       textEl.textContent = String(data.text || '（本文なし）').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '').replace(/\s+$/, ''); // 先頭の全角字下げは残す
       noteEl.textContent = note || '※気象台が発表する文章です（1日3回程度更新）。';
+      wxOverviewAiLoad(officeCode, seq).catch(() => {});
+    }
+    // v22.37：AI による3行要約（裏方が発表ごとに1回だけ作って使い回す）
+    async function wxOverviewAiLoad(officeCode, seq) {
+      const box = document.getElementById('wxOverviewAi');
+      if (!box) return;
+      let api = '';
+      try { api = WB_API; if (wbxLoad().overview === false) api = ''; } catch (e) { api = ''; }
+      if (!api) { box.hidden = true; return; }
+      const r = await fetch(`${api}/api/overview?office=${officeCode}`).then((x) => x.json()).catch(() => null);
+      if (seq !== wxOverviewSeq) return;
+      if (!r || !r.ok || !Array.isArray(r.lines) || !r.lines.length) { box.hidden = true; return; }
+      const list = document.getElementById('wxOverviewAiList');
+      list.replaceChildren(...r.lines.map((l) => {
+        const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('span');
+        b.textContent = l.when; t.textContent = l.text;
+        li.append(b, t);
+        return li;
+      }));
+      document.getElementById('wxOverviewAiMeta').textContent = 'AI による要点（下の気象台の文章から作成）。正確な内容は本文をご確認ください。';
+      box.hidden = false;
     }
 
     async function openWxmapTab(force = false) {
@@ -13816,7 +13904,11 @@
       let end=first+1;
       while(end<rows.length&&rows[end].snow===peak) end++;
       const h=i=>((start+i+24)%24)+'時';
-      return {period,total:+total.toFixed(3),atSeven,peak,peakTime:h(first)+'〜'+h(end)};
+      const snowT=rows.filter(r=>r.snow>0&&Number.isFinite(r.temp)).map(r=>r.temp);
+      const meanT=snowT.length?snowT.reduce((a,b)=>a+b,0)/snowT.length:null;
+      // 雪の重さの目安（降っている時間の平均気温）：-1℃以上は湿った重い雪、-6℃以下は軽い雪
+      const quality=meanT===null?'':meanT>=-1?'湿った重い雪':meanT<=-6?'軽い雪':'';
+      return {period,total:+total.toFixed(3),atSeven,peak,peakTime:h(first)+'〜'+h(end),quality};
     }
     function wxShowPlan(data,snowy) {
       const box=wxEl('snowPlan'), clock=wxClock(data,new Date());
@@ -13828,12 +13920,15 @@
       const day=clock.hour<7?'今朝':'明朝';
       wxEl('snowLimit').value=String(snowLimit);
       wxEl('planLabel').textContent=day+'の雪かき目安';
-      wxEl('planResult').textContent=!available?'予報不足':wxAmount(p.total)+' cm・'+(over?'目安以上':'目安未満');
+      // 3段階：目安の2倍以上は「多め」、目安以上は「必要」、未満は「不要」
+      const level=!available?'':over&&p.total>=snowLimit*2?'many':over?'need':'none';
+      wxEl('planResult').textContent=!available?'予報不足':wxAmount(p.total)+' cm・雪かき'+({many:'多め',need:'必要',none:'不要'})[level];
       wxEl('planResult').dataset.over=String(over);
+      wxEl('planResult').dataset.level=level;
       wxEl('planPeriod').textContent=p.period+'の予想降雪量（Open-Meteo）';
       wxEl('planPeak').textContent=!available?(wxOffline?'最新予報を取得できません。':'10時間分の予報がそろっていません。'):
         (p.peak>0?'降雪のピーク '+p.peakTime+'（毎時'+wxAmount(p.peak)+' cm）':'降雪の予想なし')+
-        '　'+day+'7時 '+fmtNum(p.atSeven,1,'—')+'℃';
+        '　'+day+'7時 '+fmtNum(p.atSeven,1,'—')+'℃'+(p.quality&&p.total>0?'・'+p.quality:'');
     }
     wxEl('snowLimit').addEventListener('change',e=>{
       snowLimit=wxLimitValue(Number(e.target.value));
@@ -17425,7 +17520,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.36';
+    const BOARD_VERSION = 'v22.37';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -18245,10 +18340,10 @@
       const c15 = area.class20s?.[t.areaCode]?.parent;
       const c10 = t.itemKey === 'class10Items' ? t.areaCode : area.class15s?.[c15]?.parent;
       const st = await findNearestAmedasStation(city.lat, city.lon, true, city).catch(() => null);
-      return { name: city.name, officeCode: t.officeCode, areaCode: t.areaCode, itemKey: t.itemKey, areaLabel: t.areaLabel || city.name, c10Code: c10 || '', amedas: st?.id || '', amedasName: st?.name || '' };
+      return { name: city.name, officeCode: t.officeCode, areaCode: t.areaCode, itemKey: t.itemKey, areaLabel: t.areaLabel || city.name, c10Code: c10 || '', amedas: st?.id || '', lat: city.lat, lon: city.lon, amedasName: st?.name || '' };
     }
     function wbnPrefsFromForm() {
-      return { warn: wxEl('wbnWarn').checked, advisory: wxEl('wbnAdvisory').checked, quake: wxEl('wbnQuake').checked, quakeMin: wxEl('wbnQuakeMin').value, morning: wxEl('wbnMorning').value };
+      return { warn: wxEl('wbnWarn').checked, advisory: wxEl('wbnAdvisory').checked, quake: wxEl('wbnQuake').checked, quakeMin: wxEl('wbnQuakeMin').value, morning: wxEl('wbnMorning').value, snow: wxEl('wbnSnow').value, snowMin: Number(wxEl('wbnSnowMin').value) };
     }
     function wbnStatus(text, err) { const el = wxEl('wbnStatus'); el.textContent = text; el.classList.toggle('err', !!err); }
     function wbnFillCities(selectId, chosen) {
@@ -18264,6 +18359,8 @@
       wxEl('wbnQuake').checked = prefs.quake !== false;
       wxEl('wbnQuakeMin').value = prefs.quakeMin || '3';
       wxEl('wbnMorning').value = prefs.morning ?? '06:30';
+      wxEl('wbnSnow').value = prefs.snow ?? '20:00';
+      wxEl('wbnSnowMin').value = String(prefs.snowMin || ([1, 3, 5, 10, 15, 20].includes(snowLimit) ? snowLimit : 5));
       wbnFillCities('wbnCity', saved.cityId || getSelectedCity()?.id);
       const btn = wxEl('wbnToggle'), test = wxEl('wbnTest');
       if (!wbnSupported()) { wbnStatus('この端末・ブラウザは通知に対応していません（iPhone はホーム画面に追加したボードで開いてください）', true); btn.disabled = test.disabled = true; return; }
@@ -18291,7 +18388,7 @@
       const prefs = wbnPrefsFromForm();
       const r = await wbnApi('/api/push/subscribe', { sub: sub.toJSON(), place, prefs, page: location.href.split('#')[0] });
       if (!r.ok) throw new Error(r.error || '登録できませんでした');
-      wbnSave({ on: true, cityId: city.id, placeLabel: place.areaLabel, prefs, at: Date.now() });
+      wbnSave({ ...wbnLoad(), on: true, cityId: city.id, placeLabel: place.areaLabel, prefs, at: Date.now(), v37: true });
     }
     async function wbnToggle() {
       if (wbnState.busy) return;
@@ -18339,11 +18436,37 @@
     // 登録都市の観測所を裏方に知らせる（1日1回。記録してもらうための登録）
     async function wbnRegisterStations(force) {
       const saved = wbnLoad(), today = new Date().toDateString();
-      if (!force && saved.stDay === today) return;
+      if (!force && saved.stDay2 === today) return;
       const list = await wbnStationsForCities();
       if (!list.length) return;
-      const r = await wbnApi('/api/stations', { ids: list.map((x) => x.id) }).catch(() => null);
-      if (r && r.ok) wbnSave({ ...wbnLoad(), stDay: today });
+      // 府県予報区も知らせる（気象庁の地点予報を「予報の当たり具合」の記録に使う）
+      const offices = [];
+      try {
+        const area = await fetchJmaAreaTable();
+        for (const c of cities.slice(0, 10)) {
+          if (!isInJapanBounds(c.lat, c.lon)) continue;
+          const t = resolveJmaWarningTarget(c, area);
+          if (t.status === 'ok' && t.officeCode && !offices.includes(t.officeCode)) offices.push(t.officeCode);
+        }
+      } catch (e) {}
+      const r = await wbnApi('/api/stations', { ids: list.map((x) => x.id), offices }).catch(() => null);
+      if (r && r.ok) wbnSave({ ...wbnLoad(), stDay2: today });
+    }
+    // v22.37：通知の登録に地点の位置（雪かき予報用）と新しい設定を加える（前の版で登録した端末を1回だけ更新）
+    async function wbnResync() {
+      const saved = wbnLoad();
+      if (!saved.on || saved.v37) return;
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      const cur = await wbnSubscription();
+      if (!cur?.sub) return;
+      const city = cities.find((c) => c.id === saved.cityId) || getSelectedCity();
+      const place = await wbnPlace(city);
+      if (!place) return;
+      const prefs = { ...(saved.prefs || {}) };
+      if (prefs.snow === undefined) prefs.snow = '20:00';
+      if (!prefs.snowMin) prefs.snowMin = [1, 3, 5, 10, 15, 20].includes(snowLimit) ? snowLimit : 5;
+      const r = await wbnApi('/api/push/subscribe', { sub: cur.sub.toJSON(), place, prefs, page: location.href.split('#')[0] }).catch(() => null);
+      if (r && r.ok) wbnSave({ ...wbnLoad(), prefs, v37: true });
     }
     function wbnChartSvg(days) {
       const W = 600, H = 260, L = 34, R = 34, T = 14, mid = 132, B = 236;
@@ -18373,8 +18496,39 @@
         lab(`降水量 mm（棒）・積雪深 cm（紫の点線）`, L, mid + 6) + lab(rHi, L - 4, mid + 18, 'end', '#0284c7') + (snows.length ? lab(sHi, W - R + 4, mid + 18, 'start', '#8b5cf6') : '') +
         bars + (snows.length ? line(days.map((d) => d.snow), sy, '#8b5cf6', true) : '') + xl + '</svg>';
     }
+    // v22.37：予報の当たり具合
+    function wbnAccHtml(r) {
+      const rows = (r.rows || []).filter((x) => x.j || x.o);
+      if (!rows.length) {
+        const s = r.since ? `${Number(r.since.slice(5, 7))}/${Number(r.since.slice(8, 10))}` : '明日';
+        return `<p class="wbn-note">記録を始めました。${s}の分から、予報と観測を比べられます（毎日17時台に翌日の予報を保存）。</p>`;
+      }
+      const f = (v) => (v === null || v === undefined ? '—' : (Math.round(v * 10) / 10).toFixed(1));
+      const tend = (st, label) => {
+        if (!st || !st.n) return '';
+        if (st.n < 3) return `${label}　${st.n}日分（3日分で傾向を表示）`;
+        const b = st.bias, how = Math.abs(b) < 0.3 ? 'ほぼ予報どおり' : `実際は予報より${Math.abs(b).toFixed(1)}℃${b > 0 ? '高め' : '低め'}`;
+        return `${label}　${how}\u0000ずれ平均${st.mae.toFixed(1)}℃・${st.n}日`;
+      };
+      const sum = [['j', '気象庁の予報'], ['o', 'Open-Meteo の予報']].map(([k, name]) => {
+        const a = tend(r.summary?.[k]?.max, '最高'), b = tend(r.summary?.[k]?.min, '最低');
+        return a || b ? `<p class="acc-sum"><small class="acc-src">${name}</small><br>${[a, b].filter(Boolean).map((x) => escapeHtml(x).replace('\u0000', ' <small>') + (x.includes('\u0000') ? '</small>' : '')).join('<br>')}</p>` : '';
+      }).join('');
+      const cell = (x, i, obs) => `${f(obs)}<br><small>${x.j ? f(x.j[i]) : '—'} / ${x.o ? f(x.o[i]) : '—'}</small>`;
+      return sum + '<table><tr><th>日付</th><th>最高 観測<br><small>予報 気象庁/OM</small></th><th>最低 観測<br><small>予報 気象庁/OM</small></th></tr>' +
+        rows.slice().reverse().slice(0, 14).map((x) => `<tr><td>${Number(x.date.slice(4, 6))}/${Number(x.date.slice(6, 8))}${x.hours > 0 && x.hours < 20 ? ' <small>(観測' + x.hours + '時間分)</small>' : ''}</td><td>${cell(x, 1, x.hours ? x.tmax : null)}</td><td>${cell(x, 0, x.hours ? x.tmin : null)}</td></tr>`).join('') + '</table>';
+    }
+    async function wbnShowAccuracy(id) {
+      const box = wxEl('wbnAcc');
+      if (!id) { box.innerHTML = ''; return; }
+      box.innerHTML = '<p class="wbn-note">読み込み中…</p>';
+      const r = await wbnApi(`/api/accuracy?id=${id}&days=30`).catch((e) => ({ ok: false, error: e.message }));
+      if (wxEl('wbnStation').value !== id) return;
+      box.innerHTML = r.ok ? wbnAccHtml(r) : `<p class="wbn-note">読み込めませんでした（${escapeHtml(r.error || '通信エラー')}）</p>`;
+    }
     async function wbnShowHistory() {
       const note = wxEl('wbnHistNote'), id = wxEl('wbnStation').value;
+      wbnShowAccuracy(id).catch(() => {});
       wxEl('wbnChart').innerHTML = ''; wxEl('wbnTable').innerHTML = '';
       if (!id) { note.textContent = '国内の都市を登録すると、近くのアメダスを記録します'; return; }
       note.classList.remove('err'); note.textContent = '記録を読み込んでいます…';
@@ -18412,7 +18566,7 @@
       wxEl('wbnBoard').addEventListener('click', (e) => { if (e.target === wxEl('wbnBoard')) wxEl('wbnBoard').close(); });
       wxEl('wbnToggle').addEventListener('click', wbnToggle);
       wxEl('wbnTest').addEventListener('click', wbnTest);
-      ['wbnCity', 'wbnWarn', 'wbnAdvisory', 'wbnQuake', 'wbnQuakeMin', 'wbnMorning'].forEach((id) => wxEl(id).addEventListener('change', wbnPrefsChanged));
+      ['wbnCity', 'wbnWarn', 'wbnAdvisory', 'wbnQuake', 'wbnQuakeMin', 'wbnMorning', 'wbnSnow', 'wbnSnowMin'].forEach((id) => wxEl(id).addEventListener('change', wbnPrefsChanged));
       wxEl('wbnStation').addEventListener('change', wbnShowHistory);
       document.querySelectorAll('[data-wbndays]').forEach((b) => b.addEventListener('click', () => {
         wbnState.days = Number(b.dataset.wbndays);
@@ -18420,7 +18574,7 @@
         wbnShowHistory();
       }));
       // 起動の少し後に、登録都市の観測所を記録対象として知らせる（失敗しても表示には影響しない）
-      setTimeout(() => { wbnRegisterStations(false).catch(() => {}); }, 15000);
+      setTimeout(() => { wbnRegisterStations(false).catch(() => {}); wbnResync().catch(() => {}); }, 15000);
     })();
 
     /* ===== 今日のひとこと・交通・表示を速く（v22.35）=====
@@ -18428,7 +18582,7 @@
        ・交通：高速道路は公式サイトを開くボタン（データは各サイトの規約により取り込まない）。JR北海道は地域ごとの状態だけ。空港はボタン
        ・速く：地域表・府県予報・警報を裏方から1回で受け取り、ボードの取得処理の控えに入れる（失敗したら今までどおり気象庁から） */
     const WBX_KEY = 'wb_display_v1';
-    function wbxLoad() { try { return Object.assign({ hitokoto: true, jr: false, air: false, fast: true }, JSON.parse(localStorage.getItem(WBX_KEY) || '{}') || {}); } catch (e) { return { hitokoto: true, jr: false, air: false, fast: true }; } }
+    function wbxLoad() { try { return Object.assign({ hitokoto: true, overview: true, jr: false, air: false, fast: true }, JSON.parse(localStorage.getItem(WBX_KEY) || '{}') || {}); } catch (e) { return { hitokoto: true, overview: true, jr: false, air: false, fast: true }; } }
     function wbxSave(v) { try { localStorage.setItem(WBX_KEY, JSON.stringify(v)); } catch (e) {} }
     // ---- 速く：まとめ取得 ----
     const wbxBundles = {};
@@ -18530,12 +18684,14 @@
     (function wbxSetup() {
       const opt = wbxLoad();
       wxEl('wbxHitokoto').checked = opt.hitokoto;
+      wxEl('wbxOverview').checked = opt.overview;
       wxEl('wbxJr').checked = opt.jr;
       wxEl('wbxAir').checked = opt.air;
       wxEl('wbxFast').checked = opt.fast;
-      ['wbxHitokoto', 'wbxJr', 'wbxAir', 'wbxFast'].forEach((id) => wxEl(id).addEventListener('change', () => {
-        wbxSave({ hitokoto: wxEl('wbxHitokoto').checked, jr: wxEl('wbxJr').checked, air: wxEl('wbxAir').checked, fast: wxEl('wbxFast').checked });
+      ['wbxHitokoto', 'wbxOverview', 'wbxJr', 'wbxAir', 'wbxFast'].forEach((id) => wxEl(id).addEventListener('change', () => {
+        wbxSave({ hitokoto: wxEl('wbxHitokoto').checked, overview: wxEl('wbxOverview').checked, jr: wxEl('wbxJr').checked, air: wxEl('wbxAir').checked, fast: wxEl('wbxFast').checked });
         wbxRender(getSelectedCity()).catch(() => {});
+        if (id === 'wbxOverview') { const b = wxEl('wxOverviewAi'); if (!wxEl('wbxOverview').checked) b.hidden = true; else loadWxOverview().catch(() => {}); }
       }));
       // 都市の表示が切り替わるたびに更新する（警報の確認と同じ時機）
       const origWarnBox = updateJmaWarningBox;

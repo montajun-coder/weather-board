@@ -1,6 +1,8 @@
 // 天気ボードの裏方（weather-board-api）
 // - 通知：警報・注意報の発表／解除、地震（震度）、朝の天気を、登録した端末へ Web Push で知らせる
 // - 観測の記録：登録されたアメダス地点の毎時の値（気温・1時間降水量・積雪深・風速）を保存し、日ごとの推移を返す
+// - 予報の当たり具合：前日17時台の予報（気象庁・Open-Meteo）の最高・最低気温を保存し、観測と比べる
+// - 雪かき予報の通知、天気概況の3行要約（AI）
 // ボード本体（GitHub Pages）からは CORS で呼ぶ。データは Durable Object（SQLite）1つにまとめて保存する。
 import { DurableObject } from "cloudflare:workers";
 
@@ -102,8 +104,14 @@ function cleanPlace(p) {
     areaLabel: String(p.areaLabel || "").slice(0, 60),
     c10Code: code(p.c10Code, 6),
     amedas: code(p.amedas, 5),
+    lat: num(p.lat, 20, 46.5), lon: num(p.lon, 122, 154),
   };
 }
+function num(v, lo, hi) {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 1000) / 1000 : null;
+}
+const SNOW_MINS = [1, 3, 5, 10, 15, 20];
 function cleanPrefs(p) {
   p = p || {};
   return {
@@ -112,6 +120,9 @@ function cleanPrefs(p) {
     quake: p.quake !== false,
     quakeMin: SHINDO.includes(p.quakeMin) ? p.quakeMin : "3",
     morning: /^\d{2}:\d{2}$/.test(p.morning || "") ? p.morning : p.morning === "" ? "" : "06:30",
+    // 雪かき予報：この時刻に、今夜21時〜明朝7時の予想降雪量が目安以上なら知らせる（"" は送らない）
+    snow: /^\d{2}:\d{2}$/.test(p.snow || "") ? p.snow : p.snow === "" ? "" : "20:00",
+    snowMin: SNOW_MINS.includes(Number(p.snowMin)) ? Number(p.snowMin) : 5,
   };
 }
 
@@ -244,6 +255,62 @@ async function checkMorning(st, subs, t) {
   }
 }
 
+// ---------------- 雪かき予報 ----------------
+// ボードの「明朝の雪かき目安」と同じ計算：Open-Meteo の毎時降雪量で、21時〜翌7時（10時間）を合計する
+async function snowPlan(lat, lon) {
+  const q = new URLSearchParams({ latitude: lat, longitude: lon, hourly: "snowfall,temperature_2m", timezone: "Asia/Tokyo", forecast_days: "2" });
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { cf: { cacheTtl: 600, cacheEverything: true } });
+  if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
+  const h = (await r.json()).hourly || {};
+  const idx = new Map((h.time || []).map((t, i) => [t, i]));
+  const today = jstParts().day, tomorrow = jstParts(Date.now() + 86400e3).day;
+  const at = (hh) => idx.get(hh < 24 ? `${today}T${String(hh).padStart(2, "0")}:00` : `${tomorrow}T${String(hh - 24).padStart(2, "0")}:00`);
+  const rows = [];
+  for (let hh = 21; hh < 31; hh++) {
+    const i = at(hh + 1); // 区間の終わりの時刻の値が、その1時間の降雪量
+    const v = Number(h.snowfall?.[i]), t = Number(h.temperature_2m?.[at(hh)]);
+    if (!Number.isFinite(v)) return null;
+    rows.push({ hh: hh % 24, snow: v, temp: Number.isFinite(t) ? t : null });
+  }
+  const total = rows.reduce((a, b) => a + b.snow, 0);
+  const peak = Math.max(...rows.map((r) => r.snow));
+  const pi = rows.findIndex((r) => r.snow === peak);
+  const wet = rows.filter((r) => r.snow > 0 && r.temp !== null);
+  const meanT = wet.length ? wet.reduce((a, b) => a + b.temp, 0) / wet.length : null;
+  const seven = Number(h.temperature_2m?.[at(31)]);
+  return { total: Math.round(total * 10) / 10, peak: Math.round(peak * 10) / 10, peakAt: rows[pi].hh, meanT, seven: Number.isFinite(seven) ? seven : null };
+}
+function snowQuality(meanT) {
+  if (meanT === null) return "";
+  if (meanT >= -1) return "湿った重い雪";
+  if (meanT <= -6) return "軽い雪";
+  return "";
+}
+async function checkSnow(st, subs, t) {
+  const now = jstParts(t);
+  for (const [key, rec] of subs) {
+    const s = rec.prefs.snow;
+    if (!s || rec.place.lat === null || rec.lastSnow === now.day) continue;
+    const [h, mi] = s.split(":").map(Number), at = h * 60 + mi;
+    if (now.mins < at || now.mins >= at + 30) continue;
+    try {
+      rec.lastSnow = now.day;
+      await st.put(key, rec);
+      const p = await snowPlan(rec.place.lat, rec.place.lon);
+      if (!p || p.total < rec.prefs.snowMin) continue;
+      const level = p.total >= rec.prefs.snowMin * 2 ? "多め" : "必要";
+      const q = snowQuality(p.meanT);
+      await sendPush(st, key.slice(4), rec, {
+        title: `❄ 明朝の雪かき ${level}：約${p.total}cm（${rec.place.areaLabel || rec.place.name}）`,
+        body: [`今夜21時〜明朝7時の予想降雪量 ${p.total}cm（目安 ${rec.prefs.snowMin}cm）`,
+          p.peak > 0 ? `降雪のピーク ${p.peakAt}時台（毎時${p.peak}cm）` : "",
+          [p.seven !== null ? `明朝7時 ${Math.round(p.seven * 10) / 10}℃` : "", q].filter(Boolean).join("・")].filter(Boolean).join("\n"),
+        tag: "snow",
+      });
+    } catch (e) {}
+  }
+}
+
 // ---------------- AMeDAS record ----------------
 async function recordAmedas(st, t) {
   const stations = (await st.get("stations")) || {};
@@ -273,8 +340,19 @@ async function recordAmedas(st, t) {
   }
   await st.put(key, day);
   // 古い「今日のひとこと」の控えを片付ける（2日より前）
-  const hk = await st.list("hk:", 500);
-  for (const [k, v] of Object.entries(hk)) if (!v || Date.now() - (v.at || 0) > 2 * 86400e3) await st.del(k);
+  if (jp.hh === "03") {
+    for (const pre of ["hk:", "ov:"]) {
+      const old = await st.list(pre, 500);
+      for (const [k, v] of Object.entries(old)) if (!v || Date.now() - (v.at || 0) > 2 * 86400e3) await st.del(k);
+    }
+    const cut70 = jstParts(Date.now() - 70 * 86400e3).ymd;
+    for (const pre of ["fc:", "am:"]) {
+      const keys = Object.keys(await st.list(pre, 400)).filter((k) => k.slice(3) < cut70);
+      for (const k of keys) await st.del(k);
+    }
+  }
+  // 17時台：明日の予報（最高・最低気温）を当たり具合の記録用に保存する
+  if (jp.hh === "17") await recordForecast(st, stations).catch(() => {});
 }
 async function amedasHistory(st, id, days) {
   const keys = [];
@@ -296,6 +374,71 @@ async function amedasHistory(st, id, days) {
       windMax: wind.length ? Math.max(...wind) : null,
     };
   });
+}
+
+// ---------------- 予報の当たり具合 ----------------
+// 前日17時台の予報を「fc:対象日」に保存：{ 地点: { j:[最低,最高]（気象庁の地点予報）, o:[最低,最高]（Open-Meteo） } }
+let amedasTable = null;
+async function recordForecast(st, stations) {
+  const ids = Object.keys(stations || {});
+  if (!ids.length) return;
+  const target = jstParts(Date.now() + 86400e3);
+  const out = {};
+  // 気象庁：登録された府県予報区の予報（気温は地点ごと。対象の観測所が予報地点のときだけ入る）
+  const offices = Object.keys((await st.get("offices")) || {});
+  for (const off of offices) {
+    try {
+      const fc = await cachedJson(`${JMA}/forecast/data/forecast/${off}.json`, 300);
+      const ts = fc?.[0]?.timeSeries?.[2];
+      if (!ts) continue;
+      const iMin = (ts.timeDefines || []).findIndex((t) => String(t).startsWith(target.day + "T00"));
+      const iMax = (ts.timeDefines || []).findIndex((t) => String(t).startsWith(target.day + "T09"));
+      for (const a of ts.areas || []) {
+        const id = a.area?.code;
+        if (!ids.includes(id)) continue;
+        const lo = Number(a.temps?.[iMin]), hi = Number(a.temps?.[iMax]);
+        (out[id] = out[id] || {}).j = [iMin >= 0 && a.temps?.[iMin] !== "" && Number.isFinite(lo) ? lo : null, iMax >= 0 && a.temps?.[iMax] !== "" && Number.isFinite(hi) ? hi : null];
+      }
+    } catch (e) {}
+  }
+  // Open-Meteo：観測所の位置の予報（ボードの予報の元データ）
+  try {
+    amedasTable = amedasTable || await cachedJson(`${JMA}/amedas/const/amedastable.json`, 86400);
+    const pts = ids.map((id) => [id, amedasTable[id]]).filter(([, a]) => a && a.lat && a.lon);
+    for (let k = 0; k < pts.length; k += 30) {
+      const part = pts.slice(k, k + 30);
+      const deg = (v) => Math.round((v[0] + v[1] / 60) * 10000) / 10000;
+      const q = new URLSearchParams({ latitude: part.map(([, a]) => deg(a.lat)).join(","), longitude: part.map(([, a]) => deg(a.lon)).join(","), daily: "temperature_2m_max,temperature_2m_min", timezone: "Asia/Tokyo", forecast_days: "3" });
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+      if (!r.ok) continue;
+      let j = await r.json();
+      if (!Array.isArray(j)) j = [j];
+      part.forEach(([id], n) => {
+        const d = j[n]?.daily;
+        const i = (d?.time || []).indexOf(target.day);
+        if (i < 0) return;
+        const lo = d.temperature_2m_min?.[i], hi = d.temperature_2m_max?.[i];
+        (out[id] = out[id] || {}).o = [Number.isFinite(lo) ? lo : null, Number.isFinite(hi) ? hi : null];
+      });
+    }
+  } catch (e) {}
+  if (Object.keys(out).length) await st.put("fc:" + target.ymd, { at: Date.now(), d: out });
+}
+async function accuracy(st, id, days) {
+  const obs = await amedasHistory(st, id, days);
+  const got = await st.getMany(obs.map((o) => "fc:" + o.date));
+  const rows = obs.map((o) => {
+    const f = got["fc:" + o.date]?.d?.[id] || {};
+    return { date: o.date, hours: o.hours, tmax: o.tmax, tmin: o.tmin, j: f.j || null, o: f.o || null };
+  });
+  const stat = (src, k) => {
+    const diffs = rows.filter((r) => r.hours >= 20 && r[src] && r[src][k] !== null && r[k === 0 ? "tmin" : "tmax"] !== null)
+      .map((r) => r[k === 0 ? "tmin" : "tmax"] - r[src][k]);
+    if (!diffs.length) return { n: 0 };
+    const r1 = (x) => Math.round(x * 10) / 10;
+    return { n: diffs.length, bias: r1(diffs.reduce((a, b) => a + b, 0) / diffs.length), mae: r1(diffs.reduce((a, b) => a + Math.abs(b), 0) / diffs.length) };
+  };
+  return { rows, summary: { j: { min: stat("j", 0), max: stat("j", 1) }, o: { min: stat("o", 0), max: stat("o", 1) } } };
 }
 
 // ---------------- まとめ取得（ボードの表示を速くする） ----------------
@@ -335,6 +478,57 @@ async function traffic() {
 // ---------------- 今日のひとこと（AI） ----------------
 // 同じ地域・同じ警報のあいだは30分使い回す（全員で共有）。キーは Cloudflare の設定（GEMINI_API_KEY）に置く。
 const HITOKOTO_MODELS = ["gemini-4-helium", "gemini-3.5-flash-lite"];
+async function gemini(key, prompt, cfg = {}) {
+  for (const m of HITOKOTO_MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, thinkingConfig: { thinkingLevel: "MINIMAL" }, ...cfg } }),
+      });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const text = (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join("").trim();
+      if (text) return { text, model: m };
+    } catch (e) {}
+  }
+  return { text: "", model: "" };
+}
+
+// ---------------- 天気概況の3行要約（AI） ----------------
+// 気象台の発表（1日3回ほど）ごとに1回だけ作り、発表が変わるまで全員で使い回す
+const OV_WHEN = ["今日", "今夜", "明日", "あさって"];
+async function overview(st, env, office) {
+  if (!/^\d{6}$/.test(office || "")) return { ok: false, error: "地域が分かりません" };
+  const key = env.GEMINI_API_KEY;
+  if (!key) return { ok: false, error: "AI のキーが未設定です", setup: true };
+  const src = await cachedJson(`${JMA}/forecast/data/overview_forecast/${office}.json`, 300);
+  const text = String(src.text || "").replace(/\s+/g, " ").trim();
+  if (!text) return { ok: false, error: "概況の本文がありません" };
+  const ck = `ov:${office}:${src.reportDatetime}`;
+  const hit = await st.get(ck);
+  if (hit) return { ok: true, ...hit, cached: true };
+  const rd = new Date(src.reportDatetime), hour = isNaN(rd) ? 12 : jstParts(rd.getTime()).mins / 60;
+  const prompt = [
+    `気象台が発表した「天気概況」を、北海道の現場で働く人向けに3行にまとめてください。発表は日本時間 ${String(src.reportDatetime).slice(0, 16).replace("T", " ")}。`,
+    hour >= 15 ? "夕方の発表なので「今夜」「明日」を中心に。" : "「今日」「今夜」「明日」を中心に。",
+    "【出力】JSON の配列だけを返す。各要素は {\"when\": \"今日\"|\"今夜\"|\"明日\"|\"あさって\", \"text\": \"…\"}。時間の順に最大3つ。text は各40字以内で、天気・雨や雪・風・気温の変化のうち大事なことを書く。",
+    "【ルール】本文にないことは書かない。数字や地名は本文どおり。気圧配置の説明は短く。です・ます調にしない（「〜の見込み」「〜に注意」で終える）。",
+    "",
+    "■ 本文（" + (src.publishingOffice || "") + "）",
+    text.slice(0, 2500),
+  ].join("\n");
+  const g = await gemini(key, prompt, { maxOutputTokens: 400, responseMimeType: "application/json" });
+  let lines = [];
+  try {
+    const arr = JSON.parse(g.text.replace(/^```(?:json)?|```$/g, "").trim());
+    lines = (Array.isArray(arr) ? arr : []).filter((x) => x && OV_WHEN.includes(x.when) && x.text).slice(0, 3).map((x) => ({ when: x.when, text: String(x.text).replace(/\s+/g, " ").slice(0, 60) }));
+  } catch (e) {}
+  if (!lines.length) return { ok: false, error: "AI の要約を作れませんでした" };
+  const rec = { lines, model: g.model, at: Date.now(), report: src.reportDatetime, office: src.publishingOffice || "" };
+  await st.put(ck, rec);
+  return { ok: true, ...rec };
+}
 async function hitokoto(st, env, q) {
   const key = env.GEMINI_API_KEY;
   if (!key) return { ok: false, error: "AI のキーが未設定です（Cloudflare の設定に GEMINI_API_KEY を入れてください）", setup: true };
@@ -380,20 +574,8 @@ async function hitokoto(st, env, q) {
     "■ 材料（気象庁）",
     ...lines,
   ].join("\n");
-  let text = "", model = "";
-  for (const m of HITOKOTO_MODELS) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 200, temperature: 0.4, thinkingConfig: { thinkingLevel: "MINIMAL" } } }),
-      });
-      if (!r.ok) continue;
-      const j = await r.json();
-      text = (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join("").trim().replace(/\s*\n+\s*/g, " ");
-      if (text) { model = m; break; }
-    } catch (e) {}
-  }
+  const g = await gemini(key, prompt, { maxOutputTokens: 200 });
+  const text = g.text.replace(/\s*\n+\s*/g, " "), model = g.model;
   if (!text) return { ok: false, error: "AI のひとことを作れませんでした" };
   const rec = { text: text.slice(0, 120), model, at: Date.now(), warns: warns.map((w) => w.name) };
   await st.put(ck, rec);
@@ -411,6 +593,13 @@ async function handle(request, env) {
   if (p === "/api/bundle") return json(await bundle(String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=60" });
   if (p === "/api/traffic") return json(await traffic(), 200, { "Cache-Control": "public, max-age=120" });
   if (p === "/api/hitokoto") return json(await hitokoto(st, env, Object.fromEntries(url.searchParams)), 200, { "Cache-Control": "public, max-age=300" });
+  if (p === "/api/overview") return json(await overview(st, env, String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=300" });
+  if (p === "/api/accuracy") {
+    const id = String(url.searchParams.get("id") || "");
+    if (!/^\d{5}$/.test(id)) return json({ ok: false, error: "地点番号が正しくありません" }, 400);
+    const days = Math.min(Math.max(Number(url.searchParams.get("days")) || 30, 1), 60);
+    return json({ ok: true, id, since: (await st.get("fcSince")) || null, ...(await accuracy(st, id, days)) }, 200, { "Cache-Control": "public, max-age=300" });
+  }
   if (p === "/api/amedas-history") {
     const id = String(url.searchParams.get("id") || "");
     if (!/^\d{5}$/.test(id)) return json({ ok: false, error: "地点番号が正しくありません" }, 400);
@@ -430,6 +619,15 @@ async function handle(request, env) {
     const keep = Object.entries(stations).sort((a, b) => b[1] - a[1]).slice(0, MAX_STATIONS);
     await st.put("stations", Object.fromEntries(keep));
     if (!(await st.get("since"))) await st.put("since", jstParts().day);
+    // 府県予報区（気象庁の地点予報を当たり具合の記録に使う）
+    const offs = (Array.isArray(body.offices) ? body.offices : []).map(String).filter((x) => /^\d{6}$/.test(x)).slice(0, 8);
+    if (offs.length) {
+      const o = (await st.get("offices")) || {};
+      offs.forEach((x) => { o[x] = Date.now(); });
+      const cutO = Date.now() - 21 * 86400e3;
+      await st.put("offices", Object.fromEntries(Object.entries(o).filter(([, v]) => v > cutO).slice(-20)));
+      if (!(await st.get("fcSince"))) await st.put("fcSince", jstParts(Date.now() + 86400e3).day);
+    }
     return json({ ok: true, added });
   }
   if (!p.startsWith("/api/push/")) return json({ ok: false, error: "Not Found" }, 404);
@@ -485,6 +683,7 @@ export default {
       await checkWarnings(st, subs).catch(() => {});
       await checkQuakes(st, subs).catch(() => {});
       await checkMorning(st, subs, event.scheduledTime).catch(() => {});
+      await checkSnow(st, subs, event.scheduledTime).catch(() => {});
     })());
   },
 };
