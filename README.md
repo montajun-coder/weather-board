@@ -1,3 +1,5 @@
 # weather-board
 ## 裏方（api/）
 `api/` は通知（警報・注意報、地震、朝の天気）と観測の記録（アメダスの毎時の値）を受け持つ Cloudflare Worker（weather-board-api）です。Cloudflare の Workers Builds でこのリポジトリをつなぎ、ルートディレクトリを `api` にすると、main への反映で自動公開されます。
+
+裏方の窓口：通知（/api/push/*）、観測の記録（/api/stations・/api/amedas-history）、まとめ取得（/api/bundle）、交通（/api/traffic：JR北海道の地域ごとの状態のみ）、今日のひとこと（/api/hitokoto：Cloudflare の設定に GEMINI_API_KEY が必要）。高速道路・空港の情報は各サイトの規約により取り込まず、公式サイトへのボタンだけを置いています。

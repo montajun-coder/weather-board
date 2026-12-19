@@ -272,6 +272,9 @@ async function recordAmedas(st, t) {
     (day[id] = day[id] || {})[slot.hh] = [v(o, "temp"), v(o, "precipitation1h"), v(o, "snow"), v(o, "wind")];
   }
   await st.put(key, day);
+  // 古い「今日のひとこと」の控えを片付ける（2日より前）
+  const hk = await st.list("hk:", 500);
+  for (const [k, v] of Object.entries(hk)) if (!v || Date.now() - (v.at || 0) > 2 * 86400e3) await st.del(k);
 }
 async function amedasHistory(st, id, days) {
   const keys = [];
@@ -295,6 +298,107 @@ async function amedasHistory(st, id, days) {
   });
 }
 
+// ---------------- まとめ取得（ボードの表示を速くする） ----------------
+// 地域表・府県予報・警報を1回の問い合わせで返す。Cloudflare の中で少しの間とっておき、気象庁への問い合わせを減らす。
+async function cachedJson(url, ttl) {
+  const r = await fetch(url, { cf: { cacheTtl: ttl, cacheEverything: true } });
+  if (!r.ok) throw new Error(`${url} HTTP ${r.status}`);
+  return r.json();
+}
+async function bundle(office) {
+  const out = { ok: true, at: Date.now() };
+  const jobs = [
+    cachedJson(`${JMA}/common/const/area.json`, 86400).then((v) => { out.area = v; }),
+  ];
+  if (/^\d{6}$/.test(office)) {
+    jobs.push(cachedJson(`${JMA}/forecast/data/forecast/${office}.json`, 300).then((v) => { out.forecast = v; }).catch(() => {}));
+    jobs.push(cachedJson(`${JMA}/warning/data/r8/${office}.json`, 60).then((v) => { out.warning = Array.isArray(v) ? v : [v]; }).catch(() => {}));
+  }
+  await Promise.all(jobs.map((j) => j.catch(() => {})));
+  return out;
+}
+
+// ---------------- 交通（事実の状態だけを扱い、詳しくは公式ページへ） ----------------
+// JR北海道：公式の運行情報ページが読む状態（地域ごとの 0/1…）だけを使う。文章は転載しない。
+const JR_AREAS = [["spo", "札幌近郊"], ["doo", "道央"], ["donan", "道南"], ["dohoku", "道北"], ["doto", "道東"], ["shin", "北海道新幹線"]];
+async function traffic() {
+  const out = { ok: true, at: Date.now(), jr: null };
+  try {
+    const top = await cachedJson("https://www3.jrhokkaido.co.jp/webunkou/json/top/top.json", 120);
+    const pick = (d) => d && d.status ? JR_AREAS.map(([k, name]) => ({ key: k, name, status: Number(d.status[k]) || 0 })) : [];
+    out.jr = { time: String(top.time || ""), today: pick(top.today), tomorrow: pick(top.tomorrow), tomorrowDate: String(top.tomorrow?.dateText || "") };
+  } catch (e) { out.jr = { error: "JR北海道の運行状況を取得できませんでした" }; }
+  return out;
+}
+
+// ---------------- 今日のひとこと（AI） ----------------
+// 同じ地域・同じ警報のあいだは30分使い回す（全員で共有）。キーは Cloudflare の設定（GEMINI_API_KEY）に置く。
+const HITOKOTO_MODELS = ["gemini-4-helium", "gemini-3.5-flash-lite"];
+async function hitokoto(st, env, q) {
+  const key = env.GEMINI_API_KEY;
+  if (!key) return { ok: false, error: "AI のキーが未設定です（Cloudflare の設定に GEMINI_API_KEY を入れてください）", setup: true };
+  const office = /^\d{6}$/.test(q.office || "") ? q.office : "";
+  if (!office) return { ok: false, error: "地域が分かりません" };
+  const place = { officeCode: office, areaCode: q.area || "", itemKey: q.item === "class10Items" ? "class10Items" : "class20Items", c10Code: q.c10 || "", amedas: q.amedas || "", name: String(q.name || "").slice(0, 30), areaLabel: String(q.label || q.name || "").slice(0, 40) };
+  const [fc, wr] = await Promise.all([
+    cachedJson(`${JMA}/forecast/data/forecast/${office}.json`, 300),
+    cachedJson(`${JMA}/warning/data/r8/${office}.json`, 60).catch(() => null),
+  ]);
+  const warns = wr ? activeWarnings(wr, place) : [];
+  const now = jstParts();
+  const half = now.mins < 12 * 60 ? "am" : now.mins < 17 * 60 ? "pm" : "ev";
+  const ck = `hk:${office}:${place.c10Code}:${place.amedas}:${now.day}:${half}:${warns.map((w) => w.code).join(",")}`;
+  const hit = await st.get(ck);
+  if (hit && Date.now() - hit.at < 30 * 60e3) return { ok: true, ...hit, cached: true };
+  // 材料：予報・降水確率・気温・警報・アメダスの今の値
+  const ts = fc?.[0]?.timeSeries || [];
+  const c10 = place.c10Code || (place.itemKey === "class10Items" ? place.areaCode : "");
+  const wa = (ts[0]?.areas || []).find((a) => a.area?.code === c10) || (ts[0]?.areas || [])[0];
+  const pa = (ts[1]?.areas || []).find((a) => a.area?.code === c10) || (ts[1]?.areas || [])[0];
+  const ta = (ts[2]?.areas || []).find((a) => a.area?.code === place.amedas) || (ts[2]?.areas || [])[0];
+  const lines = [];
+  if (wa) (ts[0].timeDefines || []).slice(0, 2).forEach((t, i) => lines.push(`天気 ${String(t).slice(5, 10)}: ${String(wa.weathers?.[i] || "").replace(/\s+/g, " ")}${wa.winds?.[i] ? " / 風 " + String(wa.winds[i]).replace(/\s+/g, " ") : ""}`));
+  if (pa) lines.push("降水確率(6時間ごと): " + (ts[1].timeDefines || []).map((t, i) => `${String(t).slice(5, 13).replace("T", " ")}時 ${pa.pops?.[i] ?? "-"}%`).join("、"));
+  if (ta) lines.push(`気温（${ta.area?.name || ""}）: ` + (ts[2].timeDefines || []).map((t, i) => `${String(t).slice(5, 13).replace("T", " ")}時 ${ta.temps?.[i] ?? "-"}℃`).join("、"));
+  if (place.amedas) {
+    try {
+      const latest = new Date((await (await fetch(`${JMA}/amedas/data/latest_time.txt`)).text()).trim());
+      const jp = jstParts(latest.getTime());
+      const m = await cachedJson(`${JMA}/amedas/data/map/${jp.ymd}${jp.hh}${String(latest.getUTCMinutes()).padStart(2, "0")}00.json`, 300);
+      const o = m[place.amedas];
+      if (o) lines.push(`アメダス今（${jp.hh}時台）: 気温 ${o.temp?.[0] ?? "-"}℃、1時間降水量 ${o.precipitation1h?.[0] ?? "-"}mm、積雪 ${o.snow?.[0] ?? "-"}cm、風速 ${o.wind?.[0] ?? "-"}m/s`);
+    } catch (e) {}
+  }
+  lines.push("警報・注意報: " + (warns.length ? warns.map((w) => w.name).join("・") : "なし"));
+  const prompt = [
+    `あなたは北海道の地質調査会社で使う天気ボードの案内役です。${place.areaLabel || place.name}の「今日のひとこと」を書いてください。`,
+    `今は日本時間 ${now.day} ${String(Math.floor(now.mins / 60)).padStart(2, "0")}時台です。`,
+    "【書き方】1〜2文、全体で60字以内。現場作業・通勤の目線で、いちばん気をつけることを先に書く（雨・雪の時間帯、路面、風、気温の急変など）。警報があれば必ず触れる。",
+    "【ルール】下の材料にないことは書かない。数字は材料どおり。断定しすぎず、「〜の見込み」「〜に注意」で書く。挨拶・絵文字・前置きは書かない。",
+    "",
+    "■ 材料（気象庁）",
+    ...lines,
+  ].join("\n");
+  let text = "", model = "";
+  for (const m of HITOKOTO_MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 200, temperature: 0.4, thinkingConfig: { thinkingLevel: "MINIMAL" } } }),
+      });
+      if (!r.ok) continue;
+      const j = await r.json();
+      text = (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join("").trim().replace(/\s*\n+\s*/g, " ");
+      if (text) { model = m; break; }
+    } catch (e) {}
+  }
+  if (!text) return { ok: false, error: "AI のひとことを作れませんでした" };
+  const rec = { text: text.slice(0, 120), model, at: Date.now(), warns: warns.map((w) => w.name) };
+  await st.put(ck, rec);
+  return { ok: true, ...rec };
+}
+
 // ---------------- HTTP ----------------
 async function handle(request, env) {
   const url = new URL(request.url);
@@ -303,6 +407,9 @@ async function handle(request, env) {
   const p = url.pathname;
   if (p === "/" || p === "/api") return json({ ok: true, app: "weather-board-api", what: "天気ボードの通知と観測の記録" });
   if (p === "/api/push/key") return json({ ok: true, key: (await vapidKeys(st)).pub });
+  if (p === "/api/bundle") return json(await bundle(String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=60" });
+  if (p === "/api/traffic") return json(await traffic(), 200, { "Cache-Control": "public, max-age=120" });
+  if (p === "/api/hitokoto") return json(await hitokoto(st, env, Object.fromEntries(url.searchParams)), 200, { "Cache-Control": "public, max-age=300" });
   if (p === "/api/amedas-history") {
     const id = String(url.searchParams.get("id") || "");
     if (!/^\d{5}$/.test(id)) return json({ ok: false, error: "地点番号が正しくありません" }, 400);
