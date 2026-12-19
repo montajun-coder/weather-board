@@ -3616,7 +3616,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.32 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.33 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -10611,6 +10611,58 @@
       }
     }
 
+    // P2P地震情報は、1つの地震について気象庁の発表（震度速報・震源情報・震源と震度・各地の震度・訂正）を
+    // 1回ずつ別のデータで配信する。そのまま並べると同じ地震が何行も出るため、発生時刻と震源で1つにまとめる。
+    const QUAKE_TYPE_RANK = { DetailScale: 5, ScaleAndDestination: 4, Destination: 3, ScalePrompt: 2, Foreign: 1, Other: 0 };
+    function mergeQuakeReports(list) {
+      const groups = [];
+      const prefsOf = (it) => new Set((it.points || []).map((p) => p.pref));
+      for (const it of (list || [])) {
+        const eq = it.earthquake || {};
+        const t = eq.time || '';
+        const name = (eq.hypocenter && eq.hypocenter.name) || '';
+        let g = null;
+        if (t) {
+          const cands = groups.filter((x) => x.time === t);
+          if (name) g = cands.find((x) => x.name === name) || cands.find((x) => !x.name) || null;
+          else if (cands.length === 1) g = cands[0];
+          else if (cands.length > 1) {
+            // 同じ時刻に別の地震がある場合は、震度を観測した都道府県が重なるほうへ
+            const mine = prefsOf(it);
+            g = cands.find((x) => x.items.some((y) => [...prefsOf(y)].some((p) => mine.has(p)))) || null;
+          }
+        }
+        if (!g) { g = { time: t, name, items: [] }; groups.push(g); }
+        if (name && !g.name) g.name = name;
+        g.items.push(it);
+      }
+      const issued = (it) => String(it.time || it.issue?.time || '');
+      const merged = groups.map(({ items }) => {
+        const byRank = [...items].sort((a, b) => ((QUAKE_TYPE_RANK[b.issue?.type] ?? 0) - (QUAKE_TYPE_RANK[a.issue?.type] ?? 0)) || issued(b).localeCompare(issued(a)));
+        const byTime = [...items].sort((a, b) => issued(b).localeCompare(issued(a)));
+        const best = byRank[0];
+        const hypoSrc = byRank.find((x) => x.earthquake?.hypocenter?.name) || best;
+        const pointsSrc = [...items].sort((a, b) => (b.points?.length || 0) - (a.points?.length || 0))[0];
+        const definite = byTime.find((x) => !['Checking', 'Unknown', undefined, null, ''].includes(x.earthquake?.domesticTsunami)) || byTime[0];
+        const maxScale = Math.max(...items.map((x) => Number(x.earthquake?.maxScale ?? -1)));
+        return {
+          ...best,
+          earthquake: {
+            ...(best.earthquake || {}),
+            hypocenter: hypoSrc.earthquake?.hypocenter || best.earthquake?.hypocenter,
+            maxScale,
+            domesticTsunami: definite.earthquake?.domesticTsunami,
+            foreignTsunami: definite.earthquake?.foreignTsunami,
+          },
+          points: pointsSrc?.points || [],
+          _reports: items.length,
+          _ids: items.map((x) => x.id),
+        };
+      });
+      // 新しい地震が上に来るよう、発生時刻の新しい順に
+      return merged.sort((a, b) => String(b.earthquake?.time || '').localeCompare(String(a.earthquake?.time || '')) || issued(b).localeCompare(issued(a)));
+    }
+
     async function loadQuakes() {
       const loadingEl = document.getElementById('quakeLoading');
       const errEl = document.getElementById('quakeError');
@@ -10619,17 +10671,21 @@
 
       try {
         const [qRes, tRes] = await Promise.allSettled([
-          fetch('https://api.p2pquake.net/v2/history?codes=551&limit=50'),
+          fetch('https://api.p2pquake.net/v2/history?codes=551&limit=100'),
           fetch('https://api.p2pquake.net/v2/history?codes=552&limit=5')
         ]);
         if (qRes.status !== 'fulfilled' || !qRes.value.ok) {
           throw new Error(`HTTP ${qRes.status === 'fulfilled' ? qRes.value.status : 'network'}`);
         }
-        quakeDataList = await qRes.value.json();
+        quakeDataList = mergeQuakeReports(await qRes.value.json());
         if (tRes.status === 'fulfilled' && tRes.value.ok) {
           quakeTsunamiList = await tRes.value.json();
         }
         quakeLoaded = true;
+        if (selectedQuakeId) {
+          const hit = quakeDataList.find((x) => (x._ids || [x.id]).includes(selectedQuakeId));
+          selectedQuakeId = hit ? hit.id : null;
+        }
         if (!selectedQuakeId && quakeDataList.length > 0) {
           selectedQuakeId = quakeDataList[0].id;
         }
@@ -10696,7 +10752,7 @@
         const relStr = fmtQuakeRelative(parseQuakeTimeMs(rawTime));
         const magStr = fmtQuakeMag(hypo.magnitude);
         const depthStr = fmtQuakeDepth(hypo.depth);
-        const distPart = impact.distKm !== null ? ` ・ ${city.name}から約${impact.distKm}km` : '';
+        const distPart = (impact.distKm !== null ? ` ・ ${city.name}から約${impact.distKm}km` : '') + (item._reports > 1 ? ` ・ 発表${item._reports}回をまとめて表示` : '');
 
         let localBadge = '';
         if (impact.cityScale > 0) {
@@ -17295,7 +17351,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.32';
+    const BOARD_VERSION = 'v22.33';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
