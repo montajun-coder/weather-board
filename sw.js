@@ -61,3 +61,46 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+/* ===== 通知（v22.34）=====
+   裏方 weather-board-api から中身のない Push が届いたら、/api/push/pending で知らせる内容を受け取って表示する。
+   すでに表示したものは時刻で覚えておき、二重に出さない（記録は wb- で始まらない名前のキャッシュに置く）。 */
+const WB_API = 'https://weather-board-api.montajun.workers.dev';
+const NOTIFY_STATE = 'notify-state';
+async function lastShown() {
+  try { const r = await (await caches.open(NOTIFY_STATE)).match('/last'); return r ? Number(await r.text()) || 0 : 0; } catch (e) { return 0; }
+}
+async function setLastShown(ts) {
+  try { await (await caches.open(NOTIFY_STATE)).put('/last', new Response(String(ts))); } catch (e) {}
+}
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let msgs = [];
+    try {
+      const sub = await self.registration.pushManager.getSubscription();
+      const r = await fetch(WB_API + '/api/push/pending', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub && sub.endpoint }) });
+      msgs = ((await r.json()).msgs || []).filter((m) => m && m.title);
+    } catch (e) {}
+    const since = await lastShown();
+    let fresh = msgs.filter((m) => (m.ts || 0) > since);
+    if (!fresh.length) fresh = msgs.slice(0, 1);
+    if (!fresh.length) fresh = [{ title: '天気ボード', body: '新しいお知らせがあります。ボードを開いて確認してください', tag: 'wb' }];
+    for (const m of fresh.slice(0, 4).reverse()) {
+      await self.registration.showNotification(m.title, {
+        body: m.body || '', tag: m.tag || 'wb', renotify: true, requireInteraction: !!m.urgent,
+        icon: 'icon-192.png', badge: 'icon-192.png', data: { url: m.url || self.registration.scope },
+      });
+    }
+    await setLastShown(Math.max(since, ...msgs.map((m) => m.ts || 0)));
+  })());
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || self.registration.scope;
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const hit = list.find((c) => c.url.startsWith(self.registration.scope));
+    if (hit) { await hit.focus(); return; }
+    await self.clients.openWindow(url);
+  })());
+});

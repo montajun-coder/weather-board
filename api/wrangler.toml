@@ -1,0 +1,18 @@
+# 天気ボードの裏方（通知・観測の記録）— Cloudflare Worker
+# ボード本体（GitHub Pages）から呼ぶ。データは Durable Object（SQLite）に保存するので、事前に作る資源はない。
+name = "weather-board-api"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
+
+# 10分ごと：警報・注意報、地震、朝の天気の確認　／　毎時25分：アメダスの記録
+[triggers]
+crons = ["*/10 * * * *", "25 * * * *"]

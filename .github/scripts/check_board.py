@@ -1474,9 +1474,16 @@ def smoke(version):
             expect(page.locator('#versionInfo')).to_contain_text(version)
             check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{w}px 横幅超過')
             def toolbar(selector):
-                if not page.locator(selector).is_visible():
+                if page.locator(selector).is_visible():
+                    page.locator(selector).click()
+                elif page.locator('#toolbarMenuBtn').is_visible():
                     page.locator('#toolbarMenuBtn').click()
-                page.locator(selector).click()
+                    page.locator(selector).click()
+                else:
+                    # スマホ幅（v22.30以降）：設定まわりは下のナビの「その他」に移っている
+                    label = {'#openSettingsTransferBtn': '設定の引継ぎ', '#themeToggleBtn': '表示：'}[selector]
+                    page.locator('#navMoreBtn').click()
+                    page.locator('#moreSheet .ms-grid button', has_text=label).first.click()
             toolbar('#openSettingsTransferBtn')
             expect(page.locator('#settingsTransferModal')).to_be_visible()
             page.locator('#settingsTransferClose').click()

@@ -1,0 +1,382 @@
+// 天気ボードの裏方（weather-board-api）
+// - 通知：警報・注意報の発表／解除、地震（震度）、朝の天気を、登録した端末へ Web Push で知らせる
+// - 観測の記録：登録されたアメダス地点の毎時の値（気温・1時間降水量・積雪深・風速）を保存し、日ごとの推移を返す
+// ボード本体（GitHub Pages）からは CORS で呼ぶ。データは Durable Object（SQLite）1つにまとめて保存する。
+import { DurableObject } from "cloudflare:workers";
+
+const JMA = "https://www.jma.go.jp/bosai";
+const JST = 9 * 3600e3;
+const MAX_SUBS = 50;
+const MAX_STATIONS = 60;
+
+// 気象庁 警報・注意報（r8 形式）の種類とレベル（ボード本体と同じ表）
+const WARN_CODES = {
+  "32": ["暴風雪特別警報", 5], "33": ["レベル5大雨特別警報", 5], "34": ["レベル5氾濫特別警報", 5], "35": ["暴風特別警報", 5],
+  "36": ["大雪特別警報", 5], "37": ["波浪特別警報", 5], "38": ["レベル5高潮特別警報", 5], "39": ["レベル5土砂災害特別警報", 5],
+  "43": ["レベル4大雨危険警報", 4], "44": ["レベル4氾濫危険警報", 4], "48": ["レベル4高潮危険警報", 4], "49": ["レベル4土砂災害危険警報", 4],
+  "02": ["暴風雪警報", 3], "03": ["レベル3大雨警報", 3], "04": ["レベル3氾濫警報", 3], "05": ["暴風警報", 3], "06": ["大雪警報", 3],
+  "07": ["波浪警報", 3], "08": ["レベル3高潮警報", 3], "09": ["レベル3土砂災害警報", 3],
+  "10": ["レベル2大雨注意報", 2], "12": ["大雪注意報", 2], "13": ["風雪注意報", 2], "14": ["雷注意報", 2], "15": ["強風注意報", 2],
+  "16": ["波浪注意報", 2], "17": ["融雪注意報", 2], "18": ["洪水注意報", 2], "19": ["レベル2高潮注意報", 2], "20": ["濃霧注意報", 2],
+  "21": ["乾燥注意報", 2], "22": ["なだれ注意報", 2], "23": ["低温注意報", 2], "24": ["霜注意報", 2], "25": ["着氷注意報", 2],
+  "26": ["着雪注意報", 2], "27": ["その他注意報", 2], "29": ["レベル2土砂災害注意報", 2],
+};
+const SHINDO = ["1", "2", "3", "4", "5-", "5+", "6-", "6+", "7"];
+const shindoRank = (s) => SHINDO.indexOf(String(s || ""));
+const shindoLabel = (s) => String(s || "").replace("-", "弱").replace("+", "強");
+
+// ---------------- storage (one Durable Object) ----------------
+export class Store extends DurableObject {
+  async get(key) { return (await this.ctx.storage.get(key)) ?? null; }
+  async put(key, value) { await this.ctx.storage.put(key, value); return true; }
+  async del(key) { await this.ctx.storage.delete(key); return true; }
+  async list(prefix, limit = 500) { return Object.fromEntries(await this.ctx.storage.list({ prefix, limit })); }
+  async getMany(keys) { return Object.fromEntries(await this.ctx.storage.get(keys)); }
+}
+const store = (env) => env.STORE.get(env.STORE.idFromName("main"));
+
+// ---------------- helpers ----------------
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" };
+const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS, ...extra } });
+function jstParts(t) {
+  const d = new Date((t || Date.now()) + JST);
+  const iso = d.toISOString();
+  return { ymd: iso.slice(0, 10).replace(/-/g, ""), day: iso.slice(0, 10), hh: iso.slice(11, 13), mins: d.getUTCHours() * 60 + d.getUTCMinutes() };
+}
+async function getJson(url) {
+  const r = await fetch(url, { cf: { cacheTtl: 60 } });
+  if (!r.ok) throw new Error(`${url} HTTP ${r.status}`);
+  return r.json();
+}
+function b64u(buf) {
+  const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function subId(endpoint) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(endpoint || "")));
+  return [...new Uint8Array(h)].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+// ---------------- Web Push (no payload: the service worker asks /api/push/pending) ----------------
+async function vapidKeys(st) {
+  let k = await st.get("vapid");
+  if (!k) {
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    k = { jwk: await crypto.subtle.exportKey("jwk", pair.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", pair.publicKey)) };
+    await st.put("vapid", k);
+  }
+  return k;
+}
+async function vapidHeader(endpoint, keys) {
+  const enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = enc({ typ: "JWT", alg: "ES256" }) + "." + enc({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://montajun-coder.github.io/weather-board/" });
+  const jwk = { ...keys.jwk }; delete jwk.key_ops; delete jwk.ext;
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(unsigned));
+  return `vapid t=${unsigned}.${b64u(sig)}, k=${keys.pub}`;
+}
+// Keep the last few messages (a burst of warnings and a quake can come together), then wake the device
+async function sendPush(st, id, rec, msg) {
+  const box = (await st.get("msg:" + id)) || [];
+  box.unshift({ ...msg, url: msg.url || rec.page || "https://montajun-coder.github.io/weather-board/", ts: Date.now() });
+  await st.put("msg:" + id, box.slice(0, 5));
+  const keys = await vapidKeys(st);
+  const res = await fetch(rec.sub.endpoint, {
+    method: "POST",
+    headers: { Authorization: await vapidHeader(rec.sub.endpoint, keys), TTL: "21600", Urgency: msg.urgent ? "high" : "normal", "Content-Length": "0" },
+  });
+  if (res.status === 404 || res.status === 410) { await st.del("sub:" + id); await st.del("msg:" + id); }
+  return res.status;
+}
+
+function cleanPlace(p) {
+  p = p || {};
+  const code = (v, n) => (new RegExp(`^\\d{${n}}$`).test(String(v || "")) ? String(v) : "");
+  return {
+    name: String(p.name || "").slice(0, 40),
+    officeCode: code(p.officeCode, 6),
+    areaCode: /^\d{6,7}$/.test(String(p.areaCode || "")) ? String(p.areaCode) : "",
+    itemKey: p.itemKey === "class10Items" ? "class10Items" : "class20Items",
+    areaLabel: String(p.areaLabel || "").slice(0, 60),
+    c10Code: code(p.c10Code, 6),
+    amedas: code(p.amedas, 5),
+  };
+}
+function cleanPrefs(p) {
+  p = p || {};
+  return {
+    warn: p.warn !== false,
+    advisory: p.advisory === true, // 注意報も知らせる
+    quake: p.quake !== false,
+    quakeMin: SHINDO.includes(p.quakeMin) ? p.quakeMin : "3",
+    morning: /^\d{2}:\d{2}$/.test(p.morning || "") ? p.morning : p.morning === "" ? "" : "06:30",
+  };
+}
+
+// ---------------- warnings ----------------
+function activeWarnings(reports, place) {
+  const byCode = {};
+  [...(Array.isArray(reports) ? reports : [reports])]
+    .filter((r) => r && typeof r === "object")
+    .sort((a, b) => String(a.reportDatetime || a.head?.reportDateTime || "").localeCompare(String(b.reportDatetime || b.head?.reportDateTime || "")))
+    .forEach((rep) => {
+      const list = rep.warning?.[place.itemKey] || rep[place.itemKey] || [];
+      if (!Array.isArray(list)) return;
+      const found = list.find((it) => it && String(it.areaCode) === String(place.areaCode));
+      if (!found || !Array.isArray(found.kinds)) return;
+      found.kinds.forEach((k) => {
+        if (!k) return;
+        const st = String(k.status || "");
+        if (st === "発表警報・注意報はなし") { if (k.code) delete byCode[String(k.code).padStart(2, "0")]; else Object.keys(byCode).forEach((c) => delete byCode[c]); return; }
+        if (!k.code) return;
+        const code = String(k.code).padStart(2, "0");
+        if (st === "解除" || st === "なし") { delete byCode[code]; return; }
+        if (st && st !== "発表" && st !== "継続") return;
+        const [name, level] = WARN_CODES[code] || [`警報・注意報(${code})`, 2];
+        byCode[code] = { code, name, level };
+      });
+    });
+  return Object.values(byCode).sort((a, b) => b.level - a.level || a.code.localeCompare(b.code));
+}
+async function checkWarnings(st, subs) {
+  const byOffice = {};
+  for (const [key, rec] of subs) {
+    if (!rec.prefs.warn || !rec.place.officeCode || !rec.place.areaCode) continue;
+    let reports = byOffice[rec.place.officeCode];
+    if (reports === undefined) {
+      try { reports = byOffice[rec.place.officeCode] = await getJson(`${JMA}/warning/data/r8/${rec.place.officeCode}.json`); }
+      catch (e) { byOffice[rec.place.officeCode] = null; continue; }
+    }
+    if (!reports) continue;
+    const minLevel = rec.prefs.advisory ? 2 : 3;
+    const now = activeWarnings(reports, rec.place).filter((w) => w.level >= minLevel);
+    const before = rec.warnState || null;
+    const nowCodes = now.map((w) => w.code);
+    rec.warnState = { codes: nowCodes, at: Date.now() };
+    if (!before) { await st.put(key, rec); continue; } // first check after registering: remember, don't announce
+    const added = now.filter((w) => !before.codes.includes(w.code));
+    const hadWarning = before.codes.some((c) => (WARN_CODES[c] || [0, 2])[1] >= 3);
+    const hasWarning = now.some((w) => w.level >= 3);
+    const where = rec.place.areaLabel || rec.place.name;
+    if (added.length) {
+      const top = added[0];
+      await sendPush(st, key.slice(4), rec, {
+        title: `${top.level >= 4 ? "🟣" : top.level >= 3 ? "🔴" : "🟡"} ${where}：${added.map((w) => w.name).join("・")}`,
+        body: `発表中：${now.map((w) => w.name).join("・")}`,
+        tag: "warn", urgent: top.level >= 3,
+      });
+    } else if (hadWarning && !hasWarning) {
+      await sendPush(st, key.slice(4), rec, { title: `✅ ${where}：警報は解除されました`, body: now.length ? `発表中：${now.map((w) => w.name).join("・")}` : "発表中の警報・注意報はありません", tag: "warn" });
+    }
+    await st.put(key, rec);
+  }
+}
+
+// ---------------- earthquakes ----------------
+async function checkQuakes(st, subs) {
+  let list;
+  try { list = await getJson(`${JMA}/quake/data/list.json`); } catch (e) { return; }
+  const events = (Array.isArray(list) ? list : []).filter((q) => q && q.eid && Array.isArray(q.int) && /震源・震度/.test(q.ttl || ""));
+  if (!events.length) return;
+  const seen = (await st.get("quakeSeen")) || [];
+  const fresh = events.filter((q) => !seen.includes(q.eid) && Date.now() - Date.parse(q.at || q.rdt || 0) < 3 * 3600e3);
+  await st.put("quakeSeen", [...new Set([...events.slice(0, 40).map((q) => q.eid), ...seen])].slice(0, 80));
+  if (!seen.length) return; // first run: only remember what is already there
+  for (const q of fresh.slice(0, 3)) {
+    for (const [key, rec] of subs) {
+      if (!rec.prefs.quake || !rec.place.areaCode) continue;
+      const pref = String(rec.place.areaCode).slice(0, 2);
+      const p = q.int.find((x) => String(x.code) === pref);
+      if (!p) continue;
+      const city = (p.city || []).find((c) => String(c.code) === String(rec.place.areaCode));
+      const here = city ? city.maxi : "";
+      const hit = (here && shindoRank(here) >= shindoRank(rec.prefs.quakeMin)) || shindoRank(p.maxi) >= shindoRank("5-");
+      if (!hit) continue;
+      await sendPush(st, key.slice(4), rec, {
+        title: `🌏 地震 最大震度${shindoLabel(q.maxi)}（${q.anm || "震源不明"}）`,
+        body: [here ? `${rec.place.areaLabel || rec.place.name}：震度${shindoLabel(here)}` : `${rec.place.areaLabel || rec.place.name} の震度は未発表`, q.mag ? `M${q.mag}` : ""].filter(Boolean).join("・"),
+        tag: "quake-" + q.eid, urgent: shindoRank(here || p.maxi) >= shindoRank("4"),
+      });
+    }
+  }
+}
+
+// ---------------- morning forecast ----------------
+async function morningMessage(rec, warnReports) {
+  const p = rec.place, lines = [];
+  const fc = await getJson(`${JMA}/forecast/data/forecast/${p.officeCode}.json`);
+  const ts = fc?.[0]?.timeSeries || [];
+  const today = jstParts().day;
+  const c10 = p.c10Code || (p.itemKey === "class10Items" ? p.areaCode : "");
+  const wArea = (ts[0]?.areas || []).find((a) => a.area?.code === c10) || (ts[0]?.areas || [])[0];
+  if (wArea) lines.push(String(wArea.weathers?.[0] || "").replace(/\s+/g, " "));
+  const pArea = (ts[1]?.areas || []).find((a) => a.area?.code === c10) || (ts[1]?.areas || [])[0];
+  const pops = pArea ? (ts[1].timeDefines || []).map((t, i) => (String(t).slice(0, 10) === today ? pArea.pops?.[i] : null)).filter((v) => v !== null && v !== "") : [];
+  const tArea = (ts[2]?.areas || []).find((a) => a.area?.code === p.amedas) || (ts[2]?.areas || [])[0];
+  const temps = tArea ? (ts[2].timeDefines || []).map((t, i) => (String(t).slice(0, 10) === today ? Number(tArea.temps?.[i]) : NaN)).filter((v) => Number.isFinite(v)) : [];
+  const parts = [];
+  if (temps.length) { const hi = Math.max(...temps), lo = Math.min(...temps); parts.push(hi === lo ? `気温 ${hi}℃` : `最高 ${hi}℃・最低 ${lo}℃`); }
+  if (pops.length) { const mx = Math.max(...pops.map(Number)), mn = Math.min(...pops.map(Number)); parts.push(`降水確率 ${mn === mx ? mx : mn + "〜" + mx}%`); }
+  if (parts.length) lines.push(parts.join("・"));
+  if (warnReports) {
+    const w = activeWarnings(warnReports, p);
+    if (w.length) lines.push("⚠ " + w.map((x) => x.name).join("・"));
+  }
+  return { title: `☀ ${p.areaLabel || p.name} 今日の天気${tArea?.area?.name ? `（気温は${tArea.area.name}）` : ""}`, body: lines.filter(Boolean).join("\n") || "予報を取得できませんでした", tag: "morning" };
+}
+async function checkMorning(st, subs, t) {
+  const now = jstParts(t);
+  const warnCache = {};
+  for (const [key, rec] of subs) {
+    const m = rec.prefs.morning;
+    if (!m || !rec.place.officeCode || rec.lastMorning === now.day) continue;
+    const [h, mi] = m.split(":").map(Number), at = h * 60 + mi;
+    if (now.mins < at || now.mins >= at + 30) continue; // within 30 minutes after the chosen time (cron runs every 10)
+    try {
+      if (warnCache[rec.place.officeCode] === undefined) warnCache[rec.place.officeCode] = await getJson(`${JMA}/warning/data/r8/${rec.place.officeCode}.json`).catch(() => null);
+      const msg = await morningMessage(rec, warnCache[rec.place.officeCode]);
+      rec.lastMorning = now.day;
+      await st.put(key, rec);
+      await sendPush(st, key.slice(4), rec, msg);
+    } catch (e) {}
+  }
+}
+
+// ---------------- AMeDAS record ----------------
+async function recordAmedas(st, t) {
+  const stations = (await st.get("stations")) || {};
+  const ids = Object.keys(stations);
+  if (!ids.length) return;
+  // drop stations nobody asked for in 21 days
+  const cut = Date.now() - 21 * 86400e3;
+  let changed = false;
+  ids.forEach((id) => { if (stations[id] < cut) { delete stations[id]; changed = true; } });
+  if (changed) await st.put("stations", stations);
+  const latest = new Date((await (await fetch(`${JMA}/amedas/data/latest_time.txt`)).text()).trim());
+  if (isNaN(latest)) return;
+  // record the value on the hour's :00 (precipitation1h then covers the whole previous hour)
+  const hourMark = new Date(Math.floor((latest.getTime() + JST) / 3600e3) * 3600e3 - JST);
+  const jp = jstParts(hourMark.getTime());
+  const stamp = jp.ymd + jp.hh + "0000";
+  const map = await getJson(`${JMA}/amedas/data/map/${stamp}.json`);
+  // 0時の値は前日の24時として記録する（1時間降水量の日合計が気象庁と同じ区切りになる）
+  const slot = jp.hh === "00" ? { ymd: jstParts(hourMark.getTime() - 3600e3).ymd, hh: "24" } : jp;
+  const key = "am:" + slot.ymd;
+  const day = (await st.get(key)) || {};
+  const v = (o, k) => (Array.isArray(o?.[k]) && o[k][0] !== null && (o[k][1] === 0 || o[k][1] === 1) ? o[k][0] : null); // [value, quality flag]; 0 正常・1 準正常
+  for (const id of Object.keys(stations)) {
+    const o = map[id];
+    if (!o) continue;
+    (day[id] = day[id] || {})[slot.hh] = [v(o, "temp"), v(o, "precipitation1h"), v(o, "snow"), v(o, "wind")];
+  }
+  await st.put(key, day);
+}
+async function amedasHistory(st, id, days) {
+  const keys = [];
+  for (let i = days - 1; i >= 0; i--) keys.push("am:" + jstParts(Date.now() - i * 86400e3).ymd);
+  const got = await st.getMany(keys);
+  return keys.map((k) => {
+    const h = got[k]?.[id] || null;
+    const ymd = k.slice(3);
+    if (!h) return { date: ymd, hours: 0 };
+    const rows = Object.entries(h).sort(([a], [b]) => a.localeCompare(b));
+    const col = (i) => rows.map(([, r]) => r[i]).filter((x) => x !== null && x !== undefined);
+    const temp = col(0), rain = col(1), snow = col(2), wind = col(3);
+    const r1 = (x) => Math.round(x * 10) / 10;
+    return {
+      date: ymd, hours: rows.length,
+      tmax: temp.length ? Math.max(...temp) : null, tmin: temp.length ? Math.min(...temp) : null,
+      rain: rain.length ? r1(rain.reduce((a, b) => a + b, 0)) : null,
+      snow: snow.length ? snow[snow.length - 1] : null, snowMax: snow.length ? Math.max(...snow) : null,
+      windMax: wind.length ? Math.max(...wind) : null,
+    };
+  });
+}
+
+// ---------------- HTTP ----------------
+async function handle(request, env) {
+  const url = new URL(request.url);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const st = store(env);
+  const p = url.pathname;
+  if (p === "/" || p === "/api") return json({ ok: true, app: "weather-board-api", what: "天気ボードの通知と観測の記録" });
+  if (p === "/api/push/key") return json({ ok: true, key: (await vapidKeys(st)).pub });
+  if (p === "/api/amedas-history") {
+    const id = String(url.searchParams.get("id") || "");
+    if (!/^\d{5}$/.test(id)) return json({ ok: false, error: "地点番号が正しくありません" }, 400);
+    const days = Math.min(Math.max(Number(url.searchParams.get("days")) || 7, 1), 60);
+    const stations = (await st.get("stations")) || {};
+    return json({ ok: true, id, recording: !!stations[id], since: (await st.get("since")) || null, days: await amedasHistory(st, id, days) }, 200, { "Cache-Control": "public, max-age=300" });
+  }
+  if (request.method !== "POST") return json({ ok: false, error: "Not Found" }, 404);
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ ok: false, error: "送信データが読めません" }, 400); }
+  if (p === "/api/stations") {
+    const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^\d{5}$/.test(x)).slice(0, 12);
+    if (!ids.length) return json({ ok: true, added: 0 });
+    const stations = (await st.get("stations")) || {};
+    let added = 0;
+    ids.forEach((id) => { if (!stations[id]) added++; stations[id] = Date.now(); });
+    const keep = Object.entries(stations).sort((a, b) => b[1] - a[1]).slice(0, MAX_STATIONS);
+    await st.put("stations", Object.fromEntries(keep));
+    if (!(await st.get("since"))) await st.put("since", jstParts().day);
+    return json({ ok: true, added });
+  }
+  if (!p.startsWith("/api/push/")) return json({ ok: false, error: "Not Found" }, 404);
+  const endpoint = String(body.sub?.endpoint || body.endpoint || "");
+  if (!/^https:\/\//.test(endpoint)) return json({ ok: false, error: "通知の宛先がありません" }, 400);
+  const id = await subId(endpoint), key = "sub:" + id;
+  const action = p.slice("/api/push/".length);
+  if (action === "pending") return json({ ok: true, msgs: (await st.get("msg:" + id)) || [] });
+  if (action === "unsubscribe") { await st.del(key); await st.del("msg:" + id); return json({ ok: true }); }
+  const rec = await st.get(key);
+  if (action === "status") return json({ ok: true, registered: !!rec, place: rec?.place || null, prefs: rec?.prefs || null });
+  if (action === "subscribe") {
+    if (!body.sub?.keys) return json({ ok: false, error: "購読情報が足りません" }, 400);
+    if (!rec && Object.keys(await st.list("sub:", MAX_SUBS + 1)).length >= MAX_SUBS) return json({ ok: false, error: "登録できる端末の上限に達しています" }, 429);
+    const place = cleanPlace(body.place);
+    if (!place.officeCode) return json({ ok: false, error: "地点の予報区が分かりません（日本国内の地点を選んでください）" }, 400);
+    const samePlace = rec && rec.place?.areaCode === place.areaCode;
+    const next = { ...(rec || {}), sub: body.sub, place, prefs: cleanPrefs(body.prefs), page: /^https:\/\//.test(body.page || "") ? String(body.page).slice(0, 200) : "", updated: Date.now(), created: rec?.created || Date.now(), warnState: samePlace ? rec.warnState : null };
+    await st.put(key, next);
+    if (place.amedas) {
+      const stations = (await st.get("stations")) || {};
+      stations[place.amedas] = Date.now();
+      await st.put("stations", stations);
+    }
+    return json({ ok: true, id });
+  }
+  if (action === "test") {
+    if (!rec) return json({ ok: false, error: "この端末の通知が登録されていません。いったんオフにしてからオンにしてください" }, 404);
+    let msg;
+    try {
+      const reports = await getJson(`${JMA}/warning/data/r8/${rec.place.officeCode}.json`).catch(() => null);
+      msg = await morningMessage(rec, reports);
+      msg.title = "🔔 テスト通知：" + msg.title.replace(/^☀\s*/, "");
+    } catch (e) { msg = { title: "🔔 テスト通知", body: "通知は届いています（予報の取得には失敗しました）", tag: "test" }; }
+    const status = await sendPush(st, id, rec, msg);
+    return json({ ok: status >= 200 && status < 300, status, error: status >= 300 ? `通知サービスが受け付けませんでした（HTTP ${status}）` : "" });
+  }
+  return json({ ok: false, error: "Not Found" }, 404);
+}
+
+export default {
+  async fetch(request, env) {
+    try { return await handle(request, env); }
+    catch (e) { return json({ ok: false, error: String(e && e.message || e) }, 500); }
+  },
+  async scheduled(event, env, ctx) {
+    const st = store(env);
+    if (event.cron === "25 * * * *") { ctx.waitUntil(recordAmedas(st, event.scheduledTime).catch(() => {})); return; }
+    ctx.waitUntil((async () => {
+      const subs = Object.entries(await st.list("sub:", MAX_SUBS));
+      if (!subs.length) return;
+      for (const [, rec] of subs) { rec.place = cleanPlace(rec.place); rec.prefs = cleanPrefs(rec.prefs); }
+      await checkWarnings(st, subs).catch(() => {});
+      await checkQuakes(st, subs).catch(() => {});
+      await checkMorning(st, subs, event.scheduledTime).catch(() => {});
+    })());
+  },
+};
