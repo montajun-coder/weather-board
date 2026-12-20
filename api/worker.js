@@ -125,6 +125,9 @@ function cleanPrefs(p) {
     snowMin: SNOW_MINS.includes(Number(p.snowMin)) ? Number(p.snowMin) : 5,
     // 明日の現場：この時刻に、ボードの現場タブと同じ基準で明日の作業目安を知らせる（"" は送らない）
     site: /^\d{2}:00$/.test(p.site || "") ? p.site : "",
+    // よく通る高速道路の通行止め（鍵を確かめた端末だけ。路線が空なら北海道の全路線）
+    hw: !!p.hw,
+    hwRoads: (Array.isArray(p.hwRoads) ? p.hwRoads : []).map(String).filter((x) => HW_ROADS.includes(x)).slice(0, 10),
     th: cleanThresholds(p.th),
   };
 }
@@ -592,6 +595,76 @@ async function traffic() {
 // 送ってきた端末にだけ返す（ボードでは鍵を入れた自分の端末だけに表示）。5分ごとに更新される情報なので5分使い回す。
 const HW_CATS = { closed: ["通行止め", 3], ramp: ["IC閉鎖", 3], chain: ["チェーン規制", 3], snowTires: ["冬用タイヤ規制", 2], speed: ["速度規制", 2],
   accident: ["事故", 2], jam: ["渋滞", 1], laneRestriction: ["車線規制", 1], snowPlow: ["除雪作業", 1], antifreeze: ["凍結防止剤散布", 1], broken: ["故障車", 1], underRegulation: ["規制中", 1] };
+const HW_ROADS = ["道央道", "札樽道", "道東道", "後志道", "深川留萌道", "日高道", "旭川紋別道"];
+const IHW_URL = "https://www.ihighway.jp/datas/json/traffic.json";
+async function sha256hex(t) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t || "")));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+// 知らせるのは通行止め・IC閉鎖・チェーン規制だけ。同じ区間の上り下りは1件にまとめる
+const HW_NOTIFY = new Set(["closed", "ramp", "chain"]);
+async function hwEvents() {
+  const j = await cachedJson(IHW_URL, 300);
+  const a = j?.area01 || {};
+  const out = new Map();
+  for (const grp of [a.trafficInfo || {}, a.otherTrafficInfo || {}]) {
+    for (const [cat, roads] of Object.entries(grp)) {
+      if (!HW_NOTIFY.has(cat) || !Array.isArray(roads)) continue;
+      for (const road of roads) for (const it of (road?.info || [])) {
+        const name = String(road.roadName || ""), title = String(it.title || "");
+        const ends = title.split("→").map((x) => x.trim());
+        const k = [cat, name, ends.length === 2 ? [...ends].sort().join("|") : title].join("#");
+        const prev = out.get(k);
+        if (prev) { if (ends.length === 2 && prev.title !== title) { prev.title = `${ends[1]}↔${ends[0]}`; prev.dir = "上下線"; } continue; }
+        out.set(k, { label: HW_CATS[cat][0], road: name, title, dir: String(it.direction || ""), reason: String(it.reason || "") });
+      }
+    }
+  }
+  return out;
+}
+const hwLine = (e) => `${e.road} ${e.title}${e.dir ? `（${e.dir}）` : ""}${e.reason ? ` ${e.reason}` : ""}`.slice(0, 80);
+async function checkHighway(st, subs, env) {
+  const targets = subs.filter(([, r]) => r.prefs.hw && r.hwKeyHash);
+  if (!targets.length || !env.HIGHWAY_KEY) return;
+  const want = await sha256hex(env.HIGHWAY_KEY);
+  let ev;
+  try { ev = await hwEvents(); } catch (e) { return; }
+  for (const [key, rec] of targets) {
+    if (rec.hwKeyHash !== want) continue; // 鍵を変えたら、登録し直した端末だけに送る
+    const roads = rec.prefs.hwRoads || [];
+    const mine = [...ev.entries()].filter(([, e]) => !roads.length || roads.includes(e.road));
+    const cur = new Map(mine);
+    const info = rec.hwInfo || {};
+    if (!rec.hwSeen) { // はじめての確認は、今ある分を覚えるだけ（一覧はボードで見られる）
+      rec.hwSeen = [...cur.keys()]; rec.hwMiss = {}; rec.hwInfo = Object.fromEntries(mine.map(([k, e]) => [k, hwLine(e)]));
+      await st.put(key, rec);
+      continue;
+    }
+    const seen = new Set(rec.hwSeen), miss = rec.hwMiss || {};
+    const added = mine.filter(([k]) => !seen.has(k));
+    const cleared = [];
+    for (const k of seen) {
+      if (cur.has(k)) { delete miss[k]; continue; }
+      miss[k] = (miss[k] || 0) + 1;
+      if (miss[k] >= 2) { cleared.push(k); delete miss[k]; } // 一瞬消えただけで「解除」と言わないよう、2回続けて無いときだけ
+    }
+    for (const [k, e] of mine) info[k] = hwLine(e);
+    try {
+      if (added.length) {
+        const labels = [...new Set(added.map(([, e]) => e.label))].join("・");
+        await sendPush(st, key.slice(4), rec, { title: `🚧 高速道路：${labels}`, body: added.slice(0, 4).map(([, e]) => hwLine(e)).join("\n") + (added.length > 4 ? `\nほか${added.length - 4}件` : ""), tag: "hw", urgent: true });
+      }
+      if (cleared.length) {
+        await sendPush(st, key.slice(4), rec, { title: "✅ 高速道路：解除", body: cleared.slice(0, 4).map((k) => info[k] || k.split("#")[1]).join("\n") + (cleared.length > 4 ? `\nほか${cleared.length - 4}件` : ""), tag: "hw-clear" });
+      }
+    } catch (e) {}
+    for (const k of cleared) delete info[k];
+    rec.hwSeen = [...new Set([...cur.keys(), ...[...seen].filter((k) => !cur.has(k) && !cleared.includes(k))])];
+    rec.hwMiss = miss;
+    rec.hwInfo = Object.fromEntries(Object.entries(info).filter(([k]) => rec.hwSeen.includes(k)));
+    await st.put(key, rec);
+  }
+}
 function sameKey(a, b) {
   a = String(a || ""); b = String(b || "");
   if (!a || a.length !== b.length) return false;
@@ -603,7 +676,7 @@ async function highway(env, request) {
   if (!env.HIGHWAY_KEY) return { ok: false, setup: true, error: "裏方に高速道路の鍵が設定されていません" };
   if (!sameKey(request.headers.get("X-Board-Key"), env.HIGHWAY_KEY)) return { ok: false, denied: true, error: "この端末の鍵が正しくありません" };
   try {
-    const j = await cachedJson("https://www.ihighway.jp/datas/json/traffic.json", 300);
+    const j = await cachedJson(IHW_URL, 300);
     const a = j?.area01 || {};
     const items = [];
     for (const grp of [a.trafficInfo || {}, a.otherTrafficInfo || {}]) {
@@ -845,13 +918,22 @@ async function handle(request, env) {
     if (!place.officeCode) return json({ ok: false, error: "地点の予報区が分かりません（日本国内の地点を選んでください）" }, 400);
     const samePlace = rec && rec.place?.areaCode === place.areaCode;
     const next = { ...(rec || {}), sub: body.sub, place, prefs: cleanPrefs(body.prefs), page: /^https:\/\//.test(body.page || "") ? String(body.page).slice(0, 200) : "", updated: Date.now(), created: rec?.created || Date.now(), warnState: samePlace ? rec.warnState : null };
+    // 高速道路の通知は、鍵が合う端末だけ（鍵そのものは保存せず、照合用の値だけ持つ）
+    let hwDenied = false;
+    if (next.prefs.hw) {
+      if (env.HIGHWAY_KEY && sameKey(body.hwKey, env.HIGHWAY_KEY)) {
+        const h = await sha256hex(env.HIGHWAY_KEY);
+        if (next.hwKeyHash !== h || JSON.stringify(rec?.prefs?.hwRoads || []) !== JSON.stringify(next.prefs.hwRoads)) { delete next.hwSeen; delete next.hwMiss; delete next.hwInfo; }
+        next.hwKeyHash = h;
+      } else { next.prefs.hw = false; delete next.hwKeyHash; hwDenied = true; }
+    } else { delete next.hwKeyHash; delete next.hwSeen; delete next.hwMiss; delete next.hwInfo; }
     await st.put(key, next);
     if (place.amedas) {
       const stations = (await st.get("stations")) || {};
       stations[place.amedas] = Date.now();
       await st.put("stations", stations);
     }
-    return json({ ok: true, id });
+    return json({ ok: true, id, hwDenied });
   }
   if (action === "test") {
     if (!rec) return json({ ok: false, error: "この端末の通知が登録されていません。いったんオフにしてからオンにしてください" }, 404);
@@ -884,6 +966,7 @@ export default {
       await checkMorning(st, subs, event.scheduledTime).catch(() => {});
       await checkSnow(st, subs, event.scheduledTime).catch(() => {});
       await checkSite(st, subs, event.scheduledTime).catch(() => {});
+      await checkHighway(st, subs, env).catch(() => {});
     })());
   },
 };
