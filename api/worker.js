@@ -80,6 +80,29 @@ async function vapidHeader(endpoint, keys) {
   return `vapid t=${unsigned}.${b64u(sig)}, k=${keys.pub}`;
 }
 // Keep the last few messages (a burst of warnings and a quake can come together), then wake the device
+// ---------------- メール・Slack・Google Chat への転送 ----------------
+// 送り先は Cloudflare のシークレットに置く（公開リポジトリには書かない）：
+//   SLACK_WEBHOOK（Slack の Incoming Webhook の URL）、GCHAT_WEBHOOK（Google Chat の受信 Webhook の URL）、
+//   RESEND_KEY と MAIL_TO（Resend の API キーと宛先。MAIL_FROM を省くと Resend の試験用の差出人で自分宛てにだけ送れる）
+// 端末が何台あっても同じ内容が重ならないよう、「転送もする」をオンにした端末の通知だけを転送する。
+let ENV = {};
+const relayTargets = (env = ENV) => ({ slack: !!env.SLACK_WEBHOOK, gchat: !!env.GCHAT_WEBHOOK, mail: !!(env.RESEND_KEY && env.MAIL_TO) });
+async function relay(msg, url, env = ENV) {
+  const text = `${msg.title}\n${msg.body || ""}${url ? `\n${url}` : ""}`;
+  const post = (u, body, headers = {}) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json; charset=UTF-8", ...headers }, body: JSON.stringify(body) })
+    .then((r) => r.status).catch(() => 0);
+  const jobs = [];
+  if (env.SLACK_WEBHOOK) jobs.push(post(env.SLACK_WEBHOOK, { text }).then((x) => ["slack", x]));
+  if (env.GCHAT_WEBHOOK) jobs.push(post(env.GCHAT_WEBHOOK, { text }).then((x) => ["gchat", x]));
+  if (env.RESEND_KEY && env.MAIL_TO) {
+    jobs.push(post("https://api.resend.com/emails", {
+      from: env.MAIL_FROM || "天気ボード <onboarding@resend.dev>",
+      to: String(env.MAIL_TO).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 3),
+      subject: msg.title, text,
+    }, { Authorization: `Bearer ${env.RESEND_KEY}` }).then((x) => ["mail", x]));
+  }
+  return Object.fromEntries(await Promise.all(jobs));
+}
 async function sendPush(st, id, rec, msg) {
   const box = (await st.get("msg:" + id)) || [];
   box.unshift({ ...msg, url: msg.url || rec.page || "https://montajun-coder.github.io/weather-board/", ts: Date.now() });
@@ -90,6 +113,7 @@ async function sendPush(st, id, rec, msg) {
     headers: { Authorization: await vapidHeader(rec.sub.endpoint, keys), TTL: "21600", Urgency: msg.urgent ? "high" : "normal", "Content-Length": "0" },
   });
   if (res.status === 404 || res.status === 410) { await st.del("sub:" + id); await st.del("msg:" + id); }
+  if (rec.prefs?.relay) await relay(msg, msg.url || rec.page).catch(() => {});
   return res.status;
 }
 
@@ -125,6 +149,8 @@ function cleanPrefs(p) {
     snowMin: SNOW_MINS.includes(Number(p.snowMin)) ? Number(p.snowMin) : 5,
     // 明日の現場：この時刻に、ボードの現場タブと同じ基準で明日の作業目安を知らせる（"" は送らない）
     site: /^\d{2}:00$/.test(p.site || "") ? p.site : "",
+    // この端末の通知をメール・Slack・Google Chat にも転送する（送り先は Cloudflare のシークレット）
+    relay: !!p.relay,
     // よく通る高速道路の通行止め（鍵を確かめた端末だけ。路線が空なら北海道の全路線）
     hw: !!p.hw,
     hwRoads: (Array.isArray(p.hwRoads) ? p.hwRoads : []).map(String).filter((x) => HW_ROADS.includes(x)).slice(0, 10),
@@ -864,6 +890,7 @@ async function handle(request, env) {
   if (p === "/api/highway") { const r = await highway(env, request); return json(r, r.denied ? 403 : 200, { "Cache-Control": "no-store" }); }
   if (p === "/api/hitokoto") return json(await hitokoto(st, env, Object.fromEntries(url.searchParams)), 200, { "Cache-Control": "public, max-age=300" });
   if (p === "/api/overview") return json(await overview(st, env, String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=300" });
+  if (p === "/api/relay-status") return json({ ok: true, targets: relayTargets(env) }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/ai-log") return json({ ok: true, what: "点検で弾いた AI の文章（最新30件）", rejects: (await st.get("ai:rejects")) || [] }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/accuracy") {
     const id = String(url.searchParams.get("id") || "");
@@ -951,10 +978,12 @@ async function handle(request, env) {
 
 export default {
   async fetch(request, env) {
+    ENV = env;
     try { return await handle(request, env); }
     catch (e) { return json({ ok: false, error: String(e && e.message || e) }, 500); }
   },
   async scheduled(event, env, ctx) {
+    ENV = env;
     const st = store(env);
     if (event.cron === "25 * * * *") { ctx.waitUntil(recordAmedas(st, event.scheduledTime).catch(() => {})); return; }
     ctx.waitUntil((async () => {
