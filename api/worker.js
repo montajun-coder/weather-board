@@ -123,7 +123,20 @@ function cleanPrefs(p) {
     // 雪かき予報：この時刻に、今夜21時〜明朝7時の予想降雪量が目安以上なら知らせる（"" は送らない）
     snow: /^\d{2}:\d{2}$/.test(p.snow || "") ? p.snow : p.snow === "" ? "" : "20:00",
     snowMin: SNOW_MINS.includes(Number(p.snowMin)) ? Number(p.snowMin) : 5,
+    // 明日の現場：この時刻に、ボードの現場タブと同じ基準で明日の作業目安を知らせる（"" は送らない）
+    site: /^\d{2}:00$/.test(p.site || "") ? p.site : "",
+    th: cleanThresholds(p.th),
   };
+}
+// 現場タブの基準（ボードの WORK_THRESHOLD_DEFS と同じ既定値・範囲）
+const TH_DEFS = { windCaution: [8, 0, 60], windStop: [10, 0, 60], gustCaution: [15, 0, 80], rainHourCaution: [2, 0, 200], rainHourStop: [10, 0, 200],
+  rainDayStop: [50, 0, 1000], snowCaution: [5, 0, 300], snowStop: [25, 0, 300], coldCaution: [-10, -60, 30], heatCaution: [31, 20, 45], workStart: [8, 0, 23], workEnd: [17, 1, 24] };
+function cleanThresholds(t) {
+  const out = {};
+  for (const [k, [def, lo, hi]] of Object.entries(TH_DEFS)) { const v = num(t?.[k], lo, hi); out[k] = v === null ? def : v; }
+  out.workStart = Math.round(out.workStart); out.workEnd = Math.round(out.workEnd);
+  if (out.workEnd <= out.workStart) { out.workStart = 8; out.workEnd = 17; }
+  return out;
 }
 
 // ---------------- warnings ----------------
@@ -267,6 +280,88 @@ async function checkMorning(st, subs, t) {
       rec.lastMorning = now.day;
       await st.put(key, rec);
       await sendPush(st, key.slice(4), rec, msg);
+    } catch (e) {}
+  }
+}
+
+// ---------------- 明日の現場（作業の目安） ----------------
+// ボードの現場タブと同じ判定：Open-Meteo の毎時の値を、作業時間の1時間ごとに基準と比べる。
+// 法令・通達の目安：強風＝10分間平均10m/s以上（既定の中止検討）、暴風＝瞬間30m/s超、大雨＝1回50mm、大雪＝1回25cm。
+// 雷は数値の定めがないので「雷の予想」で中止検討、気温31℃以上は熱中症対策の対象として注意。
+const WX_THUNDER = new Set([95, 96, 99]);
+async function sitePlan(lat, lon, th) {
+  const q = new URLSearchParams({ latitude: lat, longitude: lon, hourly: "temperature_2m,wind_speed_10m,wind_gusts_10m,rain,snowfall,weather_code", daily: "precipitation_sum,snowfall_sum",
+    wind_speed_unit: "ms", timezone: "Asia/Tokyo", forecast_days: "3" });
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { cf: { cacheTtl: 600, cacheEverything: true } });
+  if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
+  const j = await r.json(), h = j.hourly || {}, d = j.daily || {};
+  const idx = new Map((h.time || []).map((t, i) => [t, i]));
+  const day = jstParts(Date.now() + 86400e3).day;
+  const at = (hh) => idx.get(`${day}T${String(hh).padStart(2, "0")}:00`);
+  const val = (arr, i) => { const v = Number(arr?.[i]); return i === undefined || !Number.isFinite(v) ? null : v; };
+  const slots = [];
+  for (let hh = th.workStart; hh < th.workEnd; hh++) {
+    const i = at(hh), e = at(hh + 1) ?? idx.get(`${jstParts(Date.now() + 2 * 86400e3).day}T00:00`);
+    const s = { hh, temp: val(h.temperature_2m, i), wind: val(h.wind_speed_10m, i), gust: val(h.wind_gusts_10m, e), rain: val(h.rain, e), code: val(h.weather_code, e) };
+    const why = [];
+    let level = 0; // 0 基準内, 1 注意, 2 中止検討
+    const up = (lv, text) => { level = Math.max(level, lv); why.push({ lv, text }); };
+    if (s.wind !== null) { if (s.wind >= th.windStop) up(2, `強風（風速${Math.round(s.wind)}m/s）`); else if (s.wind >= th.windCaution) up(1, `風やや強い（${Math.round(s.wind)}m/s）`); }
+    if (s.gust !== null) { if (s.gust > 30) up(2, `暴風（瞬間${Math.round(s.gust)}m/s）`); else if (s.gust >= th.gustCaution) up(1, `突風（瞬間${Math.round(s.gust)}m/s）`); }
+    if (s.rain !== null) { if (s.rain >= th.rainHourStop) up(2, `強い雨（${s.rain}mm/h）`); else if (s.rain >= th.rainHourCaution) up(1, `雨（${s.rain}mm/h）`); }
+    if (s.code !== null && WX_THUNDER.has(s.code)) up(2, "雷の予想");
+    if (s.temp !== null) { if (s.temp <= th.coldCaution) up(1, `低温（${Math.round(s.temp)}℃）`); if (s.temp >= th.heatCaution) up(1, `暑さ（${Math.round(s.temp)}℃）`); }
+    slots.push({ ...s, level, why });
+  }
+  if (!slots.length || slots.every((x) => x.wind === null && x.rain === null)) return null;
+  const di = (d.time || []).indexOf(day);
+  const dayRain = val(d.precipitation_sum, di), daySnow = val(d.snowfall_sum, di);
+  const dayWhy = [];
+  if (dayRain !== null && dayRain >= th.rainDayStop) dayWhy.push({ lv: 2, text: `大雨（日${Math.round(dayRain)}mm）` });
+  if (daySnow !== null) { if (daySnow >= th.snowStop) dayWhy.push({ lv: 2, text: `大雪（日${Math.round(daySnow)}cm）` }); else if (daySnow >= th.snowCaution) dayWhy.push({ lv: 1, text: `雪（日${Math.round(daySnow)}cm）` }); }
+  return { day, slots, dayWhy, dayRain, daySnow };
+}
+function siteMessage(rec, p, warns) {
+  const mark = ["○", "△", "×"];
+  const dayLv = Math.max(0, ...p.dayWhy.map((x) => x.lv));
+  const lv = Math.max(dayLv, ...p.slots.map((x) => x.level));
+  const am = p.slots.filter((x) => x.hh < 12), pm = p.slots.filter((x) => x.hh >= 12);
+  const part = (arr, name) => arr.length ? `${name}${mark[Math.max(dayLv, ...arr.map((x) => x.level))]}` : "";
+  // 理由：重い順に、最初に出てくる時刻を添えて最大3つ
+  const seen = new Map();
+  p.slots.forEach((x) => x.why.forEach((w) => { const k = w.text.replace(/（.*$/, ""); if (!seen.has(k) || seen.get(k).lv < w.lv) seen.set(k, { ...w, hh: seen.get(k)?.hh ?? x.hh }); }));
+  const reasons = [...p.dayWhy.map((w) => ({ ...w, hh: null })), ...[...seen.values()]].sort((a, b) => b.lv - a.lv).slice(0, 3)
+    .map((w) => w.hh === null ? w.text : `${w.text}${w.hh}時〜`);
+  // いちばん長く基準内が続く時間帯
+  let best = null, run = null;
+  if (dayLv < 2) p.slots.forEach((x) => { if (x.level) { run = null; return; } run = run ? { ...run, to: x.hh + 1 } : { from: x.hh, to: x.hh + 1 }; if (!best || run.to - run.from > best.to - best.from) best = run; });
+  const [, mo, dd] = p.day.split("-").map(Number);
+  const head = ["基準内", "注意", "中止検討"][lv];
+  const body = [
+    [part(am, "午前"), part(pm, "午後")].filter(Boolean).join(" ") + (reasons.length ? "｜" + reasons.join("・") : ""),
+    best && lv ? `作業しやすい：${best.from}〜${best.to}時` : "",
+    warns.length ? `発表中：${warns.map((w) => w.name).join("・")}` : "",
+    "参考の目安です。最終判断は気象庁の発表と現地で。",
+  ].filter(Boolean).join("\n");
+  return { title: `🏗 明日${mo}/${dd}の現場：${head}（${rec.place.areaLabel || rec.place.name}）`, body, tag: "site" };
+}
+async function checkSite(st, subs, t) {
+  const now = jstParts(t);
+  const warnCache = {};
+  for (const [key, rec] of subs) {
+    const s = rec.prefs.site;
+    if (!s || rec.place.lat === null || rec.lastSite === now.day) continue;
+    const at = Number(s.slice(0, 2)) * 60;
+    if (now.mins < at || now.mins >= at + 30) continue;
+    try {
+      rec.lastSite = now.day;
+      await st.put(key, rec);
+      const p = await sitePlan(rec.place.lat, rec.place.lon, rec.prefs.th);
+      if (!p) continue;
+      const oc = rec.place.officeCode;
+      if (oc && warnCache[oc] === undefined) warnCache[oc] = await getJson(`${JMA}/warning/data/r8/${oc}.json`).catch(() => null);
+      const warns = oc && warnCache[oc] ? activeWarnings(warnCache[oc], rec.place).filter((w) => w.level >= 3 || w.name === "雷注意報") : [];
+      await sendPush(st, key.slice(4), rec, siteMessage(rec, p, warns));
     } catch (e) {}
   }
 }
@@ -751,6 +846,7 @@ export default {
       await checkQuakes(st, subs).catch(() => {});
       await checkMorning(st, subs, event.scheduledTime).catch(() => {});
       await checkSnow(st, subs, event.scheduledTime).catch(() => {});
+      await checkSite(st, subs, event.scheduledTime).catch(() => {});
     })());
   },
 };
