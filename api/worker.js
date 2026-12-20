@@ -38,7 +38,7 @@ export class Store extends DurableObject {
 const store = (env) => env.STORE.get(env.STORE.idFromName("main"));
 
 // ---------------- helpers ----------------
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Max-Age": "86400" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Board-Key", "Access-Control-Max-Age": "86400" };
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS, ...extra } });
 function jstParts(t) {
   const d = new Date((t || Date.now()) + JST);
@@ -586,6 +586,42 @@ async function traffic() {
   return out;
 }
 
+// ---------------- 高速道路（iHighway の公開 JSON・自分の端末だけ） ----------------
+// iHighway（NEXCO西日本の全国の高速道路交通情報。北海道は area01）を裏方で受け取り、北海道の分だけ要約して返す。
+// 各サイトの規約に配慮し、だれでも使える中継にはしない：Cloudflare の設定に置いた鍵（HIGHWAY_KEY）と同じ鍵を
+// 送ってきた端末にだけ返す（ボードでは鍵を入れた自分の端末だけに表示）。5分ごとに更新される情報なので5分使い回す。
+const HW_CATS = { closed: ["通行止め", 3], ramp: ["IC閉鎖", 3], chain: ["チェーン規制", 3], snowTires: ["冬用タイヤ規制", 2], speed: ["速度規制", 2],
+  accident: ["事故", 2], jam: ["渋滞", 1], laneRestriction: ["車線規制", 1], snowPlow: ["除雪作業", 1], antifreeze: ["凍結防止剤散布", 1], broken: ["故障車", 1], underRegulation: ["規制中", 1] };
+function sameKey(a, b) {
+  a = String(a || ""); b = String(b || "");
+  if (!a || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function highway(env, request) {
+  if (!env.HIGHWAY_KEY) return { ok: false, setup: true, error: "裏方に高速道路の鍵が設定されていません" };
+  if (!sameKey(request.headers.get("X-Board-Key"), env.HIGHWAY_KEY)) return { ok: false, denied: true, error: "この端末の鍵が正しくありません" };
+  try {
+    const j = await cachedJson("https://www.ihighway.jp/datas/json/traffic.json", 300);
+    const a = j?.area01 || {};
+    const items = [];
+    for (const grp of [a.trafficInfo || {}, a.otherTrafficInfo || {}]) {
+      for (const [cat, roads] of Object.entries(grp)) {
+        if (!Array.isArray(roads)) continue;
+        const [label, lv] = HW_CATS[cat] || [cat, 1];
+        for (const road of roads) for (const it of (road?.info || [])) {
+          items.push({ cat, label, lv, road: String(road.roadName || ""), title: String(it.title || ""), dir: String(it.direction || ""), reason: String(it.reason || ""), detail: String(it.detail || "").replace(/\s+/g, " ").slice(0, 120) });
+        }
+      }
+    }
+    items.sort((x, y) => y.lv - x.lv);
+    return { ok: true, at: Date.now(), area: "北海道", source: "iHighway（NEXCO西日本）", count: items.length, items: items.slice(0, 60) };
+  } catch (e) {
+    return { ok: false, error: "高速道路の情報を取得できませんでした" };
+  }
+}
+
 // ---------------- 今日のひとこと（AI） ----------------
 // 同じ地域・同じ警報のあいだは30分使い回す（全員で共有）。キーは Cloudflare の設定（GEMINI_API_KEY）に置く。
 const HITOKOTO_MODELS = ["gemini-4-helium", "gemini-3.5-flash-lite"];
@@ -752,6 +788,7 @@ async function handle(request, env) {
   if (p === "/api/push/key") return json({ ok: true, key: (await vapidKeys(st)).pub });
   if (p === "/api/bundle") return json(await bundle(String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=60" });
   if (p === "/api/traffic") return json(await traffic(), 200, { "Cache-Control": "public, max-age=120" });
+  if (p === "/api/highway") { const r = await highway(env, request); return json(r, r.denied ? 403 : 200, { "Cache-Control": "no-store" }); }
   if (p === "/api/hitokoto") return json(await hitokoto(st, env, Object.fromEntries(url.searchParams)), 200, { "Cache-Control": "public, max-age=300" });
   if (p === "/api/overview") return json(await overview(st, env, String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=300" });
   if (p === "/api/ai-log") return json({ ok: true, what: "点検で弾いた AI の文章（最新30件）", rejects: (await st.get("ai:rejects")) || [] }, 200, { "Cache-Control": "no-store" });

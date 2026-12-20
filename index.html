@@ -941,6 +941,17 @@
     #siteDraft label {display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
     #siteDraft input,#siteDraft textarea {font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);line-height:1.6}
     #siteDraftMsg {font-size:12px;color:var(--mute)}
+
+    /* 高速道路の一覧（v22.40・鍵を入れた端末だけ） */
+    .wbx-hwkey {display:flex;flex-direction:column;gap:6px}
+    .wbx-hwkey input {flex:1;min-width:0;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+    .wbx-hwkey button {min-height:36px;padding:4px 14px;border-radius:8px;border:1px solid var(--line);background:var(--soft);font-weight:650}
+    details.wbx-hw {margin-top:6px;border-left:3px solid var(--line);padding:2px 0 2px 10px}
+    details.wbx-hw.lv3 {border-color:#d0213f} details.wbx-hw.lv2 {border-color:#e0a000}
+    details.wbx-hw summary {cursor:pointer;font-weight:700;font-size:14px;min-height:32px;display:flex;align-items:center}
+    details.wbx-hw ul {margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.5}
+    details.wbx-hw li span {color:var(--mute)}
+    .wbx-hw-ok {font-size:13px;color:var(--mute);margin-top:4px}
     /* 11px未満が残っていた小さな文字 */
     #wxSky #wxTodayPops .wtp-grid span,#nowCard #wxDays .wd-pops span,#nowCard #wxDays .wd-temp small,#nowCard #wxDays .wd-pop-cap,#nowCard #wxDays .wd-pop1 small {font-size:11px}
     /* 現在の天気の欄の警報の印（v22.28） */
@@ -1842,6 +1853,8 @@
         <label><input type="checkbox" id="wbxHitokoto" checked>今日のひとこと（AI が気象庁の発表から一言にまとめる）</label>
         <label><input type="checkbox" id="wbxOverview" checked>天気概況の3行要約（天気図の「天気概況」の上に、AI が今日・今夜・明日の要点を表示）</label>
         <label><input type="checkbox" checked disabled>高速道路（公式サイトをすぐ開けるボタン。大雪・暴風雪の警報中は注意を表示）</label>
+        <label class="wbx-hwkey">高速道路の詳しい情報（鍵を入れた自分の端末だけに、北海道の通行止め・規制の一覧を表示）
+          <span class="wbn-row"><input type="password" id="wbxHwKey" autocomplete="off" placeholder="鍵を貼り付け" aria-label="高速道路の鍵"><button type="button" id="wbxHwSave">保存</button></span><span id="wbxHwMsg" class="wbn-note" role="status"></span></label>
         <label><input type="checkbox" id="wbxJr">JR北海道の運行状況（地域ごとの遅れ・運休の有無）</label>
         <label><input type="checkbox" id="wbxAir">空港（新千歳・丘珠のフライト情報を開くボタン）</label>
         <label><input type="checkbox" id="wbxFast" checked>表示を速くする（気象庁のデータを裏方からまとめて受け取る）</label>
@@ -3739,7 +3752,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.39 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.40 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -17704,7 +17717,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.39';
+    const BOARD_VERSION = 'v22.40';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -18808,6 +18821,29 @@
     })();
     // ---- 表示 ----
     const wbxState = { seq: 0, traffic: null, trafficAt: 0 };
+    // 高速道路の詳しい情報：鍵はこの端末の中だけに置く（設定の書き出しにも含めない）
+    const WBX_HW_KEY = 'wb_hw_key_v1';
+    const wbxHwKey = () => { try { return localStorage.getItem(WBX_HW_KEY) || ''; } catch (e) { return ''; } };
+    async function wbxHighway() {
+      if (wbxState.hw && Date.now() - wbxState.hwAt < 3 * 60 * 1000) return wbxState.hw;
+      const r = await fetch(`${WB_API}/api/highway`, { headers: { 'X-Board-Key': wbxHwKey() } }).then((x) => x.json()).catch(() => null);
+      if (r && r.ok) { wbxState.hw = r; wbxState.hwAt = Date.now(); }
+      return r;
+    }
+    function wbxHwHtml(r) {
+      if (!r) return '<p class="wbx-note">高速道路の情報を取得できませんでした</p>';
+      if (!r.ok) return `<p class="wbx-note">${escapeHtml(r.error || '取得できませんでした')}</p>`;
+      const at = new Date(r.at);
+      if (!r.items.length) return `<p class="wbx-hw-ok">北海道の高速道路：通行止め・規制の情報はありません（${fmtClock(at)} 時点）</p>`;
+      const groups = new Map();
+      r.items.forEach((it) => { if (!groups.has(it.label)) groups.set(it.label, { lv: it.lv, list: [] }); groups.get(it.label).list.push(it); });
+      const rows = [...groups.entries()].map(([label, g]) => {
+        const items = g.list.slice(0, 8).map((it) => `<li><b>${escapeHtml(it.road)}</b> ${escapeHtml(it.title)}${it.dir ? `（${escapeHtml(it.dir)}）` : ''}${it.reason ? ` <span>${escapeHtml(it.reason)}</span>` : ''}</li>`).join('');
+        const more = g.list.length > 8 ? `<li class="wbx-note">ほか${g.list.length - 8}件</li>` : '';
+        return `<details class="wbx-hw lv${g.lv}"${g.lv >= 3 ? ' open' : ''}><summary>${escapeHtml(label)} ${g.list.length}件</summary><ul>${items}${more}</ul></details>`;
+      }).join('');
+      return `<p class="wbx-note">北海道の高速道路（${fmtClock(at)} 時点）</p>${rows}`;
+    }
     async function wbxTraffic() {
       if (wbxState.traffic && Date.now() - wbxState.trafficAt < 3 * 60 * 1000) return wbxState.traffic;
       const r = await fetch(`${WB_API}/api/traffic`).then((x) => x.json()).catch(() => null);
@@ -18844,10 +18880,12 @@
       let html = `<div><p class="wbx-cap">🛣 高速道路の規制</p>` +
         (roadRisk.length ? `<p class="wbx-alert">⚠ ${escapeHtml(roadRisk.join('・'))}が発表中です。高速道路・峠は通行止めや規制の可能性があります</p>` : '') +
         `<div class="wbx-row"><a href="https://www.jartic.or.jp/" target="_blank" rel="noopener">日本道路交通情報センター（JARTIC）↗</a><a href="https://www.drivetraffic.jp/?area=01" target="_blank" rel="noopener">ドラとら 北海道 ↗</a></div>` +
-        `<p class="wbx-note">各サイトの規約により内容は取り込まず、公式サイトを開きます。</p></div>`;
+        `<div id="wbxHwBody"></div>` +
+        `<p class="wbx-note">${wbxHwKey() ? '一覧は iHighway（NEXCO西日本）の公開情報から。この端末だけに表示しています。' : '各サイトの規約により内容は取り込まず、公式サイトを開きます。'}</p></div>`;
       if (opt.jr) html += `<div><p class="wbx-cap">🚆 JR北海道</p><div id="wbxJrBody"><p class="wbx-note">確認中…</p></div><div class="wbx-row"><a href="https://www3.jrhokkaido.co.jp/webunkou/" target="_blank" rel="noopener">JR北海道 列車運行情報 ↗</a></div></div>`;
       if (opt.air) html += `<div><p class="wbx-cap">✈ 空港</p><div class="wbx-row"><a href="https://www.hokkaido-airports.com/ja/new-chitose/airport/fis/?initial" target="_blank" rel="noopener">新千歳空港 本日のフライト ↗</a><a href="https://okadama-airport.co.jp/flight/" target="_blank" rel="noopener">丘珠空港 フライト情報 ↗</a></div></div>`;
       tr.innerHTML = html;
+      if (wbxHwKey()) wbxHighway().then((r) => { const el = wxEl('wbxHwBody'); if (el && seq === wbxState.seq) el.innerHTML = wbxHwHtml(r); });
       if (opt.jr) wbxTraffic().then((t) => { const el = wxEl('wbxJrBody'); if (el && seq === wbxState.seq) el.innerHTML = t && t.ok ? wbxJrHtml(t.jr) : '<p class="wbx-note">運行状況を取得できませんでした</p>'; });
       // 今日のひとこと
       if (!opt.hitokoto || !place) { hk.hidden = true; return; }
@@ -18873,6 +18911,20 @@
       wxEl('wbxJr').checked = opt.jr;
       wxEl('wbxAir').checked = opt.air;
       wxEl('wbxFast').checked = opt.fast;
+      wxEl('wbxHwKey').value = wbxHwKey();
+      wxEl('wbxHwSave').addEventListener('click', async () => {
+        const v = wxEl('wbxHwKey').value.trim();
+        try { if (v) localStorage.setItem(WBX_HW_KEY, v); else localStorage.removeItem(WBX_HW_KEY); } catch (e) { /* noop */ }
+        wbxState.hw = null;
+        const st = wxEl('wbxHwMsg');
+        if (!v) { st.textContent = '高速道路の鍵を消しました。この端末では一覧を表示しません。'; }
+        else {
+          st.textContent = '鍵を確かめています…';
+          const r = await wbxHighway();
+          st.textContent = r && r.ok ? `鍵を保存しました。この端末に北海道の高速道路の一覧を表示します（現在${r.count}件）。` : `鍵を保存しましたが、確認できませんでした：${(r && r.error) || '通信できません'}`;
+        }
+        try { wbxRender(getSelectedCity()); } catch (e) { /* noop */ }
+      });
       ['wbxHitokoto', 'wbxOverview', 'wbxJr', 'wbxAir', 'wbxFast'].forEach((id) => wxEl(id).addEventListener('change', () => {
         wbxSave({ hitokoto: wxEl('wbxHitokoto').checked, overview: wxEl('wbxOverview').checked, jr: wxEl('wbxJr').checked, air: wxEl('wbxAir').checked, fast: wxEl('wbxFast').checked });
         wbxRender(getSelectedCity()).catch(() => {});
