@@ -952,6 +952,10 @@
     details.wbx-hw ul {margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.5}
     details.wbx-hw li span {color:var(--mute)}
     .wbx-hw-ok {font-size:13px;color:var(--mute);margin-top:4px}
+    .wbx-hwroads {display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}
+    .wbx-hwroads > span {flex-basis:100%;color:var(--mute);font-size:12px}
+    .wbx-hwroads label {display:inline-flex;align-items:center;gap:4px;min-height:36px}
+    details.wbx-hw li.is-fav b {color:var(--sea)}
     /* 11px未満が残っていた小さな文字 */
     #wxSky #wxTodayPops .wtp-grid span,#nowCard #wxDays .wd-pops span,#nowCard #wxDays .wd-temp small,#nowCard #wxDays .wd-pop-cap,#nowCard #wxDays .wd-pop1 small {font-size:11px}
     /* 現在の天気の欄の警報の印（v22.28） */
@@ -1855,6 +1859,7 @@
         <label><input type="checkbox" checked disabled>高速道路（公式サイトをすぐ開けるボタン。大雪・暴風雪の警報中は注意を表示）</label>
         <label class="wbx-hwkey">高速道路の詳しい情報（鍵を入れた自分の端末だけに、北海道の通行止め・規制の一覧を表示）
           <span class="wbn-row"><input type="password" id="wbxHwKey" autocomplete="off" placeholder="鍵を貼り付け" aria-label="高速道路の鍵"><button type="button" id="wbxHwSave">保存</button></span><span id="wbxHwMsg" class="wbn-note" role="status"></span></label>
+        <div class="wbx-hwroads" id="wbxHwRoads" aria-label="よく通る路線"><span>よく通る路線（★を付けて先に表示）</span></div>
         <label><input type="checkbox" id="wbxJr">JR北海道の運行状況（地域ごとの遅れ・運休の有無）</label>
         <label><input type="checkbox" id="wbxAir">空港（新千歳・丘珠のフライト情報を開くボタン）</label>
         <label><input type="checkbox" id="wbxFast" checked>表示を速くする（気象庁のデータを裏方からまとめて受け取る）</label>
@@ -3752,7 +3757,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.40 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.41 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -17717,7 +17722,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.40';
+    const BOARD_VERSION = 'v22.41';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -18830,19 +18835,41 @@
       if (r && r.ok) { wbxState.hw = r; wbxState.hwAt = Date.now(); }
       return r;
     }
+    // よく通る路線（この端末だけに保存）
+    const WBX_HW_ROADS = 'wb_hw_roads_v1';
+    const WBX_HW_ROAD_LIST = ['道央道', '札樽道', '道東道', '後志道', '深川留萌道', '日高道', '旭川紋別道'];
+    const wbxHwRoads = () => { try { return JSON.parse(localStorage.getItem(WBX_HW_ROADS) || '[]'); } catch (e) { return []; } };
+    // 同じ区間の上り・下り（A→B と B→A）で、種類と理由が同じものは1行にまとめる
+    function wbxHwMerge(items) {
+      const out = [];
+      items.forEach((it) => {
+        const ends = String(it.title).split('→').map((x) => x.trim());
+        const key = ends.length === 2 ? [it.label, it.road, it.reason, [...ends].sort().join('|')].join('#') : null;
+        const hit = key && out.find((x) => x.key === key && x.title !== it.title);
+        if (hit) { hit.title = `${hit.ends[0]}↔${hit.ends[1]}`; hit.dir = '上下線'; hit.both = true; return; }
+        out.push({ ...it, key, ends });
+      });
+      return out;
+    }
     function wbxHwHtml(r) {
       if (!r) return '<p class="wbx-note">高速道路の情報を取得できませんでした</p>';
       if (!r.ok) return `<p class="wbx-note">${escapeHtml(r.error || '取得できませんでした')}</p>`;
       const at = new Date(r.at);
       if (!r.items.length) return `<p class="wbx-hw-ok">北海道の高速道路：通行止め・規制の情報はありません（${fmtClock(at)} 時点）</p>`;
+      const fav = new Set(wbxHwRoads());
       const groups = new Map();
       r.items.forEach((it) => { if (!groups.has(it.label)) groups.set(it.label, { lv: it.lv, list: [] }); groups.get(it.label).list.push(it); });
       const rows = [...groups.entries()].map(([label, g]) => {
-        const items = g.list.slice(0, 8).map((it) => `<li><b>${escapeHtml(it.road)}</b> ${escapeHtml(it.title)}${it.dir ? `（${escapeHtml(it.dir)}）` : ''}${it.reason ? ` <span>${escapeHtml(it.reason)}</span>` : ''}</li>`).join('');
-        const more = g.list.length > 8 ? `<li class="wbx-note">ほか${g.list.length - 8}件</li>` : '';
-        return `<details class="wbx-hw lv${g.lv}"${g.lv >= 3 ? ' open' : ''}><summary>${escapeHtml(label)} ${g.list.length}件</summary><ul>${items}${more}</ul></details>`;
+        const list = wbxHwMerge(g.list).map((it, i) => ({ ...it, fav: fav.has(it.road), i }))
+          .sort((x, y) => (y.fav - x.fav) || (x.i - y.i));
+        const nFav = list.filter((x) => x.fav).length;
+        const items = list.slice(0, 8).map((it) => `<li${it.fav ? ' class="is-fav"' : ''}>${it.fav ? '★ ' : ''}<b>${escapeHtml(it.road)}</b> ${escapeHtml(it.title)}${it.dir ? `（${escapeHtml(it.dir)}）` : ''}${it.reason ? ` <span>${escapeHtml(it.reason)}</span>` : ''}</li>`).join('');
+        const more = list.length > 8 ? `<li class="wbx-note">ほか${list.length - 8}件</li>` : '';
+        const open = g.lv >= 3 || nFav > 0;
+        return `<details class="wbx-hw lv${g.lv}"${open ? ' open' : ''}><summary>${escapeHtml(label)} ${list.length}件${nFav ? `（★よく通る路線 ${nFav}件）` : ''}</summary><ul>${items}${more}</ul></details>`;
       }).join('');
-      return `<p class="wbx-note">北海道の高速道路（${fmtClock(at)} 時点）</p>${rows}`;
+      const favNote = fav.size ? `★はよく通る路線（${[...fav].join('・')}）` : 'よく通る路線は「通知・観測の記録」の表示の欄で選べます';
+      return `<p class="wbx-note">北海道の高速道路（${fmtClock(at)} 時点）・同じ区間の上り下りは1行にまとめています。${escapeHtml(favNote)}</p>${rows}`;
     }
     async function wbxTraffic() {
       if (wbxState.traffic && Date.now() - wbxState.trafficAt < 3 * 60 * 1000) return wbxState.traffic;
@@ -18912,6 +18939,21 @@
       wxEl('wbxAir').checked = opt.air;
       wxEl('wbxFast').checked = opt.fast;
       wxEl('wbxHwKey').value = wbxHwKey();
+      {
+        const box = wxEl('wbxHwRoads'), cur = new Set(wbxHwRoads());
+        WBX_HW_ROAD_LIST.forEach((name) => {
+          const lab = document.createElement('label'), cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.value = name; cb.checked = cur.has(name);
+          cb.addEventListener('change', () => {
+            const sel = [...box.querySelectorAll('input:checked')].map((x) => x.value);
+            try { localStorage.setItem(WBX_HW_ROADS, JSON.stringify(sel)); } catch (e) { /* noop */ }
+            const el = wxEl('wbxHwBody');
+            if (el && wbxState.hw) el.innerHTML = wbxHwHtml(wbxState.hw);
+          });
+          lab.append(cb, name);
+          box.append(lab);
+        });
+      }
       wxEl('wbxHwSave').addEventListener('click', async () => {
         const v = wxEl('wbxHwKey').value.trim();
         try { if (v) localStorage.setItem(WBX_HW_KEY, v); else localStorage.removeItem(WBX_HW_KEY); } catch (e) { /* noop */ }
