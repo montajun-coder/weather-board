@@ -926,6 +926,11 @@
       html:not(.simple-mode) #cityButtons .city-pick .wx-glyph {width:20px;height:18px}
       html:not(.simple-mode) #cityButtons .city-pin {top:50%;transform:translateY(-50%)}
     }
+
+    /* 警報の見出し（v22.38） */
+    #jmaWarningHeadline {display:flex;flex-direction:column;gap:3px;margin:0 0 8px;padding:8px 10px;border-left:3px solid #d0213f;background:color-mix(in srgb,#d0213f 7%,transparent);border-radius:0 8px 8px 0;font-size:13px;line-height:1.55;color:var(--ink)}
+    #jmaWarningHeadline[hidden] {display:none}
+    #jmaWarningHeadline b {font-size:12px;color:var(--mute)}
     /* 11px未満が残っていた小さな文字 */
     #wxSky #wxTodayPops .wtp-grid span,#nowCard #wxDays .wd-pops span,#nowCard #wxDays .wd-temp small,#nowCard #wxDays .wd-pop-cap,#nowCard #wxDays .wd-pop1 small {font-size:11px}
     /* 現在の天気の欄の警報の印（v22.28） */
@@ -2138,6 +2143,7 @@
             <span id="jmaWarningBadges" aria-live="polite">警報・注意報を確認中…</span>
           </summary>
           <div class="wx-more">
+            <p id="jmaWarningHeadline" hidden></p>
             <div class="flex flex-wrap justify-between gap-1"><span id="jmaWarningAreaBadge"></span><span id="jmaWarningTime"></span></div>
             <div class="wx-links">
               <a id="currentJmaWarningLink" href="https://www.jma.go.jp/bosai/warning/" target="_blank" rel="noopener noreferrer">気象庁の発表を確認 ↗</a>
@@ -3713,7 +3719,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.37 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.38 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6393,7 +6399,16 @@
       });
 
       const active = Object.values(byCode).sort((a, b) => b.level - a.level || a.code.localeCompare(b.code));
-      return { active, latestReportDt };
+      // 気象台の見出し：この地域に発表中・継続中の種類がある発表の見出しだけ（新しい順・重複なし）
+      const headlines = [];
+      [...orderedReports].reverse().forEach((rep) => {
+        const list = rep.warning?.[target.itemKey] || rep[target.itemKey] || [];
+        const found = Array.isArray(list) && list.find((item) => item && String(item.areaCode) === String(target.areaCode));
+        if (!found || !Array.isArray(found.kinds) || !found.kinds.some((k) => k && /^(発表|継続)$/.test(String(k.status || '')) && byCode[String(k.code || '').padStart(2, '0')])) return;
+        const h = String(rep.headlineText || '').replace(/\s+/g, ' ').trim();
+        if (h && !/解除します/.test(h) && !headlines.some((x) => x.text === h)) headlines.push({ text: h, at: rep.reportDatetime || rep.head?.reportDateTime || '' });
+      });
+      return { active, latestReportDt, headlines: active.length ? headlines.slice(0, 3) : [] };
     }
 
     /* ===== 気象庁ページへのリンクを選択中の地点に合わせる =====
@@ -6492,6 +6507,21 @@
       }));
     }
 
+    // 気象台が警報・注意報に付ける見出し（「〇日夕方まで暴風雪に警戒」など、いつまで・何に注意かが書かれる）
+    function renderJmaWarningHeadlines(list) {
+      const box = wxEl('jmaWarningHeadline');
+      if (!box) return;
+      if (!list || !list.length) { box.hidden = true; box.replaceChildren(); return; }
+      const cap = document.createElement('b');
+      cap.textContent = '📣 気象台の見出し';
+      box.replaceChildren(cap, ...list.map((h) => {
+        const p = document.createElement('span');
+        const dt = new Date(h.at);
+        p.textContent = h.text + (Number.isFinite(dt.getTime()) ? `（${dt.getMonth() + 1}/${dt.getDate()} ${fmtClock(dt)}）` : '');
+        return p;
+      }));
+      box.hidden = false;
+    }
     async function updateJmaWarningBox(city) {
       const seq = ++jmaWarningRenderSeq;
       const areaEl = wxEl('jmaWarningAreaBadge'), timeEl = wxEl('jmaWarningTime');
@@ -6502,6 +6532,7 @@
       wxNotices(city,'warning',[]);
       warningCheck={city:city.id,state:'busy'};
       wxShowWarnings('pending',['警報・注意報を確認中…']);
+      renderJmaWarningHeadlines([]);
       try {
         const areaData = await fetchJmaAreaTable();
         if (seq !== jmaWarningRenderSeq) return;
@@ -6517,7 +6548,8 @@
         const reports = await fetchJmaWarningsForOffice(target.officeCode);
         if (seq !== jmaWarningRenderSeq) return;
         warningCheck={city:city.id,at:jmaWarningCache[target.officeCode]?.fetchedAt};
-        const { active, latestReportDt } = extractActiveJmaWarnings(reports, target);
+        const { active, latestReportDt, headlines } = extractActiveJmaWarnings(reports, target);
+        renderJmaWarningHeadlines(headlines);
         if(latestReportDt)wxNewWarnings(city,target,active,latestReportDt);
         const dt = new Date(latestReportDt);
         if (Number.isFinite(dt.getTime())) {
@@ -12565,7 +12597,9 @@
         li.append(b, t);
         return li;
       }));
-      document.getElementById('wxOverviewAiMeta').textContent = 'AI による要点（下の気象台の文章から作成）。正確な内容は本文をご確認ください。';
+      document.getElementById('wxOverviewAiMeta').textContent = r.checked
+        ? 'AI による要点（下の気象台の文章から作成・数字は本文と照合済み）。正確な内容は本文をご確認ください。'
+        : 'AI による要点（下の気象台の文章から作成）。正確な内容は本文をご確認ください。';
       box.hidden = false;
     }
 
@@ -17520,7 +17554,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.37';
+    const BOARD_VERSION = 'v22.38';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -18677,7 +18711,7 @@
       }
       wxEl('wbHitokotoText').textContent = r.text;
       const at = new Date(r.at);
-      wxEl('wbHitokotoMeta').textContent = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} 作成・AI（気象庁の発表から）`;
+      wxEl('wbHitokotoMeta').textContent = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} 作成・AI（気象庁の発表から${r.checked ? '・数字照合済み' : ''}）`;
       hk.hidden = false;
       if (st) st.textContent = '';
     }

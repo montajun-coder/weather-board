@@ -151,6 +151,22 @@ function activeWarnings(reports, place) {
     });
   return Object.values(byCode).sort((a, b) => b.level - a.level || a.code.localeCompare(b.code));
 }
+// 気象台の見出し（いつまで・何に注意かが書かれる）。この地域に発表中・継続中の種類がある発表だけ
+function warnHeadlines(reports, place, active) {
+  if (!active.length) return [];
+  const codes = new Set(active.map((x) => x.code));
+  const out = [];
+  [...(Array.isArray(reports) ? reports : [reports])].filter((r) => r && typeof r === "object")
+    .sort((a, b) => String(b.reportDatetime || "").localeCompare(String(a.reportDatetime || "")))
+    .forEach((rep) => {
+      const list = rep.warning?.[place.itemKey] || rep[place.itemKey] || [];
+      const found = Array.isArray(list) && list.find((it) => it && String(it.areaCode) === String(place.areaCode));
+      if (!found || !Array.isArray(found.kinds) || !found.kinds.some((k) => k && /^(発表|継続)$/.test(String(k.status || "")) && codes.has(String(k.code || "").padStart(2, "0")))) return;
+      const h = String(rep.headlineText || "").replace(/\s+/g, " ").trim();
+      if (h && !/解除します/.test(h) && !out.includes(h)) out.push(h);
+    });
+  return out.slice(0, 3);
+}
 async function checkWarnings(st, subs) {
   const byOffice = {};
   for (const [key, rec] of subs) {
@@ -495,6 +511,49 @@ async function gemini(key, prompt, cfg = {}) {
   return { text: "", model: "" };
 }
 
+// ---------------- AI の文章の点検 ----------------
+// AI には予報を作らせず、気象庁の発表を言い換えさせるだけ。保存する前に機械的に確かめる。
+//  1) 数字の照合：AI の文章の数字が、材料（気象庁の発表）にすべてあるか（全角・半角、先頭の0、符号は区別しない）
+//  2) 言い過ぎ：気象庁が使わない言い切り（安全・大丈夫・心配ない・必ず など）がないか
+//  3) 警報：警報・注意報が出ているのに触れていない文章は出さない（ひとことのみ）
+const toHalf = (s) => String(s || "").replace(/[０-９．－]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+const numsIn = (s) => (toHalf(s).match(/\d+(?:\.\d+)?/g) || []).map((x) => String(Number(x)));
+const AI_NG = /(安全です|安全でしょう|安全なので|大丈夫|心配(は|も)?(あり|いり)ません|心配(は|も)?(ない|なし|無用|不要)|問題(は)?(ありません|ない|なし)|絶対|必ず|確実に)/;
+function aiCheck(text, source, opt = {}) {
+  const reasons = [];
+  const allowed = new Set([...numsIn(source), ...(opt.extraNums || []).map((x) => String(Number(x)))]);
+  const bad = [...new Set(numsIn(text).filter((n) => !allowed.has(n)))];
+  if (bad.length) reasons.push(`発表にない数字：${bad.join("・")}`);
+  const ng = String(text || "").match(AI_NG);
+  if (ng) reasons.push(`言い過ぎの表現：${ng[0]}`);
+  if (opt.warns && opt.warns.length) {
+    const heads = opt.warns.map((w) => String(w).replace(/(特別警報|危険警報|警報|注意報)$/, "")).filter(Boolean);
+    if (!heads.some((h) => String(text).includes(h))) reasons.push("警報・注意報に触れていない");
+  }
+  return { ok: !reasons.length, reasons };
+}
+// 弾いた文章は最後の30件だけ残す（/api/ai-log で見られる。中身は公開の気象情報だけ）
+async function aiReject(st, kind, reasons, text) {
+  const log = (await st.get("ai:rejects")) || [];
+  log.unshift({ at: Date.now(), kind, reasons, text: String(text || "").slice(0, 300) });
+  await st.put("ai:rejects", log.slice(0, 30));
+}
+// 作る → 点検 → だめなら理由を伝えて1回だけ作り直す → それでもだめなら出さない
+async function aiWrite(st, key, kind, prompt, cfg, parse, source, opt = {}) {
+  let last = { reasons: [] }, text = "";
+  for (let i = 0; i < 2; i++) {
+    const g = await gemini(key, i ? prompt + `\n\n【前回の出力は使えませんでした】理由：${last.reasons.join("、")}。材料にある数字と言葉だけで書き直してください。` : prompt, cfg);
+    if (!g.text) return { ok: false, error: "AI の文章を作れませんでした" };
+    const out = parse(g.text);
+    if (!out) { last = { reasons: ["形式が正しくない"] }; text = g.text; continue; }
+    text = out.plain;
+    last = aiCheck(out.plain, source, opt);
+    if (last.ok) return { ok: true, value: out.value, model: g.model, retried: i > 0 };
+  }
+  await aiReject(st, kind, last.reasons, text).catch(() => {});
+  return { ok: false, error: "AI の文章が気象庁の発表と合わなかったため表示しません", rejected: true, reasons: last.reasons };
+}
+
 // ---------------- 天気概況の3行要約（AI） ----------------
 // 気象台の発表（1日3回ほど）ごとに1回だけ作り、発表が変わるまで全員で使い回す
 const OV_WHEN = ["今日", "今夜", "明日", "あさって"];
@@ -505,7 +564,7 @@ async function overview(st, env, office) {
   const src = await cachedJson(`${JMA}/forecast/data/overview_forecast/${office}.json`, 300);
   const text = String(src.text || "").replace(/\s+/g, " ").trim();
   if (!text) return { ok: false, error: "概況の本文がありません" };
-  const ck = `ov:v2:${office}:${src.reportDatetime}`;
+  const ck = `ov:v3:${office}:${src.reportDatetime}`;
   const hit = await st.get(ck);
   if (hit) return { ok: true, ...hit, cached: true };
   const rd = new Date(src.reportDatetime), hour = isNaN(rd) ? 12 : jstParts(rd.getTime()).mins / 60;
@@ -518,14 +577,16 @@ async function overview(st, env, office) {
     "■ 本文（" + (src.publishingOffice || "") + "）",
     text.slice(0, 2500),
   ].join("\n");
-  const g = await gemini(key, prompt, { maxOutputTokens: 400, responseMimeType: "application/json" });
-  let lines = [];
-  try {
-    const arr = JSON.parse(g.text.replace(/^```(?:json)?|```$/g, "").trim());
-    lines = (Array.isArray(arr) ? arr : []).filter((x) => x && OV_WHEN.includes(x.when) && x.text).slice(0, 3).map((x) => ({ when: x.when, text: String(x.text).replace(/\s+/g, " ").slice(0, 60) }));
-  } catch (e) {}
-  if (!lines.length) return { ok: false, error: "AI の要約を作れませんでした" };
-  const rec = { lines, model: g.model, at: Date.now(), report: src.reportDatetime, office: src.publishingOffice || "" };
+  const parse = (raw) => {
+    try {
+      const arr = JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim());
+      const lines = (Array.isArray(arr) ? arr : []).filter((x) => x && OV_WHEN.includes(x.when) && x.text).slice(0, 3).map((x) => ({ when: x.when, text: String(x.text).replace(/\s+/g, " ").slice(0, 60) }));
+      return lines.length ? { value: lines, plain: lines.map((x) => x.text).join(" ") } : null;
+    } catch (e) { return null; }
+  };
+  const w = await aiWrite(st, key, "overview", prompt, { maxOutputTokens: 400, responseMimeType: "application/json" }, parse, text + " " + String(src.reportDatetime || ""));
+  if (!w.ok) return w;
+  const rec = { lines: w.value, model: w.model, at: Date.now(), report: src.reportDatetime, office: src.publishingOffice || "", checked: true };
   await st.put(ck, rec);
   return { ok: true, ...rec };
 }
@@ -542,7 +603,7 @@ async function hitokoto(st, env, q) {
   const warns = wr ? activeWarnings(wr, place) : [];
   const now = jstParts();
   const half = now.mins < 12 * 60 ? "am" : now.mins < 17 * 60 ? "pm" : "ev";
-  const ck = `hk:${office}:${place.c10Code}:${place.amedas}:${now.day}:${half}:${warns.map((w) => w.code).join(",")}`;
+  const ck = `hk2:${office}:${place.c10Code}:${place.amedas}:${now.day}:${half}:${warns.map((w) => w.code).join(",")}`;
   const hit = await st.get(ck);
   if (hit && Date.now() - hit.at < 30 * 60e3) return { ok: true, ...hit, cached: true };
   // 材料：予報・降水確率・気温・警報・アメダスの今の値
@@ -565,19 +626,23 @@ async function hitokoto(st, env, q) {
     } catch (e) {}
   }
   lines.push("警報・注意報: " + (warns.length ? warns.map((w) => w.name).join("・") : "なし"));
+  const heads = wr ? warnHeadlines(wr, place, warns) : [];
+  if (heads.length) lines.push("警報の見出し（気象台）: " + heads.join(" ／ "));
   const prompt = [
     `あなたは北海道の地質調査会社で使う天気ボードの案内役です。${place.areaLabel || place.name}の「今日のひとこと」を書いてください。`,
     `今は日本時間 ${now.day} ${String(Math.floor(now.mins / 60)).padStart(2, "0")}時台です。`,
-    "【書き方】1〜2文、全体で60字以内。現場作業・通勤の目線で、いちばん気をつけることを先に書く（雨・雪の時間帯、路面、風、気温の急変など）。警報があれば必ず触れる。",
+    "【書き方】1〜2文、全体で60字以内。現場作業・通勤の目線で、いちばん気をつけることを先に書く（雨・雪の時間帯、路面、風、気温の急変など）。警報があれば必ず触れ、見出しに「いつまで」があればそれも書く。",
     "【ルール】下の材料にないことは書かない。数字は材料どおり。断定しすぎず、「〜の見込み」「〜に注意」で書く。挨拶・絵文字・前置きは書かない。",
     "",
     "■ 材料（気象庁）",
     ...lines,
   ].join("\n");
-  const g = await gemini(key, prompt, { maxOutputTokens: 200 });
-  const text = g.text.replace(/\s*\n+\s*/g, " "), model = g.model;
-  if (!text) return { ok: false, error: "AI のひとことを作れませんでした" };
-  const rec = { text: text.slice(0, 120), model, at: Date.now(), warns: warns.map((w) => w.name) };
+  const parse = (raw) => { const t = raw.replace(/\s*\n+\s*/g, " ").trim().slice(0, 120); return t ? { value: t, plain: t } : null; };
+  // 今の日付・時刻の数字（「20日」「15時台」など）は材料の外でも使ってよい
+  const hh = Math.floor(now.mins / 60), [, mo, dd] = now.day.split("-").map(Number);
+  const w = await aiWrite(st, key, "hitokoto", prompt, { maxOutputTokens: 200 }, parse, lines.join("\n"), { warns: warns.map((x) => x.name), extraNums: [mo, dd, dd + 1, hh] });
+  if (!w.ok) return w;
+  const rec = { text: w.value, model: w.model, at: Date.now(), warns: warns.map((x) => x.name), checked: true };
   await st.put(ck, rec);
   return { ok: true, ...rec };
 }
@@ -594,6 +659,7 @@ async function handle(request, env) {
   if (p === "/api/traffic") return json(await traffic(), 200, { "Cache-Control": "public, max-age=120" });
   if (p === "/api/hitokoto") return json(await hitokoto(st, env, Object.fromEntries(url.searchParams)), 200, { "Cache-Control": "public, max-age=300" });
   if (p === "/api/overview") return json(await overview(st, env, String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=300" });
+  if (p === "/api/ai-log") return json({ ok: true, what: "点検で弾いた AI の文章（最新30件）", rejects: (await st.get("ai:rejects")) || [] }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/accuracy") {
     const id = String(url.searchParams.get("id") || "");
     if (!/^\d{5}$/.test(id)) return json({ ok: false, error: "地点番号が正しくありません" }, 400);
