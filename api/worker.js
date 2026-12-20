@@ -85,9 +85,18 @@ async function vapidHeader(endpoint, keys) {
 //   SLACK_WEBHOOK（Slack の Incoming Webhook の URL）、GCHAT_WEBHOOK（Google Chat の受信 Webhook の URL）、
 //   RESEND_KEY と MAIL_TO（Resend の API キーと宛先。MAIL_FROM を省くと Resend の試験用の差出人で自分宛てにだけ送れる）
 // 端末が何台あっても同じ内容が重ならないよう、「転送もする」をオンにした端末の通知だけを転送する。
+// Slack・Google Chat の URL は、ボードの通知設定から端末ごとに登録することもできる（裏方の保管庫に保存。リポジトリには残らない）
 let ENV = {};
+let LAST_RELAY = null;
+const SLACK_RE = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_\/-]{10,200}$/;
+const GCHAT_RE = /^https:\/\/chat\.googleapis\.com\/v1\/spaces\/[A-Za-z0-9_-]+\/messages\?[A-Za-z0-9_=&%.-]{10,400}$/;
+function cleanRelayUrls(u) {
+  u = u || {};
+  return { slack: SLACK_RE.test(String(u.slack || "")) ? String(u.slack) : "", gchat: GCHAT_RE.test(String(u.gchat || "")) ? String(u.gchat) : "" };
+}
 const relayTargets = (env = ENV) => ({ slack: !!env.SLACK_WEBHOOK, gchat: !!env.GCHAT_WEBHOOK, mail: !!(env.RESEND_KEY && env.MAIL_TO) });
-async function relay(msg, url, env = ENV) {
+async function relay(msg, url, env = ENV, own = {}) {
+  env = { ...env, SLACK_WEBHOOK: own.slack || env.SLACK_WEBHOOK, GCHAT_WEBHOOK: own.gchat || env.GCHAT_WEBHOOK };
   const text = `${msg.title}\n${msg.body || ""}${url ? `\n${url}` : ""}`;
   const post = (u, body, headers = {}) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json; charset=UTF-8", ...headers }, body: JSON.stringify(body) })
     .then((r) => r.status).catch(() => 0);
@@ -101,7 +110,8 @@ async function relay(msg, url, env = ENV) {
       subject: msg.title, text,
     }, { Authorization: `Bearer ${env.RESEND_KEY}` }).then((x) => ["mail", x]));
   }
-  return Object.fromEntries(await Promise.all(jobs));
+  LAST_RELAY = Object.fromEntries(await Promise.all(jobs));
+  return LAST_RELAY;
 }
 async function sendPush(st, id, rec, msg) {
   const box = (await st.get("msg:" + id)) || [];
@@ -113,7 +123,7 @@ async function sendPush(st, id, rec, msg) {
     headers: { Authorization: await vapidHeader(rec.sub.endpoint, keys), TTL: "21600", Urgency: msg.urgent ? "high" : "normal", "Content-Length": "0" },
   });
   if (res.status === 404 || res.status === 410) { await st.del("sub:" + id); await st.del("msg:" + id); }
-  if (rec.prefs?.relay) await relay(msg, msg.url || rec.page).catch(() => {});
+  if (rec.prefs?.relay) await relay(msg, msg.url || rec.page, ENV, rec.relayUrls || {}).catch(() => {});
   return res.status;
 }
 
@@ -945,6 +955,10 @@ async function handle(request, env) {
     if (!place.officeCode) return json({ ok: false, error: "地点の予報区が分かりません（日本国内の地点を選んでください）" }, 400);
     const samePlace = rec && rec.place?.areaCode === place.areaCode;
     const next = { ...(rec || {}), sub: body.sub, place, prefs: cleanPrefs(body.prefs), page: /^https:\/\//.test(body.page || "") ? String(body.page).slice(0, 200) : "", updated: Date.now(), created: rec?.created || Date.now(), warnState: samePlace ? rec.warnState : null };
+    // 転送先（Slack・Google Chat）：転送をオンにしたときだけ保存。形式が正しくない URL は捨てる
+    const urls = cleanRelayUrls(body.relayUrls);
+    if (next.prefs.relay && (urls.slack || urls.gchat)) next.relayUrls = urls;
+    else if (!next.prefs.relay) delete next.relayUrls;
     // 高速道路の通知は、鍵が合う端末だけ（鍵そのものは保存せず、照合用の値だけ持つ）
     let hwDenied = false;
     if (next.prefs.hw) {
@@ -960,7 +974,7 @@ async function handle(request, env) {
       stations[place.amedas] = Date.now();
       await st.put("stations", stations);
     }
-    return json({ ok: true, id, hwDenied });
+    return json({ ok: true, id, hwDenied, relayOwn: { slack: !!next.relayUrls?.slack, gchat: !!next.relayUrls?.gchat } });
   }
   if (action === "test") {
     if (!rec) return json({ ok: false, error: "この端末の通知が登録されていません。いったんオフにしてからオンにしてください" }, 404);
@@ -970,8 +984,9 @@ async function handle(request, env) {
       msg = await morningMessage(rec, reports);
       msg.title = "🔔 テスト通知：" + msg.title.replace(/^☀\s*/, "");
     } catch (e) { msg = { title: "🔔 テスト通知", body: "通知は届いています（予報の取得には失敗しました）", tag: "test" }; }
+    LAST_RELAY = null;
     const status = await sendPush(st, id, rec, msg);
-    return json({ ok: status >= 200 && status < 300, status, error: status >= 300 ? `通知サービスが受け付けませんでした（HTTP ${status}）` : "" });
+    return json({ ok: status >= 200 && status < 300, status, relay: LAST_RELAY, error: status >= 300 ? `通知サービスが受け付けませんでした（HTTP ${status}）` : "" });
   }
   return json({ ok: false, error: "Not Found" }, 404);
 }

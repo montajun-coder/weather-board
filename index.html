@@ -1564,6 +1564,9 @@
     #wbnBoard label:has(> input[type=checkbox]){flex-wrap:nowrap;align-items:flex-start}
     #wbnBoard label:has(> input[type=checkbox]) > input{margin-top:4px;flex:none}
     #wbnBoard .wbn-sub{display:block;font-size:12px;color:var(--mute);line-height:1.5;margin-top:2px}
+    #wbnBoard .wbn-relay-urls{display:grid;gap:6px;padding-left:28px}
+    #wbnBoard .wbn-relay-urls label{flex-direction:column;align-items:stretch;gap:3px;font-size:13px}
+    #wbnBoard .wbn-relay-urls input{font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);min-width:0}
     #wbnBoard input[type=checkbox]{width:18px;height:18px;accent-color:#026d99}
     #wbnBoard .wbn-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     #wbnBoard small,#wbnBoard .wbn-note{font-size:12px;color:var(--mute);line-height:1.6}
@@ -1854,6 +1857,11 @@
         <label><input type="checkbox" id="wbnHw"><span>よく通る高速道路の通行止め<small class="wbn-sub">通行止め・IC閉鎖・チェーン規制の発生と解除。路線は下の「🧭 表示」の「よく通る路線」（選ばなければ北海道の全路線）。高速道路の鍵を入れた端末だけ</small></span></label>
         <label>明日の現場 <select id="wbnSite" aria-label="明日の現場の目安を送る時刻"><option value="" selected>送らない</option><option>16:00</option><option>17:00</option><option>18:00</option><option>19:00</option><option>20:00</option></select> に、現場タブの基準で明日の作業目安を知らせる</label>
         <label><input type="checkbox" id="wbnRelay"><span>この端末に届く通知を、メール・Slack・Google Chat にも送る<small class="wbn-sub" id="wbnRelayNote">送り先の設定を確認中…</small></span></label>
+        <div class="wbn-relay-urls">
+          <label>Slack の Webhook URL<input type="password" id="wbnSlackUrl" autocomplete="off" placeholder="https://hooks.slack.com/services/…"></label>
+          <label>Google Chat の Webhook URL<input type="password" id="wbnGchatUrl" autocomplete="off" placeholder="https://chat.googleapis.com/v1/spaces/…"></label>
+          <p class="wbn-sub">URL はこの端末と裏方の保管庫にだけ保存し、設定の書き出しにも含めません。知っている人はだれでも投稿できるので、ほかの人に見せないでください。</p>
+        </div>
         <div class="wbn-row"><button type="button" id="wbnTest">テスト通知を送る</button></div>
         <p class="wbn-note">10分ごとに気象庁の発表を確認して知らせます。通知はこのボードの裏方（Cloudflare）から届き、登録するのは通知の宛先と地点だけです。iPhone はホーム画面に追加したボードからのみ使えます。発表内容は気象庁でご確認ください。</p>
       </section>
@@ -3762,7 +3770,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.43 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.44 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -17727,7 +17735,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.43';
+    const BOARD_VERSION = 'v22.44';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -18570,12 +18578,7 @@
       wxEl('wbnSite').value = prefs.site || '';
       wxEl('wbnHw').checked = !!prefs.hw && !!wbxHwKey();
       wxEl('wbnRelay').checked = !!prefs.relay;
-      wbnApi('/api/relay-status').then((r) => {
-        const t = r && r.ok ? r.targets : null, note = wxEl('wbnRelayNote');
-        if (!t) { note.textContent = '送り先の設定を確認できませんでした'; return; }
-        const names = [t.mail && 'メール', t.slack && 'Slack', t.gchat && 'Google Chat'].filter(Boolean);
-        note.textContent = names.length ? `送り先：${names.join('・')}。同じ内容が重ならないよう、オンにするのは1台だけにしてください` : '送り先がまだ設定されていません（Cloudflare のシークレットに設定すると使えます）';
-      }).catch(() => {});
+wbnRelayNote();
       wxEl('wbnHw').disabled = !wbxHwKey();
       wxEl('wbnSnowMin').value = String(prefs.snowMin || ([1, 3, 5, 10, 15, 20].includes(snowLimit) ? snowLimit : 5));
       wbnFillCities('wbnCity', saved.cityId || getSelectedCity()?.id);
@@ -18588,6 +18591,20 @@
       test.disabled = !on;
       if (Notification.permission === 'denied') { wbnStatus('通知がブロックされています。ブラウザのサイト設定で通知を許可してください', true); return; }
       wbnStatus(on ? `オン：${saved.placeLabel || '登録した地点'}（${saved.at ? new Date(saved.at).toLocaleDateString('ja-JP') + ' 登録' : ''}）` : 'オフ：この端末には通知しません');
+    }
+    // Slack・Google Chat の転送先（この端末に保存。設定の書き出しには含めない）
+    const WBN_RELAY_KEY = 'wb_relay_urls_v1';
+    const SLACK_URL_RE = /^https:\/\/hooks\.slack\.com\/services\/\S{10,}$/;
+    const GCHAT_URL_RE = /^https:\/\/chat\.googleapis\.com\/v1\/spaces\/\S{10,}$/;
+    function wbnRelayUrls() { try { return JSON.parse(localStorage.getItem(WBN_RELAY_KEY) || '{}'); } catch (e) { return {}; } }
+    function wbnRelayNote(own) {
+      const note = wxEl('wbnRelayNote');
+      wbnApi('/api/relay-status').then((r) => {
+        const t = r && r.ok ? r.targets : {};
+        const u = own || wbnRelayUrls();
+        const names = [t.mail && 'メール', (t.slack || u.slack) && 'Slack', (t.gchat || u.gchat) && 'Google Chat'].filter(Boolean);
+        note.textContent = names.length ? `送り先：${names.join('・')}。同じ内容が重ならないよう、オンにするのは1台だけにしてください` : '送り先がまだありません。下に Slack か Google Chat の Webhook URL を貼ってください';
+      }).catch(() => { note.textContent = '送り先の設定を確認できませんでした'; });
     }
     async function wbnSubscribe() {
       const city = cities.find((c) => c.id === wxEl('wbnCity').value) || getSelectedCity();
@@ -18603,7 +18620,8 @@
         sub = await cur.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wbnKeyBytes(k.key) });
       }
       const prefs = wbnPrefsFromForm();
-      const r = await wbnApi('/api/push/subscribe', { sub: sub.toJSON(), place, prefs, page: location.href.split('#')[0], hwKey: prefs.hw ? wbxHwKey() : '' });
+      const relayUrls = wbnRelayUrls();
+      const r = await wbnApi('/api/push/subscribe', { sub: sub.toJSON(), place, prefs, page: location.href.split('#')[0], hwKey: prefs.hw ? wbxHwKey() : '', relayUrls: prefs.relay ? relayUrls : {} });
       if (!r.ok) throw new Error(r.error || '登録できませんでした');
       if (r.hwDenied) { prefs.hw = false; setTimeout(() => wbnStatus('高速道路の通知は、鍵が確認できなかったため登録しませんでした', true), 0); }
       wbnSave({ ...wbnLoad(), on: true, cityId: city.id, placeLabel: place.areaLabel, prefs, at: Date.now(), v37: true });
@@ -18636,7 +18654,9 @@
       if (!cur?.sub) { wbnStatus('この端末の通知が登録されていません', true); return; }
       wbnStatus('テスト通知を送っています…');
       const r = await wbnApi('/api/push/test', { endpoint: cur.sub.endpoint }).catch((e) => ({ ok: false, error: e.message }));
-      wbnStatus(r.ok ? 'テスト通知を送りました。数秒以内に届きます' : (r.error || '送れませんでした'), !r.ok);
+      const name = { slack: 'Slack', gchat: 'Google Chat', mail: 'メール' };
+      const rel = r.relay ? Object.entries(r.relay).map(([k, v]) => `${name[k] || k}：${v >= 200 && v < 300 ? '送信しました' : `失敗（${v || '通信できません'}）`}`).join('、') : '';
+      wbnStatus((r.ok ? 'テスト通知を送りました。数秒以内に届きます' : (r.error || '送れませんでした')) + (rel ? `／${rel}` : ''), !r.ok);
     }
 
     // ---- 観測の記録 ----
@@ -18785,6 +18805,22 @@
       wxEl('wbnToggle').addEventListener('click', wbnToggle);
       wxEl('wbnTest').addEventListener('click', wbnTest);
       ['wbnCity', 'wbnWarn', 'wbnAdvisory', 'wbnQuake', 'wbnQuakeMin', 'wbnMorning', 'wbnSnow', 'wbnSnowMin', 'wbnSite', 'wbnHw', 'wbnRelay'].forEach((id) => wxEl(id).addEventListener('change', wbnPrefsChanged));
+      {
+        const u = wbnRelayUrls();
+        wxEl('wbnSlackUrl').value = u.slack || '';
+        wxEl('wbnGchatUrl').value = u.gchat || '';
+        const saveUrls = () => {
+          const slack = wxEl('wbnSlackUrl').value.trim(), gchat = wxEl('wbnGchatUrl').value.trim();
+          if (slack && !SLACK_URL_RE.test(slack)) { wbnStatus('Slack の URL は https://hooks.slack.com/services/ で始まるものを貼ってください', true); return; }
+          if (gchat && !GCHAT_URL_RE.test(gchat)) { wbnStatus('Google Chat の URL は https://chat.googleapis.com/v1/spaces/ で始まるものを貼ってください', true); return; }
+          try { localStorage.setItem(WBN_RELAY_KEY, JSON.stringify({ slack, gchat })); } catch (e) { /* noop */ }
+          if ((slack || gchat) && !wxEl('wbnRelay').checked) wxEl('wbnRelay').checked = true;
+          wbnRelayNote({ slack, gchat });
+          wbnPrefsChanged();
+        };
+        wxEl('wbnSlackUrl').addEventListener('change', saveUrls);
+        wxEl('wbnGchatUrl').addEventListener('change', saveUrls);
+      }
       wxEl('wbnStation').addEventListener('change', wbnShowHistory);
       document.querySelectorAll('[data-wbndays]').forEach((b) => b.addEventListener('click', () => {
         wbnState.days = Number(b.dataset.wbndays);
