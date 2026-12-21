@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>お天気・防災・暮らしの情報ボード | Weather Info Board</title>
+  <title>天気・防災・現場ボード | Weather Info Board</title>
   <!-- ホーム画面アプリ（PWA） -->
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#0b1a2e" />
@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="天気ボード" />
+  <meta name="apple-mobile-web-app-title" content="天気・防災・現場" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!-- 外部のフォント・地図部品は表示を止めないよう後から読む（届かなくても端末の文字で表示し、地図だけ使えなくなる） -->
@@ -2030,7 +2030,7 @@
       <div class="flex flex-row items-center justify-between gap-2.5">
         <div class="min-w-0">
           <div class="simple-hide flex items-center gap-2 flex-wrap">
-            <h1 class="text-base min-[380px]:text-lg sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight"><span class="sm:hidden">お天気・防災ボード</span><span class="hidden sm:inline">お天気・防災・暮らしの情報ボード</span></h1>
+            <h1 class="text-base min-[380px]:text-lg sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight"><span class="sm:hidden">天気・防災・現場</span><span class="hidden sm:inline">天気・防災・現場ボード</span></h1>
           </div>
           <div class="simple-only flex items-center gap-2 flex-wrap">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-sky-600 text-white shrink-0"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2"/></svg> 簡易版</span>
@@ -3810,7 +3810,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.47 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.48 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -18065,7 +18065,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.47';
+    const BOARD_VERSION = 'v22.48';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

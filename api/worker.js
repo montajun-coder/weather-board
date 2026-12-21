@@ -105,7 +105,7 @@ async function relay(msg, url, env = ENV, own = {}) {
   if (env.GCHAT_WEBHOOK) jobs.push(post(env.GCHAT_WEBHOOK, { text }).then((x) => ["gchat", x]));
   if (env.RESEND_KEY && env.MAIL_TO) {
     jobs.push(post("https://api.resend.com/emails", {
-      from: env.MAIL_FROM || "天気ボード <onboarding@resend.dev>",
+      from: env.MAIL_FROM || "天気・防災・現場ボード <onboarding@resend.dev>",
       to: String(env.MAIL_TO).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 3),
       subject: msg.title, text,
     }, { Authorization: `Bearer ${env.RESEND_KEY}` }).then((x) => ["mail", x]));

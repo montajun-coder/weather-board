@@ -7,7 +7,7 @@
    - キャッシュ名は SW_VERSION から一元的に決まる。ライブラリやアイコンを差し替えたら
      SW_VERSION を上げる（例: 'v2' -> 'v3'）こと。activate 時に旧世代の wb-* キャッシュは
      すべて削除されるので、古いファイルが端末に残り続けることはない。 */
-const SW_VERSION = 'v2';
+const SW_VERSION = 'v3';
 const SHELL_CACHE = `wb-shell-${SW_VERSION}`;
 const LIB_CACHE = `wb-libs-${SW_VERSION}`;
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
