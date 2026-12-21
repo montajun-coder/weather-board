@@ -738,6 +738,25 @@
     .wx-src b {display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:11px;border:1px solid currentColor}
     .wx-check tbody th small.wx-check-note {font-weight:400;color:var(--mute);font-style:normal}
     .wx-th-list {margin-top:6px}
+    .wb-crit {padding-top:10px;font-size:13px;color:var(--ink)}
+    .wb-crit-lead {margin:0 0 6px;line-height:1.6}
+    .wb-crit-help {margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
+    .wb-crit-sub {margin:10px 0 4px;font-size:12px;font-weight:700}
+    .wb-crit-btn {padding:5px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:600;color:var(--ink);background:transparent}
+    .wb-crit-off {color:#be123c}
+    .dark .wb-crit-off {color:#fda4af}
+    .wb-crit-row {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .wb-crit-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}
+    .wb-crit label {display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
+    .wb-crit input,.wb-crit select {font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);min-width:0}
+    .wb-crit select option {color:#0f172a}
+    .wb-crit-rules {display:grid;gap:6px}
+    .wb-crit-rule {display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;border:1px solid var(--line);border-radius:9px;border-left:3px solid #be185d}
+    .wb-crit-rule input[data-r=value] {width:76px}
+    .wb-crit-rule input[data-r=memo] {flex:1 1 180px}
+    .wb-crit-rule button {font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;color:#be123c}
+    .wb-crit-unit {font-size:12px;color:var(--mute);min-width:1.5em}
+    .wb-th-site input {border-color:#be185d!important;box-shadow:inset 3px 0 0 #be185d}
     .wx-th-list textarea {width:100%;font-size:12px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
     .wx-day-checks {margin:6px 0 4px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
     .wx-day-checks summary {cursor:pointer;font-size:13px;font-weight:600}
@@ -3530,6 +3549,7 @@
           <div id="siteWorkDays" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
           <details class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 px-3.5 py-2.5">
             <summary class="text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M11 16v4"/></svg> 判定基準を変更</summary>
+            <div id="siteCritBox" class="wb-crit"></div>
             <div id="siteThresholdForm" class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-3"></div>
             <div class="flex items-center gap-2 pt-2.5">
               <button type="button" id="siteThresholdResetBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">初期値に戻す</button>
@@ -3810,7 +3830,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.48 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.49 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -11907,7 +11927,8 @@
         simpleMode,
         cities,
         roadLiveCameras,
-        workThresholds
+        workThresholds,
+        siteCriteria
       };
     }
 
@@ -12032,6 +12053,10 @@
         if (parsed.workThresholds && typeof parsed.workThresholds === 'object') {
           workThresholds = sanitizeWorkThresholds(parsed.workThresholds);
           saveWorkThresholds();
+        }
+        if (parsed.siteCriteria && typeof parsed.siteCriteria === 'object') {
+          siteCriteria = sanitizeSiteCriteria(parsed.siteCriteria);
+          saveSiteCriteria();
         }
         if (parsed.theme === 'dark' || parsed.theme === 'light') {
           applyTheme(parsed.theme);
@@ -13440,6 +13465,52 @@
     }
 
     let workThresholds = loadWorkThresholds();
+
+    // ---- 地点（現場）ごとの基準セット ----
+    // { [地点ID]: { name, memo, th: { 変えた基準だけ }, rules: [{ id, item, op, value, level, memo }] } }。この端末に保存し、設定の書き出しには含める
+    const SITE_CRIT_KEY = 'wb_site_criteria_v1';
+    const WX_RULE_ITEMS = {
+      wind: { label: '平均風速', unit: 'm/s', scope: 'hour', step: 0.5 },
+      gust: { label: '瞬間風速', unit: 'm/s', scope: 'hour', step: 0.5 },
+      rain1h: { label: '1時間雨量', unit: 'mm', scope: 'hour', step: 0.5 },
+      rain3h: { label: '3時間雨量', unit: 'mm', scope: 'hour', step: 1 },
+      temp: { label: '気温', unit: '℃', scope: 'hour', step: 0.5 },
+      wbgt: { label: '暑さ指数', unit: '', scope: 'hour', step: 0.5 },
+      precipDay: { label: '日降水量', unit: 'mm', scope: 'day', step: 1 },
+      prevRain: { label: '先行降雨（前日＋当日の降水量）', unit: 'mm', scope: 'day', step: 1 },
+      snowDay: { label: '日降雪量', unit: 'cm', scope: 'day', step: 1 }
+    };
+    function sanitizeSiteRule(r) {
+      if (!r || !WX_RULE_ITEMS[r.item]) return null;
+      const v = Number(r.value);
+      if (!Number.isFinite(v) || v < -60 || v > 2000) return null;
+      return { id: String(r.id || `r${Date.now()}${Math.random().toString(36).slice(2, 6)}`).slice(0, 24), item: r.item, op: r.op === 'le' ? 'le' : 'ge', value: v,
+        level: r.level === 'stop' ? 'stop' : 'caution', memo: String(r.memo || '').slice(0, 60) };
+    }
+    function sanitizeSiteCriteria(obj) {
+      const out = {};
+      Object.entries(obj || {}).slice(0, 50).forEach(([id, set]) => {
+        if (!/^[\w-]{1,60}$/.test(id) || !set || typeof set !== 'object') return;
+        const th = {};
+        WORK_THRESHOLD_DEFS.forEach((d) => { const v = Number(set.th?.[d.key]); if (set.th && d.key in set.th && Number.isFinite(v) && v >= d.min && v <= d.max) th[d.key] = v; });
+        out[id] = { name: String(set.name || '').slice(0, 30), memo: String(set.memo || '').slice(0, 80), th,
+          rules: (Array.isArray(set.rules) ? set.rules : []).map(sanitizeSiteRule).filter(Boolean).slice(0, 12) };
+      });
+      return out;
+    }
+    let siteCriteria = (() => { try { return sanitizeSiteCriteria(JSON.parse(localStorage.getItem(SITE_CRIT_KEY) || '{}')); } catch (e) { return {}; } })();
+    function saveSiteCriteria() { try { localStorage.setItem(SITE_CRIT_KEY, JSON.stringify(siteCriteria)); } catch (e) { /* noop */ } }
+    // その地点で使う基準：標準（全地点共通）に、その地点だけの値を重ねる。追加した基準は __rules に持たせる（書き出しや通知の th には入らない）
+    function wxThFor(cityId) {
+      const set = siteCriteria[cityId];
+      if (!set) return workThresholds;
+      const th = sanitizeWorkThresholds({ ...workThresholds, ...set.th });
+      const cname = cities.find((c) => c.id === cityId)?.name || 'この地点';
+      Object.defineProperty(th, '__set', { value: { name: set.name || `${cname}の基準`, memo: set.memo, keys: Object.keys(set.th) }, enumerable: false });
+      Object.defineProperty(th, '__rules', { value: set.rules, enumerable: false });
+      return th;
+    }
+    const wxActiveTh = () => wxThFor(selectedCityId);
     let reportDayMode = 'today';
     let reportState = { key: '', auto: '' };
     let thresholdFormBuilt = false;
@@ -13607,18 +13678,28 @@
       form.innerHTML = WORK_THRESHOLD_DEFS.map((d) => `
         <label class="block">
           <span class="block text-[11px] text-slate-500 dark:text-slate-400 mb-0.5">${d.label}（${d.unit}）</span>
-          <input type="number" inputmode="decimal" data-th="${d.key}" min="${d.min}" max="${d.max}" step="${d.step}" value="${workThresholds[d.key]}"
+          <input type="number" inputmode="decimal" data-th="${d.key}" min="${d.min}" max="${d.max}" step="${d.step}" value="${wxActiveTh()[d.key]}"
             class="w-full px-2.5 py-1.5 rounded-lg text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </label>`).join('');
       form.querySelectorAll('input[data-th]').forEach((inp) => {
         inp.addEventListener('change', () => {
           if (!inp.value.trim() || !Number.isFinite(inp.valueAsNumber)) {
-            inp.value = workThresholds[inp.dataset.th];
+            inp.value = wxActiveTh()[inp.dataset.th];
             return;
           }
-          const next = { ...workThresholds, [inp.dataset.th]: inp.valueAsNumber };
-          workThresholds = sanitizeWorkThresholds(next);
-          saveWorkThresholds();
+          const set = siteCriteria[selectedCityId];
+          if (set) {
+            // この地点だけの値：標準と同じなら上書きを外す
+            const checked = sanitizeWorkThresholds({ ...wxActiveTh(), [inp.dataset.th]: inp.valueAsNumber });
+            if (checked[inp.dataset.th] === workThresholds[inp.dataset.th]) delete set.th[inp.dataset.th];
+            else set.th[inp.dataset.th] = checked[inp.dataset.th];
+            saveSiteCriteria();
+            renderSiteCritBox();
+          } else {
+            const next = { ...workThresholds, [inp.dataset.th]: inp.valueAsNumber };
+            workThresholds = sanitizeWorkThresholds(next);
+            saveWorkThresholds();
+          }
           syncThresholdInputs();
           try { const sv = wbnLoad(); if (sv.on && sv.prefs?.site) wbnPrefsChanged(); } catch (e) { /* noop */ }
           const city = getSelectedCity();
@@ -13641,9 +13722,88 @@
       setTimeout(() => det.querySelector('input[data-th]')?.focus({ preventScroll: true }), 400);
     }
 
+    function wxRuleText(r) {
+      const it = WX_RULE_ITEMS[r.item];
+      return `${it.label} ${r.value}${it.unit}${r.op === 'le' ? '以下' : '以上'}で${r.level === 'stop' ? '中止' : '注意'}`;
+    }
+    function wxSiteCritChanged() {
+      saveSiteCriteria();
+      syncThresholdInputs();
+      try { const sv = wbnLoad(); if (sv.on && sv.prefs?.site) wbnPrefsChanged(); } catch (e) { /* noop */ }
+      const city = getSelectedCity(), data = city && weatherDataByCity[city.id];
+      if (data) runRenderStep('作業可否', () => renderWorkDays(city, data));
+      else renderSiteCritBox();
+    }
+    function renderSiteCritBox(force = false) {
+      const box = document.getElementById('siteCritBox');
+      if (!box) return;
+      const city = getSelectedCity();
+      if (!city) { box.innerHTML = ''; return; }
+      const set = siteCriteria[city.id];
+      const resetBtn = document.getElementById('siteThresholdResetBtn');
+      if (resetBtn) resetBtn.textContent = set ? '標準の値に戻す' : '初期値に戻す';
+      // 名前・メモ・値を直しただけなら描き直さない（入力の確定と同時に押したボタンが消えないように）
+      const shape = JSON.stringify([city.id, !!set, set ? set.rules.map((r) => [r.id, r.item]) : 0]);
+      if (box.dataset.shape === shape && !force) return;
+      box.dataset.shape = shape;
+      if (!set) {
+        box.innerHTML = `<p class="wb-crit-lead">いまは<b>標準の基準</b>（全地点共通）です。下の値を変えると全地点に効きます。</p>
+          <button type="button" class="wb-crit-btn" data-act="make">「${escapeHtml(city.name)}」だけの基準を作る</button>
+          <p class="wb-crit-help">現場ごとに、発注者・元請の基準に合わせた値や、先行降雨・3時間雨量などの基準を足せます。</p>`;
+      } else {
+        const opts = (sel, list) => list.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${t}</option>`).join('');
+        box.innerHTML = `<p class="wb-crit-lead"><b>「${escapeHtml(city.name)}」だけの基準</b>を使っています。下の値はこの地点だけに効きます（変えた値は「現場の基準」のタグ）。</p>
+          <div class="wb-crit-grid">
+            <label>基準の名前<input type="text" data-f="name" maxlength="30" placeholder="例：発注者基準・元請の安全計画" value="${escapeHtml(set.name)}"></label>
+            <label>出典メモ<input type="text" data-f="memo" maxlength="80" placeholder="例：特記仕様書 第3章、安全施工計画書 p.12" value="${escapeHtml(set.memo)}"></label>
+          </div>
+          <p class="wb-crit-sub">追加の基準</p>
+          <div class="wb-crit-rules">${set.rules.map((r) => `<div class="wb-crit-rule" data-id="${escapeHtml(r.id)}">
+              <select data-r="item" aria-label="項目">${opts(r.item, Object.entries(WX_RULE_ITEMS).map(([k, v]) => [k, v.label]))}</select>
+              <input type="number" data-r="value" step="${WX_RULE_ITEMS[r.item].step}" value="${r.value}" aria-label="値"><span class="wb-crit-unit">${WX_RULE_ITEMS[r.item].unit}</span>
+              <select data-r="op" aria-label="以上か以下">${opts(r.op, [['ge', '以上'], ['le', '以下']])}</select>
+              <select data-r="level" aria-label="判定">${opts(r.level, [['caution', 'で注意'], ['stop', 'で中止']])}</select>
+              <input type="text" data-r="memo" maxlength="60" placeholder="出典メモ（例：特記仕様書 3.2）" value="${escapeHtml(r.memo)}" aria-label="出典メモ">
+              <button type="button" data-act="del" aria-label="この基準を消す">削除</button></div>`).join('') || '<p class="wb-crit-help">まだありません。</p>'}</div>
+          <div class="wb-crit-row"><button type="button" class="wb-crit-btn" data-act="add">＋ 基準を追加</button><button type="button" class="wb-crit-btn wb-crit-off" data-act="drop">この地点の基準を消して標準に戻す</button></div>
+          <p class="wb-crit-help">時間ごとの項目（風・雨・気温・暑さ指数）は各時間に、日ごとの項目（日降水量・先行降雨・日降雪量）は1日の判定に入れます。夕方の「明日の現場」通知にも同じ基準を使います。</p>`;
+      }
+      if (!box.dataset.wired) {
+        box.dataset.wired = '1';
+        box.addEventListener('click', (e) => {
+          const act = e.target.closest('[data-act]')?.dataset.act;
+          if (!act) return;
+          const cid = selectedCityId;
+          if (act === 'make') siteCriteria[cid] = { name: '', memo: '', th: {}, rules: [] };
+          if (act === 'add' && siteCriteria[cid]) siteCriteria[cid].rules.push(sanitizeSiteRule({ item: 'rain3h', op: 'ge', value: 30, level: 'caution' }));
+          if (act === 'del' && siteCriteria[cid]) { const id = e.target.closest('.wb-crit-rule')?.dataset.id; siteCriteria[cid].rules = siteCriteria[cid].rules.filter((r) => r.id !== id); }
+          if (act === 'drop') {
+            if (e.target.dataset.armed !== '1') { e.target.dataset.armed = '1'; e.target.textContent = 'もう一度押すと消します'; setTimeout(() => { if (document.contains(e.target)) { e.target.dataset.armed = ''; e.target.textContent = 'この地点の基準を消して標準に戻す'; } }, 3000); return; }
+            delete siteCriteria[cid];
+          }
+          wxSiteCritChanged();
+        });
+        box.addEventListener('change', (e) => {
+          const set = siteCriteria[selectedCityId];
+          if (!set) return;
+          const f = e.target.dataset.f, k = e.target.dataset.r;
+          if (f) set[f] = e.target.value.trim().slice(0, f === 'name' ? 30 : 80);
+          if (k) {
+            const row = e.target.closest('.wb-crit-rule'), r = set.rules.find((x) => x.id === row?.dataset.id);
+            if (!r) return;
+            const next = sanitizeSiteRule({ ...r, [k]: k === 'value' ? e.target.valueAsNumber : e.target.value });
+            if (!next) { e.target.value = r[k]; return; }
+            Object.assign(r, next);
+          }
+          wxSiteCritChanged();
+        });
+      }
+    }
+
     function syncThresholdInputs() {
       document.querySelectorAll('#siteThresholdForm input[data-th]').forEach((inp) => {
-        if (document.activeElement !== inp) inp.value = workThresholds[inp.dataset.th];
+        if (document.activeElement !== inp) inp.value = wxActiveTh()[inp.dataset.th];
+        inp.closest('label')?.classList.toggle('wb-th-site', !!siteCriteria[selectedCityId]?.th && inp.dataset.th in siteCriteria[selectedCityId].th);
       });
     }
 
@@ -13735,6 +13895,22 @@
     // 法令・通達の目安（基発第101号など）：強風＝10分間平均10m/s以上、暴風＝瞬間30m/s超（後で点検）、
     // 雷は数値の定めがないため「雷の予想・雷注意報で中止検討」、暑さは熱中症対策の対象（気温31℃以上）を注意にする
     const WX_STORM_GUST = 30;
+    // 追加の基準の値：時間の枠（s）または1日のまとめ（r）から取り出す。気温は「以上」なら最高、「以下」なら最低
+    function wxRuleValue(rule, s, day = false) {
+      switch (rule.item) {
+        case 'wind': return day ? s.wind : s.wind;
+        case 'gust': return s.gust;
+        case 'rain1h': return day ? s.rainH : s.rain;
+        case 'rain3h': return day ? s.rain3Max : s.rain3;
+        case 'temp': return day ? (rule.op === 'le' ? s.tMin : s.tMax) : (rule.op === 'ge' && Number.isFinite(s.tempMax) ? s.tempMax : s.temp);
+        case 'wbgt': return day ? s.wbgtMax : s.wbgt;
+        case 'precipDay': return s.dayPrecip;
+        case 'prevRain': return s.prevRain;
+        case 'snowDay': return s.daySnow;
+      }
+      return null;
+    }
+    const wxRuleHit = (r, v) => Number.isFinite(v) && (r.op === 'le' ? v <= r.value : v >= r.value);
     const wxThunder = (code) => code === 95 || code === 96 || code === 99;
     function wxHourRules(s, th) {
       const rules = [wxRule(s.wind,'風速','m/s',th.windStop,th.windCaution),
@@ -13749,6 +13925,10 @@
         if (s.wbgt >= th.wbgtStop) rules.push({level:'stop', text:`暑さ指数${s.wbgt.toFixed(1)}（危険）`});
         else if (s.wbgt >= th.wbgtCaution) rules.push({level:'caution', text:`暑さ指数${s.wbgt.toFixed(1)}（熱中症対策の対象）`});
       }
+      (th.__rules || []).filter((r) => WX_RULE_ITEMS[r.item].scope === 'hour').forEach((r) => {
+        const v = wxRuleValue(r, s);
+        if (wxRuleHit(r, v)) rules.push({ level: r.level, text: `${WX_RULE_ITEMS[r.item].label}${wxFmt(v, WX_RULE_ITEMS[r.item].unit)}（現場の基準）` });
+      });
       return rules;
     }
     // ---- 暑さ指数（WBGT）：夏の期間だけ ----
@@ -13864,6 +14044,8 @@
       result.summer = summer;
       for (let hour = from; hour < th.workEnd; ++hour) {
         const row = wxSlot(data,index,dateStr,hour);
+        const r3 = [row.rain, wxSlot(data,index,dateStr,hour-1).rain, wxSlot(data,index,dateStr,hour-2).rain];
+        row.rain3 = r3.every(Number.isFinite) ? Math.round(r3.reduce((a, b) => a + b, 0) * 10) / 10 : null;
         if (summer) {
           const off = wxWbgtOfficial(dateStr, hour);
           row.wbgt = off ?? wxWbgtEstimate(row);
@@ -13879,15 +14061,22 @@
       };
       const dayPrecip = wxValue(d.precipitation_sum?.[dayIdx],0);
       const daySnow = wxValue(d.snowfall_sum?.[dayIdx],0);
+      const prevDay = wxValue(d.precipitation_sum?.[dayIdx-1],0);
+      const prevRain = dayPrecip !== null && prevDay !== null ? Math.round((dayPrecip + prevDay) * 10) / 10 : null;
       const dayRules = [wxRule(dayPrecip,'日降水量','mm',th.rainDayStop,null),
         wxRule(daySnow,'日降雪','cm',th.snowStop,th.snowCaution)];
+      (th.__rules || []).filter((r) => WX_RULE_ITEMS[r.item].scope === 'day').forEach((r) => {
+        const v = wxRuleValue(r, { dayPrecip, daySnow, prevRain }, true);
+        if (wxRuleHit(r, v)) dayRules.push({ level: r.level, text: `${WX_RULE_ITEMS[r.item].label}${wxFmt(v, WX_RULE_ITEMS[r.item].unit)}（現場の基準）` });
+      });
       const wind = extreme('wind'), gust = extreme('gust'), rainH = extreme('rain'), tMin = extreme('temp',Math.min), tMax = extreme('temp');
       const thunder = result.slots.some(s=>wxThunder(s.code));
       const wbgtMax = summer ? extreme('wbgt') : null;
-      const rules = wxHourRules({wind,gust,rain:rainH,temp:tMin,tempMax:tMax,code:thunder?95:null,wbgt:wbgtMax},th).filter(r=>r.level!=='unknown');
+      const rain3Max = extreme('rain3');
+      const rules = wxHourRules({wind,gust,rain:rainH,rain3:rain3Max,temp:tMin,tempMax:tMax,code:thunder?95:null,wbgt:summer ? wbgtMax : undefined},th).filter(r=>r.level!=='unknown');
       missing.forEach(text => rules.push({level:'unknown',text}));
       const extra = wxSiteExtraRules(dayIdx);
-      return {...result,wind,gust,rainH,tMin,tMax,dayPrecip,daySnow,wbgtMax,pop:extreme('pop'),
+      return {...result,wind,gust,rainH,rain3Max,tMin,tMax,dayPrecip,daySnow,prevRain,wbgtMax,pop:extreme('pop'),
         dayReasons:wxDecision([...dayRules,...extra]).reasons,...wxDecision([...rules,...dayRules,...extra])};
     }
 
@@ -13919,6 +14108,7 @@
     function wxSrcOf(key, th) {
       const def = WORK_THRESHOLD_DEFS.find((d) => d.key === key);
       const [kind, note] = WX_SRC[key] || ['own', ''];
+      if (th?.__set?.keys.includes(key)) return { kind: 'site', note: `「${th.__set.name}」で決めた値です（標準 ${workThresholds[key]}${def?.unit || ''}）。${th.__set.memo ? '出典：' + th.__set.memo : ''}` };
       if (def && th && th[key] !== def.def) return { kind: 'user', note: `自分で設定した値です（初期値 ${def.def}${def.unit}：${WX_SRC_KIND[kind]}。${note}）` };
       return { kind, note };
     }
@@ -13999,6 +14189,7 @@
         wxCheckThunder(wxThunder(s.code), s.code === null || s.code === undefined),
         { ...wxCheckQuake(dayIdx), note: '1日の判定に入れます' },
         { ...wxCheckWarn(dayIdx), note: '1日の判定に入れます' },
+        ...wxCustomRows(th, s, false),
         { label: '1時間降雪', value: wxFmt(s.snow, 'cm'), parts: [{ t: `参考（1日の合計で判定：注意 ${th.snowCaution}cm・中止 ${th.snowStop}cm）` }], level: 'ref', margin: '' },
         { label: '降水確率', value: wxFmt(s.pop, '%', 0), parts: [{ t: '参考（判定には使いません）' }], level: 'ref', margin: '' }
       ];
@@ -14013,9 +14204,19 @@
         wxCheckTemp('気温（作業時間）', r.tMin, r.tMax, th),
         ...(r.summer ? [wxCheckWbgt('暑さ指数の最大', r.wbgtMax, th, r.slots.some((x) => x.wbgtSrc === 'env') ? 'env' : 'est'), wxCheckHeatLaw(r)] : []),
         wxCheckThunder(r.slots.some((x) => wxThunder(x.code)), false),
+        ...wxCustomRows(th, r, true),
         wxCheckQuake(r.dayIdx),
         wxCheckWarn(r.dayIdx)
       ];
+    }
+    function wxCustomRows(th, s, day) {
+      return (th.__rules || []).filter((r) => day || WX_RULE_ITEMS[r.item].scope === 'hour').filter((r) => r.item !== 'wbgt' || (day ? s.summer : s.wbgt !== undefined)).map((r) => {
+        const it = WX_RULE_ITEMS[r.item], v = wxRuleValue(r, s, day);
+        const label = day && it.scope === 'hour' ? `${r.item === 'temp' ? (r.op === 'le' ? '最低の' : '最高の') : '最大の'}${it.label}` : it.label;
+        return { label: `${label}（追加）`, value: wxFmt(v, it.unit), level: !Number.isFinite(v) ? 'unknown' : wxRuleHit(r, v) ? r.level : 'ok',
+          parts: [{ t: wxRuleText(r), kind: 'site', note: `「${th.__set?.name || 'この地点の基準'}」で追加した基準です。${r.memo ? '出典：' + r.memo : th.__set?.memo ? '出典：' + th.__set.memo : '出典メモはまだありません。'}` }],
+          margin: Number.isFinite(v) && !wxRuleHit(r, v) ? `${r.level === 'stop' ? '中止' : '注意'}まで あと${Math.abs(r.value - v).toFixed(1)}${it.unit}` : '' };
+      });
     }
     const WX_CHECK_MARK = { ok: ['○', 'OK'], caution: ['△', '注意'], stop: ['×', '中止'], unknown: ['？', '不明'], ref: ['－', '参考'] };
     function wxCheckTable(rows) {
@@ -14044,6 +14245,7 @@
         : `暑さ指数：環境省の予測値が取れないため、環境省の実況推定と同じ式（小野・登内 2014）で Open-Meteo の気温・湿度・日射・風から計算した推定値です。日なたの作業場所では実測（WBGT計）を優先してください。<a href="https://www.wbgt.env.go.jp/" target="_blank" rel="noopener">環境省熱中症予防情報サイト</a>`;
     }
     function wxThresholdOrigin(th) {
+      if (th.__set) return `「${th.__set.name}」の基準を使っています（この地点だけの値 ${th.__set.keys.length}件・追加 ${(th.__rules || []).length}件）`;
       const n = WORK_THRESHOLD_DEFS.filter((d) => !/^work/.test(d.key) && th[d.key] !== d.def).length;
       return n ? `自分で変えた基準が${n}つあります（「自分で設定」のタグ）` : '基準は初期値です';
     }
@@ -14059,7 +14261,8 @@
         ['雷', '予想ありで中止', 'thunder'], ['地震 点検', '震度4以上', 'quakeCaution'], ['地震 中止', '震度5弱以上', 'quakeStop'],
         ['警報', '発表中は中止', 'warnStop'], ['注意報', '雷・強風・大雨・大雪・風雪で注意', 'warnCaution']
       ];
-      return [`作業判断の基準（作業時間 ${th.workStart}〜${th.workEnd}時）`, ...rows.map(([name, val, key]) => { const s = wxSrcOf(key, th); return `・${name}：${val}【${WX_SRC_KIND[s.kind]}】${s.note}`; }),
+      return [`作業判断の基準${th.__set ? `「${th.__set.name}」` : ''}（作業時間 ${th.workStart}〜${th.workEnd}時）`, ...rows.map(([name, val, key]) => { const s = wxSrcOf(key, th); return `・${name}：${val}【${WX_SRC_KIND[s.kind]}】${s.note}`; }),
+        ...(th.__rules || []).map((r) => `・${wxRuleText(r)}【現場の基準】${r.memo ? '出典：' + r.memo : ''}`),
         '※予報（Open-Meteo・気象庁・環境省）にもとづく参考の目安です。会社・発注者の基準があればそちらを優先し、現地の状況で判断してください。'].join('\n');
     }
     function wxShowThresholdList(btn) {
@@ -14069,7 +14272,7 @@
       box = document.createElement('div');
       box.className = 'wx-th-list';
       box.innerHTML = `<textarea rows="10" readonly aria-label="基準の一覧"></textarea><div class="site-draft-row"><button type="button">コピー</button><span role="status"></span></div>`;
-      box.querySelector('textarea').value = wxThresholdListText(workThresholds);
+      box.querySelector('textarea').value = wxThresholdListText(wxActiveTh());
       box.querySelector('button').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(box.querySelector('textarea').value); box.querySelector('span').textContent = 'コピーしました'; }
         catch (e) { box.querySelector('textarea').select(); box.querySelector('span').textContent = '選んだ状態にしました。コピーしてください'; }
@@ -14616,12 +14819,12 @@
     }
     function wxPreview(data) {
       const now = new Date();
-      let r = evaluateWorkDay(data,1,workThresholds,now);
-      if (r.ended) r = evaluateWorkDay(data,2,workThresholds,now);
+      let r = evaluateWorkDay(data,1,wxActiveTh(),now);
+      if (r.ended) r = evaluateWorkDay(data,2,wxActiveTh(),now);
       const first = wxPeak(r);
       const timing = first && first.status !== 'ok' && first.status === r.status
         ? `${first.hour}時台　${first.reasons[0]}` : '';
-      const text = timing || r.reasons[0] || `${r.fromHour}〜${workThresholds.workEnd}時の気象条件を確認`;
+      const text = timing || r.reasons[0] || `${r.fromHour}〜${wxActiveTh().workEnd}時の気象条件を確認`;
       wxEl('wxWorkPreview').innerHTML = `${wxDayNames[r.dayIdx]}の作業目安　${wxBadge(r.status)}<small>${escapeHtml(text)}${r.status!=='unknown' && r.reasons.some(x=>x.endsWith('欠測'))?'（一部欠測）':''}</small>`;
       wxEl('wxOpenSite').dataset.day = String(r.dayIdx);
     }
@@ -15077,7 +15280,7 @@
     }
     // 連絡文の下書き：現場名は端末の中で差し込み、どこにも送らない
     function wxDraftMessage(data, day) {
-      const th = workThresholds, now = new Date();
+      const th = wxActiveTh(), now = new Date();
       const r = evaluateWorkDay(data, day, th, now);
       const city = getSelectedCity();
       const place = (wxEl('siteDraftPlace')?.value || '').trim() || (city ? city.name + '付近' : '現場');
@@ -15108,7 +15311,7 @@
       return lines.join('\n');
     }
     function renderTimeline(data) {
-      const now = new Date(), th = workThresholds;
+      const now = new Date(), th = wxActiveTh();
       const today = evaluateWorkDay(data,1,th,now);
       const day = wxDay || (today.ended ? 2 : 1);
       const r = day === 1 ? today : evaluateWorkDay(data,day,th,now);
@@ -15173,7 +15376,7 @@
       const KEY = 'wb_site_draft_place_v1';
       const place = wxEl('siteDraftPlace');
       try { place.value = localStorage.getItem(KEY) || ''; } catch (e) { /* noop */ }
-      const refresh = () => { const d = weatherDataByCity[selectedCityId]; if (d) wxEl('siteDraftText').value = wxDraftMessage(d, wxDay || (evaluateWorkDay(d,1,workThresholds,new Date()).ended ? 2 : 1)); };
+      const refresh = () => { const d = weatherDataByCity[selectedCityId]; if (d) wxEl('siteDraftText').value = wxDraftMessage(d, wxDay || (evaluateWorkDay(d,1,wxActiveTh(),new Date()).ended ? 2 : 1)); };
       wxEl('siteDraftBtn').addEventListener('click', () => {
         const box = wxEl('siteDraft'); box.hidden = !box.hidden;
         wxEl('siteDraftBtn').setAttribute('aria-expanded', String(!box.hidden));
@@ -15236,7 +15439,9 @@
       wxEl('siteTimeline').hidden = false;
       renderTimeline(data);
       wxPreview(data);
-      const th = workThresholds;
+      renderSiteCritBox();
+      syncThresholdInputs();
+      const th = wxActiveTh();
       document.getElementById('siteWorkHours').textContent = `${th.workStart}〜${th.workEnd}時`;
       const now = new Date();
       const relLabel = ['', '今日', '明日', '明後日'];
@@ -15337,7 +15542,7 @@
       const dateStr = d.time?.[dayIdx];
       if (!dateStr) { ta.value = ''; return; }
       const dt = new Date(`${dateStr}T00:00`);
-      const th = workThresholds;
+      const th = wxActiveTh();
       const codesIn = (fromH, toH) => (h.time || []).map((t, i) => [t, i])
         .filter(([t]) => t.startsWith(dateStr) && Number(t.slice(11, 13)) >= fromH && Number(t.slice(11, 13)) < toH)
         .map(([, i]) => h.weather_code?.[i]);
@@ -18065,7 +18270,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.48';
+    const BOARD_VERSION = 'v22.49';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -18689,8 +18894,9 @@
       );
     });
     document.getElementById('siteThresholdResetBtn').addEventListener('click', () => {
-      workThresholds = sanitizeWorkThresholds({});
-      saveWorkThresholds();
+      const set = siteCriteria[selectedCityId];
+      if (set) { set.th = {}; saveSiteCriteria(); renderSiteCritBox(); }
+      else { workThresholds = sanitizeWorkThresholds({}); saveWorkThresholds(); }
       syncThresholdInputs();
       const city = getSelectedCity();
       if (weatherDataByCity[city.id]) runRenderStep('作業可否', () => renderWorkDays(city, weatherDataByCity[city.id]));
@@ -18888,7 +19094,7 @@
       return { name: city.name, officeCode: t.officeCode, areaCode: t.areaCode, itemKey: t.itemKey, areaLabel: t.areaLabel || city.name, c10Code: c10 || '', amedas: st?.id || '', lat: city.lat, lon: city.lon, amedasName: st?.name || '' };
     }
     function wbnPrefsFromForm() {
-      return { relay: wxEl('wbnRelay').checked, hw: wxEl('wbnHw').checked && !!wbxHwKey(), hwRoads: wbxHwRoads(), site: wxEl('wbnSite').value, th: { ...workThresholds }, warn: wxEl('wbnWarn').checked, advisory: wxEl('wbnAdvisory').checked, quake: wxEl('wbnQuake').checked, quakeMin: wxEl('wbnQuakeMin').value, morning: wxEl('wbnMorning').value, snow: wxEl('wbnSnow').value, snowMin: Number(wxEl('wbnSnowMin').value) };
+      return { relay: wxEl('wbnRelay').checked, hw: wxEl('wbnHw').checked && !!wbxHwKey(), hwRoads: wbxHwRoads(), site: wxEl('wbnSite').value, th: { ...wxThFor(wxEl('wbnCity').value || selectedCityId) }, rules: (wxThFor(wxEl('wbnCity').value || selectedCityId).__rules || []).map(({ item, op, value, level }) => ({ item, op, value, level })), warn: wxEl('wbnWarn').checked, advisory: wxEl('wbnAdvisory').checked, quake: wxEl('wbnQuake').checked, quakeMin: wxEl('wbnQuakeMin').value, morning: wxEl('wbnMorning').value, snow: wxEl('wbnSnow').value, snowMin: Number(wxEl('wbnSnowMin').value) };
     }
     function wbnStatus(text, err) { const el = wxEl('wbnStatus'); el.textContent = text; el.classList.toggle('err', !!err); }
     function wbnFillCities(selectId, chosen) {

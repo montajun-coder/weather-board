@@ -164,12 +164,22 @@ function cleanPrefs(p) {
     // よく通る高速道路の通行止め（鍵を確かめた端末だけ。路線が空なら北海道の全路線）
     hw: !!p.hw,
     hwRoads: (Array.isArray(p.hwRoads) ? p.hwRoads : []).map(String).filter((x) => HW_ROADS.includes(x)).slice(0, 10),
-    th: cleanThresholds(p.th),
+    th: cleanThresholds(p.th), rules: cleanRules(p.rules),
   };
 }
 // 現場タブの基準（ボードの WORK_THRESHOLD_DEFS と同じ既定値・範囲）
 const TH_DEFS = { windCaution: [8, 0, 60], windStop: [10, 0, 60], gustCaution: [15, 0, 80], rainHourCaution: [2, 0, 200], rainHourStop: [10, 0, 200],
   rainDayStop: [50, 0, 1000], snowCaution: [5, 0, 300], snowStop: [25, 0, 300], coldCaution: [-10, -60, 30], heatCaution: [31, 20, 45], wbgtCaution: [28, 15, 40], wbgtStop: [31, 15, 40], workStart: [8, 0, 23], workEnd: [17, 1, 24] };
+// 現場ごとに足した基準（ボードの WX_RULE_ITEMS と同じ項目）
+const RULE_ITEMS = { wind: ["平均風速", "m/s", "hour"], gust: ["瞬間風速", "m/s", "hour"], rain1h: ["1時間雨量", "mm", "hour"], rain3h: ["3時間雨量", "mm", "hour"],
+  temp: ["気温", "℃", "hour"], wbgt: ["暑さ指数", "", "hour"], precipDay: ["日降水量", "mm", "day"], prevRain: ["先行降雨", "mm", "day"], snowDay: ["日降雪量", "cm", "day"] };
+function cleanRules(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 12).map((r) => {
+    const v = num(r?.value, -60, 2000);
+    return r && RULE_ITEMS[r.item] && v !== null ? { item: r.item, op: r.op === "le" ? "le" : "ge", value: v, level: r.level === "stop" ? "stop" : "caution" } : null;
+  }).filter(Boolean);
+}
+const ruleHit = (r, v) => Number.isFinite(v) && (r.op === "le" ? v <= r.value : v >= r.value);
 function cleanThresholds(t) {
   const out = {};
   for (const [k, [def, lo, hi]] of Object.entries(TH_DEFS)) { const v = num(t?.[k], lo, hi); out[k] = v === null ? def : v; }
@@ -373,9 +383,9 @@ function wbgtEstimate(ta, rh, srW, ws) {
 // 夏の期間：5〜9月。4月と10月は、作業時間の気温が25℃に届く日だけ
 const wbgtSeason = (day, tMax) => { const m = Number(day.slice(5, 7)); return (m >= 5 && m <= 9) || ((m === 4 || m === 10) && Number.isFinite(tMax) && tMax >= 25); };
 
-async function sitePlan(lat, lon, th, wbgt = null) {
+async function sitePlan(lat, lon, th, wbgt = null, rules = []) {
   const q = new URLSearchParams({ latitude: lat, longitude: lon, hourly: "temperature_2m,relative_humidity_2m,shortwave_radiation,wind_speed_10m,wind_gusts_10m,rain,snowfall,weather_code", daily: "precipitation_sum,snowfall_sum",
-    wind_speed_unit: "ms", timezone: "Asia/Tokyo", forecast_days: "3" });
+    wind_speed_unit: "ms", timezone: "Asia/Tokyo", forecast_days: "3", past_days: "1" });
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { cf: { cacheTtl: 600, cacheEverything: true } });
   if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
   const j = await r.json(), h = j.hourly || {}, d = j.daily || {};
@@ -388,6 +398,8 @@ async function sitePlan(lat, lon, th, wbgt = null) {
     const i = at(hh), e = at(hh + 1) ?? idx.get(`${jstParts(Date.now() + 2 * 86400e3).day}T00:00`);
     const s = { hh, temp: val(h.temperature_2m, i), wind: val(h.wind_speed_10m, i), gust: val(h.wind_gusts_10m, e), rain: val(h.rain, e), code: val(h.weather_code, e),
       rh: val(h.relative_humidity_2m, i), sr: val(h.shortwave_radiation, e) };
+    const r3 = e === undefined ? [] : [val(h.rain, e), val(h.rain, e - 1), val(h.rain, e - 2)];
+    s.rain3 = r3.length && r3.every((v) => v !== null) ? Math.round(r3.reduce((a, b) => a + b, 0) * 10) / 10 : null;
     const why = [];
     let level = 0; // 0 基準内, 1 注意, 2 中止検討
     const up = (lv, text) => { level = Math.max(level, lv); why.push({ lv, text }); };
@@ -409,11 +421,27 @@ async function sitePlan(lat, lon, th, wbgt = null) {
       if (lv) { x.level = Math.max(x.level, lv); x.why.push({ lv, text: `暑さ指数（${x.wbgt.toFixed(1)}${lv === 2 ? "・危険" : ""}）` }); }
     }
   }
+  // 現場ごとに足した基準（時間ごと）
+  for (const r of rules.filter((r) => RULE_ITEMS[r.item][2] === "hour")) {
+    for (const x of slots) {
+      const v = { wind: x.wind, gust: x.gust, rain1h: x.rain, rain3h: x.rain3, temp: x.temp, wbgt: x.wbgt }[r.item];
+      if (!ruleHit(r, v)) continue;
+      const lv = r.level === "stop" ? 2 : 1;
+      x.level = Math.max(x.level, lv);
+      x.why.push({ lv, text: `${RULE_ITEMS[r.item][0]}（${v}${RULE_ITEMS[r.item][1]}・現場の基準）` });
+    }
+  }
   if (!slots.length || slots.every((x) => x.wind === null && x.rain === null)) return null;
   const di = (d.time || []).indexOf(day);
   const dayRain = val(d.precipitation_sum, di), daySnow = val(d.snowfall_sum, di);
   const dayWhy = [];
   if (dayRain !== null && dayRain >= th.rainDayStop) dayWhy.push({ lv: 2, text: `大雨（日${Math.round(dayRain)}mm）` });
+  const prevDay = di > 0 ? val(d.precipitation_sum, di - 1) : null;
+  const prevRain = dayRain !== null && prevDay !== null ? Math.round((dayRain + prevDay) * 10) / 10 : null;
+  for (const r of rules.filter((r) => RULE_ITEMS[r.item][2] === "day")) {
+    const v = { precipDay: dayRain, prevRain, snowDay: daySnow }[r.item];
+    if (ruleHit(r, v)) dayWhy.push({ lv: r.level === "stop" ? 2 : 1, text: `${RULE_ITEMS[r.item][0]}（${Math.round(v)}${RULE_ITEMS[r.item][1]}・現場の基準）` });
+  }
   if (daySnow !== null) { if (daySnow >= th.snowStop) dayWhy.push({ lv: 2, text: `大雪（日${Math.round(daySnow)}cm）` }); else if (daySnow >= th.snowCaution) dayWhy.push({ lv: 1, text: `雪（日${Math.round(daySnow)}cm）` }); }
   return { day, slots, dayWhy, dayRain, daySnow };
 }
@@ -455,7 +483,7 @@ async function checkSite(st, subs, t) {
       await st.put(key, rec);
       const m = Number(now.day.slice(5, 7));
       if (wbgtCache === undefined && m >= 4 && m <= 10) wbgtCache = await wbgtAll().catch(() => null);
-      const p = await sitePlan(rec.place.lat, rec.place.lon, rec.prefs.th, rec.place.amedas ? wbgtPick(wbgtCache, [rec.place.amedas]) : null);
+      const p = await sitePlan(rec.place.lat, rec.place.lon, rec.prefs.th, rec.place.amedas ? wbgtPick(wbgtCache, [rec.place.amedas]) : null, rec.prefs.rules || []);
       if (!p) continue;
       const oc = rec.place.officeCode;
       if (oc && warnCache[oc] === undefined) warnCache[oc] = await getJson(`${JMA}/warning/data/r8/${oc}.json`).catch(() => null);
