@@ -703,6 +703,28 @@
     .wx-note {font-size:12px;color:var(--mute);line-height:1.6;overflow-wrap:anywhere}
     #wxHourDetail {padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin:8px 0;font-size:13px}
     #wxHourDetail .wx-heading {margin:0 0 8px}
+    .wx-check {width:100%;max-width:640px;border-collapse:collapse;margin-top:6px;font-size:13px}
+    .wx-check th,.wx-check td {padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+    .wx-check thead th {border-top:0;font-size:11px;font-weight:600;color:var(--mute);padding-top:0}
+    .wx-check tbody th {font-weight:400;border-left:3px solid transparent;padding-left:7px;width:100%}
+    .wx-check tbody th b {display:block;font-weight:700;color:var(--ink)}
+    .wx-check-j {text-align:right!important;padding-left:8px!important}
+    .wx-check tbody tr[data-level=caution] th,.wx-check tbody tr[data-level=stop] th {border-left-color:var(--tone)}
+    .wx-check-v {font-weight:700;white-space:nowrap;text-align:right!important;padding-left:8px!important}
+    .wx-check-c {display:block;color:var(--mute);font-size:12px;line-height:1.45}
+    .wx-check tbody th small {display:block;font-size:12px;color:var(--mute);line-height:1.45}
+    .wx-check tr[data-level=caution] th small,.wx-check tr[data-level=stop] th small {color:var(--tone);font-weight:600}
+    .dark .wx-check tr[data-level=caution] th small {color:#fbbf24}
+    .dark .wx-check tr[data-level=stop] th small {color:#fb7185}
+    .wx-check-m {display:inline-block;white-space:nowrap;font-weight:700;font-size:12px;padding:2px 6px;border-radius:6px;color:var(--tone);background:var(--tint)}
+    .wx-check tr[data-level=ref] .wx-check-m {color:var(--mute);background:transparent;font-weight:600}
+    .wx-check tr[data-level=ref] .wx-check-v {font-weight:600;color:var(--mute)}
+    .wx-check-lead {margin:0;font-weight:600}
+    .wx-check-foot {margin:8px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
+    .wx-th-link {margin-left:4px;padding:2px 8px;border:1px solid var(--line);border-radius:7px;font-size:12px;font-weight:600;color:var(--ink)}
+    .wx-day-checks {margin:6px 0 4px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+    .wx-day-checks summary {cursor:pointer;font-size:13px;font-weight:600}
+    [data-level=ref] {--tone:#465871;--tint:transparent}
     .wx-values {display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:4px 12px;margin-top:8px}
     .wx-values span {display:flex;justify-content:space-between;color:var(--mute)}
     .wx-values b {font-weight:600;color:var(--ink)}
@@ -3469,10 +3491,11 @@
             <button type="button" data-day="3">明後日</button>
           </div>
           <p class="wx-note" id="wxDailyRisk" style="margin-top:10px;font-weight:700"></p>
+          <details id="wxDayChecks" class="wx-day-checks" hidden><summary id="wxDayChecksSum">総合判定の内訳</summary><div id="wxDayChecksBody"></div></details>
           <p class="wx-note" id="siteBestWindow"></p>
           <div id="wxTrack" class="wx-track" role="group" aria-label="時間を選択"></div>
           <div id="wxHourDetail" aria-live="polite"></div>
-          <p class="wx-note">○ 基準内　△ 注意　× 中止検討　？ 判定不能</p>
+          <p class="wx-note">○ 基準内　△ 注意　× 中止検討　？ 判定不能　－ 参考（判定に使わない）</p>
           <div class="site-draft-row"><button type="button" id="siteDraftBtn" aria-controls="siteDraft">📋 連絡文を作る</button></div>
           <div id="siteDraft" hidden>
             <label>現場名（この端末の中だけで使います）<input type="text" id="siteDraftPlace" maxlength="40" placeholder="例：〇〇地区 B-1"></label>
@@ -3481,7 +3504,7 @@
             <p class="wx-note">選んでいる日の判定から作る下書きです。送る前に内容を確かめて直してください。</p>
           </div>
           <p class="wx-note">基準の目安：強風＝10分間平均10m/s以上・大雨＝1回50mm以上・大雪＝1回25cm以上・中震＝震度4以上（昭和34年 基発第101号）、暴風＝瞬間30m/s超（後で点検）、暑さ＝気温31℃以上（熱中症対策の対象）。雷と寒さは法令に数値がないため、雷の予想・雷注意報と設定の最低気温で判定します。会社や発注者の基準があればそちらを優先してください。</p>
-          <p class="wx-note">時間をタップすると理由が分かります。時間別は風速・瞬間風速・雨量・気温、総合は日降水量・日降雪量も含みます。欠測時は分かる範囲の警告を優先します。現場の状況も確認してください。</p>
+          <p class="wx-note">時間をタップすると、項目ごとの予報と基準が分かります。時間別は風速・瞬間風速・雨量・気温、総合は日降水量・日降雪量も含みます。欠測時は分かる範囲の警告を優先します。現場の状況も確認してください。</p>
           <details class="note-details"><summary class="note-summary">データの時刻と単位</summary><p class="wx-note">例として8時台は8〜9時です。風速と気温は8時の予報、雨量・降雪・瞬間風速は9時までの1時間値です。「—」はデータなし。降水量は雪を水に換算した分も含みます。</p></details>
         </section>
         <div id="siteSunBox" class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 px-4 py-3"></div>
@@ -3770,7 +3793,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.44 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.45 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -13590,6 +13613,15 @@
       thresholdFormBuilt = true;
     }
 
+    function wxOpenThresholds() {
+      const det = document.getElementById('siteThresholdForm')?.closest('details');
+      if (!det) return;
+      det.open = true;
+      if (!thresholdFormBuilt) buildThresholdForm();
+      det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => det.querySelector('input[data-th]')?.focus({ preventScroll: true }), 400);
+    }
+
     function syncThresholdInputs() {
       document.querySelectorAll('#siteThresholdForm input[data-th]').forEach((inp) => {
         if (document.activeElement !== inp) inp.value = workThresholds[inp.dataset.th];
@@ -13760,6 +13792,66 @@
       const extra = wxSiteExtraRules(dayIdx);
       return {...result,wind,gust,rainH,tMin,tMax,dayPrecip,daySnow,pop:extreme('pop'),
         dayReasons:wxDecision([...dayRules,...extra]).reasons,...wxDecision([...rules,...dayRules,...extra])};
+    }
+
+    // 判定の内訳：項目ごとに「予報・基準・判定」を並べる。どの基準に当たったかが分かるようにする
+    const WX_LEGAL_DEFAULT = { windStop: 10, rainDayStop: 50, snowStop: 25, heatCaution: 31 };
+    function wxFmt(v, unit, digits = 1) { return v === null || v === undefined || !Number.isFinite(v) ? '—' : v.toFixed(digits) + unit; }
+    // 上向きの基準（以上で注意・中止）を1行にする
+    function wxCheckUp(label, v, unit, caution, stop, extra = {}) {
+      if (v === null || !Number.isFinite(v)) return { label, value: '—', crit: extra.crit || '', level: 'unknown', margin: '欠測のため判定できません' };
+      const lv = extra.storm != null && v > extra.storm ? 'stop' : stop != null && v >= stop ? 'stop' : caution != null && v >= caution ? 'caution' : 'ok';
+      const crit = extra.crit || [caution != null && `注意 ${caution}${unit}以上`, stop != null && `中止 ${stop}${unit}以上`].filter(Boolean).join('／');
+      let margin = '';
+      if (lv === 'ok' && caution != null) margin = `注意まで あと${(caution - v).toFixed(1)}${unit}`;
+      else if (lv === 'ok' && stop != null) margin = `中止まで あと${(stop - v).toFixed(1)}${unit}`;
+      else if (lv === 'caution' && stop != null) margin = `中止まで あと${(stop - v).toFixed(1)}${unit}`;
+      else if (lv === 'caution' && extra.storm != null) margin = `暴風（${extra.storm}${unit}超）まで あと${(extra.storm - v).toFixed(1)}${unit}`;
+      else if (lv === 'stop' && extra.storm != null && v > extra.storm) margin = '暴風：作業後に足場や機材を点検';
+      return { label, value: wxFmt(v, unit), crit, level: lv, margin };
+    }
+    function wxCheckTemp(label, lo, hi, th) {
+      const crit = `注意 ${th.coldCaution}℃以下・${th.heatCaution}℃以上`;
+      if (!Number.isFinite(lo) && !Number.isFinite(hi)) return { label, value: '—', crit, level: 'unknown', margin: '欠測のため判定できません' };
+      const cold = Number.isFinite(lo) && lo <= th.coldCaution, hot = Number.isFinite(hi) && hi >= th.heatCaution;
+      const value = Number.isFinite(lo) && Number.isFinite(hi) && lo !== hi ? `${wxFmt(lo, '')}〜${wxFmt(hi, '℃')}` : wxFmt(Number.isFinite(lo) ? lo : hi, '℃');
+      const margin = cold ? '寒さ：防寒・凍結に注意' : hot ? '暑さ：熱中症対策の対象（休憩・水分）' : '';
+      return { label, value, crit, level: cold || hot ? 'caution' : 'ok', margin };
+    }
+    function wxHourChecks(s, th) {
+      return [
+        wxCheckUp('平均風速', s.wind, 'm/s', th.windCaution, th.windStop),
+        wxCheckUp('瞬間風速', s.gust, 'm/s', th.gustCaution, null, { storm: WX_STORM_GUST, crit: `注意 ${th.gustCaution}m/s以上／暴風 ${WX_STORM_GUST}m/s超` }),
+        wxCheckUp('1時間雨量', s.rain, 'mm', th.rainHourCaution, th.rainHourStop),
+        wxCheckTemp('気温', s.temp, s.temp, th),
+        { label: '雷', value: s.code === null || s.code === undefined ? '—' : wxThunder(s.code) ? '予想あり' : 'なし', crit: '予想ありで中止', level: s.code === null || s.code === undefined ? 'unknown' : wxThunder(s.code) ? 'stop' : 'ok', margin: '' },
+        { label: '1時間降雪', value: wxFmt(s.snow, 'cm'), crit: `参考（1日の合計で判定：注意 ${th.snowCaution}cm・中止 ${th.snowStop}cm）`, level: 'ref', margin: '' },
+        { label: '降水確率', value: wxFmt(s.pop, '%', 0), crit: '参考（判定には使いません）', level: 'ref', margin: '' }
+      ];
+    }
+    function wxDayChecks(r, th, extra) {
+      const rows = [
+        wxCheckUp('最大の平均風速', r.wind, 'm/s', th.windCaution, th.windStop),
+        wxCheckUp('最大の瞬間風速', r.gust, 'm/s', th.gustCaution, null, { storm: WX_STORM_GUST, crit: `注意 ${th.gustCaution}m/s以上／暴風 ${WX_STORM_GUST}m/s超` }),
+        wxCheckUp('最大の1時間雨量', r.rainH, 'mm', th.rainHourCaution, th.rainHourStop),
+        wxCheckUp('日降水量', r.dayPrecip, 'mm', null, th.rainDayStop),
+        wxCheckUp('日降雪量', r.daySnow, 'cm', th.snowCaution, th.snowStop),
+        wxCheckTemp('気温（作業時間）', r.tMin, r.tMax, th),
+        { label: '雷', value: r.slots.some((x) => wxThunder(x.code)) ? '予想あり' : 'なし', crit: '予想ありで中止', level: r.slots.some((x) => wxThunder(x.code)) ? 'stop' : 'ok', margin: '' }
+      ];
+      (extra || []).forEach((e) => rows.push({ label: /雷注意報/.test(e.text) ? '雷注意報' : '地震', value: '該当', crit: /雷注意報/.test(e.text) ? '発表中は注意' : '震度4以上で注意・5弱以上で中止', level: e.level, margin: e.text }));
+      return rows;
+    }
+    const WX_CHECK_MARK = { ok: ['○', 'OK'], caution: ['△', '注意'], stop: ['×', '中止'], unknown: ['？', '不明'], ref: ['－', '参考'] };
+    function wxCheckTable(rows) {
+      return `<table class="wx-check"><thead><tr><th scope="col">項目と基準</th><th scope="col">予報</th><th scope="col">判定</th></tr></thead><tbody>${rows.map((x) => `<tr data-level="${x.level}">
+        <th scope="row"><b>${escapeHtml(x.label)}</b><span class="wx-check-c">${escapeHtml(x.crit)}</span>${x.margin ? `<small>${escapeHtml(x.margin)}</small>` : ''}</th>
+        <td class="wx-check-v">${escapeHtml(x.value)}</td>
+        <td class="wx-check-j"><span class="wx-check-m">${WX_CHECK_MARK[x.level][0]} ${WX_CHECK_MARK[x.level][1]}</span></td></tr>`).join('')}</tbody></table>`;
+    }
+    function wxThresholdOrigin(th) {
+      const changed = WORK_THRESHOLD_DEFS.some((d) => th[d.key] !== d.def);
+      return changed ? '基準は自分で変えた値です' : '基準は初期値（中止の風速10m/s・日降水量50mm・日降雪25cmは労働安全衛生規則の「悪天候」の目安）です';
     }
 
     function wxBadge(status) {
@@ -14799,7 +14891,15 @@
       document.querySelectorAll('#siteDays button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.day===day)));
       const track = wxEl('wxTrack'), detail = wxEl('wxHourDetail');
       wxEl('wxDailyRisk').textContent = r.ended ? '本日の設定時間は終了しました。' :
-        (r.slots.length ? `${wxDayNames[day]}の総合目安　${wxLevel[r.status][1]}　${r.dayReasons.join('・')}` : r.reasons.join('・'));
+        (r.slots.length ? `${wxDayNames[day]}の総合目安　${wxLevel[r.status][1]}　${(r.dayReasons.length ? r.dayReasons : r.reasons.slice(0, 3)).join('・')}` : r.reasons.join('・'));
+      const dayBox = wxEl('wxDayChecks');
+      if (dayBox) {
+        dayBox.hidden = r.ended || !r.slots.length;
+        if (!dayBox.hidden) {
+          wxEl('wxDayChecksSum').textContent = `${wxDayNames[day]}（${r.fromHour}〜${th.workEnd}時）の総合判定の内訳`;
+          wxEl('wxDayChecksBody').innerHTML = wxCheckTable(wxDayChecks(r, th, wxSiteExtraRules(day)));
+        }
+      }
       const selected = r.slots.find(s=>s.hour===wxHour) || wxPeak(r);
       if (r.slots.length && r.reasons.some(t=>t.endsWith('欠測')) && !r.dayReasons.some(t=>t.endsWith('欠測'))) {
         wxEl('wxDailyRisk').textContent += '（時間別データに欠測あり）';
@@ -14821,10 +14921,13 @@
           btn.setAttribute('aria-pressed',String(+btn.dataset.hour===s.hour));
           if (reveal && +btn.dataset.hour===s.hour) track.scrollLeft = btn.offsetLeft - track.offsetLeft - (track.clientWidth-btn.clientWidth)/2;
         }
-        const items = [['気温',s.temp,'℃'],['風速',s.wind,'m/s'],['瞬間風速',s.gust,'m/s'],['雨量',s.rain,'mm'],['降雪',s.snow,'cm'],['降水確率',s.pop,'%']];
+        const checks = wxHourChecks(s, th);
+        const ng = checks.filter((x) => x.level === 'stop' || x.level === 'caution');
         detail.innerHTML = `<div class="wx-heading"><b>${wxDayNames[day]}　${s.hour}時〜${s.hour+1}時</b>${wxBadge(s.status)}</div>
-          <p>${escapeHtml(s.reasons.join('・') || '時間別の設定基準内です。')}</p>
-          <div class="wx-values">${items.map(([label,value,unit])=>`<span>${label}<b>${value===null?'—':value.toFixed(unit==='%'?0:1)+unit}</b></span>`).join('')}</div>`;
+          <p class="wx-check-lead">${ng.length ? `基準に当たった項目：${ng.map((x) => `${escapeHtml(x.label)}（${WX_CHECK_MARK[x.level][1]}）`).join('・')}` : s.status === 'unknown' ? '欠測の項目があるため、判定できません。' : '判定する項目はすべて基準内です。'}</p>
+          ${wxCheckTable(checks)}
+          <p class="wx-check-foot">${escapeHtml(wxThresholdOrigin(th))}。<button type="button" class="wx-th-link">基準を変える</button></p>`;
+        detail.querySelector('.wx-th-link').addEventListener('click', wxOpenThresholds);
       }
       for (const s of r.slots) {
         const b = document.createElement('button');
@@ -17735,7 +17838,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.44';
+    const BOARD_VERSION = 'v22.45';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
