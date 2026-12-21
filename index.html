@@ -3830,7 +3830,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.49 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.50 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6660,7 +6660,7 @@
         if (seq !== jmaWarningRenderSeq) return;
         warningCheck={city:city.id,at:jmaWarningCache[target.officeCode]?.fetchedAt};
         const { active, latestReportDt, headlines } = extractActiveJmaWarnings(reports, target);
-        wxSiteWarnNames = { cityId: city.id, names: active.map((w) => w.name) };
+        wxSiteWarnNames = { cityId: city.id, at: Date.now(), names: active.map((w) => w.name) };
         renderJmaWarningHeadlines(headlines);
         if(latestReportDt)wxNewWarnings(city,target,active,latestReportDt);
         const dt = new Date(latestReportDt);
@@ -13992,6 +13992,22 @@
       } catch (e) { /* noop */ }
       return wxSiteQuake.list;
     }
+    // 警報・注意報：天気タブの警報欄を開いていなくても、現場タブから選んでいる地点の分を読み込む（5分に1回まで）
+    let wxSiteWarnTry = { cityId: '', at: 0 };
+    async function wxLoadSiteWarnings() {
+      const city = getSelectedCity();
+      if (!city || (wxSiteWarnNames.cityId === city.id && Date.now() - (wxSiteWarnNames.at || 0) < 10 * 60e3)) return false;
+      if (wxSiteWarnTry.cityId === city.id && Date.now() - wxSiteWarnTry.at < 5 * 60e3) return false;
+      wxSiteWarnTry = { cityId: city.id, at: Date.now() };
+      try {
+        const target = resolveJmaWarningTarget(city, await fetchJmaAreaTable());
+        if (target.status !== 'ok') { wxSiteWarnNames = { cityId: city.id, at: Date.now(), names: [], outside: true }; return true; }
+        const { active } = extractActiveJmaWarnings(await fetchJmaWarningsForOffice(target.officeCode), target);
+        if (getSelectedCity()?.id !== city.id) return false;
+        wxSiteWarnNames = { cityId: city.id, at: Date.now(), names: active.map((w) => w.name) };
+        return true;
+      } catch (e) { return false; }
+    }
     // 直近24時間で、この地点の最大震度（震度1以上）。地震情報が取れていないときは null
     function wxSiteQuakeMax() {
       const city = getSelectedCity();
@@ -14172,7 +14188,11 @@
     function wxCheckWarn(dayIdx) {
       const parts = [wxPart('警報で中止', 'warnStop'), wxPart('雷・強風・大雨・大雪・風雪の注意報で注意', 'warnCaution')];
       const city = getSelectedCity();
-      if (!city || wxSiteWarnNames.cityId !== city.id) return { label: '警報・注意報（発表中）', value: '—', parts, level: 'unknown', margin: '警報・注意報を読み込めていません' };
+      if (!city || wxSiteWarnNames.cityId !== city.id) {
+        const trying = wxSiteWarnTry.cityId === city?.id && Date.now() - wxSiteWarnTry.at < 15e3;
+        return { label: '警報・注意報（発表中）', value: '—', parts, level: 'unknown', margin: trying ? '気象庁の警報・注意報を読み込んでいます…' : '気象庁の警報・注意報を読み込めませんでした（通信を確かめて「更新」を押してください）' };
+      }
+      if (wxSiteWarnNames.outside) return { label: '警報・注意報（発表中）', value: '対象外', parts, level: 'ref', margin: 'この地点は気象庁の警報・注意報の区域を特定できません' };
       const names = wxSiteWarnNames.names;
       const lvs = names.map(wxSiteWarnLevel);
       const lv = dayIdx !== 1 ? 'ref' : lvs.includes('stop') ? 'stop' : lvs.includes('caution') ? 'caution' : 'ok';
@@ -15338,6 +15358,7 @@
       if (draftBox && !draftBox.hidden) wxEl('siteDraftText').value = wxDraftMessage(data, day);
       // 直近の地震は別に読み込み、届いたら描き直す（5分に1回まで）
       if (r.summer && (wxWbgt.cityId !== selectedCityId || Date.now() - wxWbgt.at > 30 * 60e3)) wxLoadWbgt().then(() => { if (activeTab === 'site' && wxWbgt.data) { const d = weatherDataByCity[selectedCityId]; if (d) renderTimeline(d); } });
+      if (wxSiteWarnNames.cityId !== selectedCityId || Date.now() - (wxSiteWarnNames.at || 0) > 10 * 60e3) wxLoadSiteWarnings().then((ok) => { if (ok && activeTab === 'site') { const d = weatherDataByCity[selectedCityId]; if (d) renderTimeline(d); } });
       if (Date.now() - wxSiteQuake.at > 5 * 60e3) wxLoadSiteQuakes().then(() => { if (activeTab === 'site') { const d = weatherDataByCity[selectedCityId]; if (d) renderTimeline(d); } });
       track.innerHTML = '';
       detail.hidden = !selected;
@@ -18270,7 +18291,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.49';
+    const BOARD_VERSION = 'v22.50';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
