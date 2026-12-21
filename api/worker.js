@@ -169,7 +169,7 @@ function cleanPrefs(p) {
 }
 // 現場タブの基準（ボードの WORK_THRESHOLD_DEFS と同じ既定値・範囲）
 const TH_DEFS = { windCaution: [8, 0, 60], windStop: [10, 0, 60], gustCaution: [15, 0, 80], rainHourCaution: [2, 0, 200], rainHourStop: [10, 0, 200],
-  rainDayStop: [50, 0, 1000], snowCaution: [5, 0, 300], snowStop: [25, 0, 300], coldCaution: [-10, -60, 30], heatCaution: [31, 20, 45], workStart: [8, 0, 23], workEnd: [17, 1, 24] };
+  rainDayStop: [50, 0, 1000], snowCaution: [5, 0, 300], snowStop: [25, 0, 300], coldCaution: [-10, -60, 30], heatCaution: [31, 20, 45], wbgtCaution: [28, 15, 40], wbgtStop: [31, 15, 40], workStart: [8, 0, 23], workEnd: [17, 1, 24] };
 function cleanThresholds(t) {
   const out = {};
   for (const [k, [def, lo, hi]] of Object.entries(TH_DEFS)) { const v = num(t?.[k], lo, hi); out[k] = v === null ? def : v; }
@@ -328,8 +328,53 @@ async function checkMorning(st, subs, t) {
 // 法令・通達の目安：強風＝10分間平均10m/s以上（既定の中止検討）、暴風＝瞬間30m/s超、大雨＝1回50mm、大雪＝1回25cm。
 // 雷は数値の定めがないので「雷の予想」で中止検討、気温31℃以上は熱中症対策の対象として注意。
 const WX_THUNDER = new Set([95, 96, 99]);
-async function sitePlan(lat, lon, th) {
-  const q = new URLSearchParams({ latitude: lat, longitude: lon, hourly: "temperature_2m,wind_speed_10m,wind_gusts_10m,rain,snowfall,weather_code", daily: "precipitation_sum,snowfall_sum",
+
+// ---------------- 暑さ指数（WBGT） ----------------
+// 環境省熱中症予防情報サイトの電子情報提供サービス（全841地点の予測値。3時間ごと、値は10倍、24時は前日の24）。
+// 夏期（4月下旬〜10月下旬）だけ更新される。取れない地点・期間は、環境省の実況推定と同じ式（小野・登内 2014）で計算する。
+const WBGT_URL = "https://www.wbgt.env.go.jp/prev15WG/dl/yohou_all.csv";
+async function wbgtAll() {
+  const r = await fetch(WBGT_URL, { cf: { cacheTtl: 1800, cacheEverything: true }, headers: { "User-Agent": "Mozilla/5.0 (weather-board; personal use)" } });
+  if (!r.ok) throw new Error(`WBGT HTTP ${r.status}`);
+  const lines = (await r.text()).replace(/^\uFEFF/, "").split(/\r?\n/).filter((x) => x.trim());
+  const times = (lines[0] || "").split(",").slice(2).map((t) => {
+    t = t.trim();
+    if (!/^\d{10}$/.test(t)) return null;
+    let d = new Date(Date.UTC(+t.slice(0, 4), +t.slice(4, 6) - 1, +t.slice(6, 8), +t.slice(8, 10)));
+    return d.toISOString().slice(0, 13);
+  });
+  const rows = new Map();
+  for (const ln of lines.slice(1)) { const f = ln.split(","); const id = (f[0] || "").trim(); if (/^\d{5}$/.test(id)) rows.set(id, { updated: (f[1] || "").trim(), v: f.slice(2) }); }
+  return { times, rows };
+}
+function wbgtPick(all, ids) {
+  for (const id of ids) {
+    const r = all?.rows.get(id);
+    if (!r) continue;
+    const points = {};
+    all.times.forEach((t, i) => { const s = (r.v[i] || "").trim(), n = Number(s); if (t && s && Number.isFinite(n)) points[t] = n / 10; });
+    if (Object.keys(points).length) return { id, updated: r.updated, points };
+  }
+  return null;
+}
+// 1時間（hh〜hh+1時）の値：前後の3時間ごとの予測値の高い方（安全側）
+function wbgtSlot(points, day, hh) {
+  if (!points) return null;
+  const key = (h) => new Date(Date.parse(`${day}T00:00:00Z`) + h * 3600e3).toISOString().slice(0, 13);
+  const t0 = Math.floor(hh / 3) * 3;
+  const v = [points[key(t0)], points[key(t0 + 3)]].filter(Number.isFinite);
+  return v.length ? Math.max(...v) : null;
+}
+function wbgtEstimate(ta, rh, srW, ws) {
+  if (![ta, rh, srW, ws].every(Number.isFinite)) return null;
+  const sr = srW / 1000;
+  return Math.round((0.735 * ta + 0.0374 * rh + 0.00292 * ta * rh + 7.619 * sr - 4.557 * sr * sr - 0.0572 * ws - 4.064) * 10) / 10;
+}
+// 夏の期間：5〜9月。4月と10月は、作業時間の気温が25℃に届く日だけ
+const wbgtSeason = (day, tMax) => { const m = Number(day.slice(5, 7)); return (m >= 5 && m <= 9) || ((m === 4 || m === 10) && Number.isFinite(tMax) && tMax >= 25); };
+
+async function sitePlan(lat, lon, th, wbgt = null) {
+  const q = new URLSearchParams({ latitude: lat, longitude: lon, hourly: "temperature_2m,relative_humidity_2m,shortwave_radiation,wind_speed_10m,wind_gusts_10m,rain,snowfall,weather_code", daily: "precipitation_sum,snowfall_sum",
     wind_speed_unit: "ms", timezone: "Asia/Tokyo", forecast_days: "3" });
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { cf: { cacheTtl: 600, cacheEverything: true } });
   if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
@@ -341,7 +386,8 @@ async function sitePlan(lat, lon, th) {
   const slots = [];
   for (let hh = th.workStart; hh < th.workEnd; hh++) {
     const i = at(hh), e = at(hh + 1) ?? idx.get(`${jstParts(Date.now() + 2 * 86400e3).day}T00:00`);
-    const s = { hh, temp: val(h.temperature_2m, i), wind: val(h.wind_speed_10m, i), gust: val(h.wind_gusts_10m, e), rain: val(h.rain, e), code: val(h.weather_code, e) };
+    const s = { hh, temp: val(h.temperature_2m, i), wind: val(h.wind_speed_10m, i), gust: val(h.wind_gusts_10m, e), rain: val(h.rain, e), code: val(h.weather_code, e),
+      rh: val(h.relative_humidity_2m, i), sr: val(h.shortwave_radiation, e) };
     const why = [];
     let level = 0; // 0 基準内, 1 注意, 2 中止検討
     const up = (lv, text) => { level = Math.max(level, lv); why.push({ lv, text }); };
@@ -351,6 +397,17 @@ async function sitePlan(lat, lon, th) {
     if (s.code !== null && WX_THUNDER.has(s.code)) up(2, "雷の予想");
     if (s.temp !== null) { if (s.temp <= th.coldCaution) up(1, `低温（${Math.round(s.temp)}℃）`); if (s.temp >= th.heatCaution) up(1, `暑さ（${Math.round(s.temp)}℃）`); }
     slots.push({ ...s, level, why });
+  }
+  // 暑さ指数（夏の期間だけ）：環境省の予測値を優先し、なければ推定
+  const tMaxDay = Math.max(...slots.map((x) => x.temp).filter(Number.isFinite));
+  if (wbgtSeason(day, tMaxDay)) {
+    for (const x of slots) {
+      const official = wbgtSlot(wbgt?.points, day, x.hh);
+      x.wbgt = official ?? wbgtEstimate(x.temp, x.rh, x.sr, x.wind);
+      if (x.wbgt === null) continue;
+      const lv = x.wbgt >= th.wbgtStop ? 2 : x.wbgt >= th.wbgtCaution ? 1 : 0;
+      if (lv) { x.level = Math.max(x.level, lv); x.why.push({ lv, text: `暑さ指数（${x.wbgt.toFixed(1)}${lv === 2 ? "・危険" : ""}）` }); }
+    }
   }
   if (!slots.length || slots.every((x) => x.wind === null && x.rain === null)) return null;
   const di = (d.time || []).indexOf(day);
@@ -387,6 +444,7 @@ function siteMessage(rec, p, warns) {
 async function checkSite(st, subs, t) {
   const now = jstParts(t);
   const warnCache = {};
+  let wbgtCache;
   for (const [key, rec] of subs) {
     const s = rec.prefs.site;
     if (!s || rec.place.lat === null || rec.lastSite === now.day) continue;
@@ -395,7 +453,9 @@ async function checkSite(st, subs, t) {
     try {
       rec.lastSite = now.day;
       await st.put(key, rec);
-      const p = await sitePlan(rec.place.lat, rec.place.lon, rec.prefs.th);
+      const m = Number(now.day.slice(5, 7));
+      if (wbgtCache === undefined && m >= 4 && m <= 10) wbgtCache = await wbgtAll().catch(() => null);
+      const p = await sitePlan(rec.place.lat, rec.place.lon, rec.prefs.th, rec.place.amedas ? wbgtPick(wbgtCache, [rec.place.amedas]) : null);
       if (!p) continue;
       const oc = rec.place.officeCode;
       if (oc && warnCache[oc] === undefined) warnCache[oc] = await getJson(`${JMA}/warning/data/r8/${oc}.json`).catch(() => null);
@@ -900,6 +960,11 @@ async function handle(request, env) {
   if (p === "/api/highway") { const r = await highway(env, request); return json(r, r.denied ? 403 : 200, { "Cache-Control": "no-store" }); }
   if (p === "/api/hitokoto") return json(await hitokoto(st, env, Object.fromEntries(url.searchParams)), 200, { "Cache-Control": "public, max-age=300" });
   if (p === "/api/overview") return json(await overview(st, env, String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=300" });
+  if (p === "/api/wbgt") {
+    const ids = (url.searchParams.get("ids") || "").split(",").filter((x) => /^\d{5}$/.test(x)).slice(0, 5);
+    const r = ids.length ? wbgtPick(await wbgtAll().catch(() => null), ids) : null;
+    return json(r ? { ok: true, ...r, source: "環境省熱中症予防情報サイト" } : { ok: false }, 200, { "Cache-Control": "public, max-age=600" });
+  }
   if (p === "/api/relay-status") return json({ ok: true, targets: relayTargets(env) }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/ai-log") return json({ ok: true, what: "点検で弾いた AI の文章（最新30件）", rejects: (await st.get("ai:rejects")) || [] }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/accuracy") {

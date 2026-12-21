@@ -3503,7 +3503,7 @@
             <div class="site-draft-row"><button type="button" id="siteDraftCopy">コピー</button><span id="siteDraftMsg" role="status"></span></div>
             <p class="wx-note">選んでいる日の判定から作る下書きです。送る前に内容を確かめて直してください。</p>
           </div>
-          <p class="wx-note">基準の目安：強風＝10分間平均10m/s以上・大雨＝1回50mm以上・大雪＝1回25cm以上・中震＝震度4以上（昭和34年 基発第101号）、暴風＝瞬間30m/s超（後で点検）、暑さ＝気温31℃以上（熱中症対策の対象）。雷と寒さは法令に数値がないため、雷の予想・雷注意報と設定の最低気温で判定します。会社や発注者の基準があればそちらを優先してください。</p>
+          <p class="wx-note">基準の目安：強風＝10分間平均10m/s以上・大雨＝1回50mm以上・大雪＝1回25cm以上・中震＝震度4以上（昭和34年 基発第101号）、暴風＝瞬間30m/s超（後で点検）、暑さ＝暑さ指数（WBGT）28以上か気温31℃以上（熱中症対策の対象。令和7年6月施行の労働安全衛生規則）、暑さ指数31以上は「危険」（日常生活における熱中症予防指針）。暑さ指数は5〜9月（4・10月は25℃以上の日）だけ表示します。雷と寒さは法令に数値がないため、雷の予想・雷注意報と設定の最低気温で判定します。会社や発注者の基準があればそちらを優先してください。</p>
           <p class="wx-note">時間をタップすると、項目ごとの予報と基準が分かります。時間別は風速・瞬間風速・雨量・気温、総合は日降水量・日降雪量も含みます。欠測時は分かる範囲の警告を優先します。現場の状況も確認してください。</p>
           <details class="note-details"><summary class="note-summary">データの時刻と単位</summary><p class="wx-note">例として8時台は8〜9時です。風速と気温は8時の予報、雨量・降雪・瞬間風速は9時までの1時間値です。「—」はデータなし。降水量は雪を水に換算した分も含みます。</p></details>
         </section>
@@ -3793,7 +3793,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.45 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.46 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5110,7 +5110,7 @@
     const OM_HOURLY_VARS = [
       'temperature_2m', 'relative_humidity_2m', 'precipitation_probability', 'precipitation', 'snowfall',
       'snow_depth', 'weather_code', 'pressure_msl', 'wind_speed_10m', 'wind_direction_10m', 'sunshine_duration',
-      'rain', 'wind_gusts_10m', 'cloud_cover'
+      'rain', 'wind_gusts_10m', 'cloud_cover', 'shortwave_radiation'
     ];
     const OM_DAILY_VARS = [
       'weather_code', 'temperature_2m_max', 'temperature_2m_min', 'sunrise', 'sunset',
@@ -13389,6 +13389,8 @@
       { key: 'snowStop', label: '日降雪量 中止検討', unit: 'cm', def: 25, min: 0, max: 300, step: 1 },
       { key: 'coldCaution', label: '最低気温 注意（以下）', unit: '℃', def: -10, min: -60, max: 30, step: 0.5 },
       { key: 'heatCaution', label: '気温 注意（以上・熱中症対策の対象）', unit: '℃', def: 31, min: 20, max: 45, step: 0.5 },
+      { key: 'wbgtCaution', label: '暑さ指数WBGT 注意（以上・熱中症対策の対象）', unit: '℃', def: 28, min: 15, max: 40, step: 0.5 },
+      { key: 'wbgtStop', label: '暑さ指数WBGT 中止検討（以上・危険）', unit: '℃', def: 31, min: 15, max: 40, step: 0.5 },
       { key: 'workStart', label: '作業開始', unit: '時', def: 8, min: 0, max: 23, step: 1 },
       { key: 'workEnd', label: '作業終了', unit: '時', def: 17, min: 1, max: 24, step: 1 }
     ];
@@ -13698,7 +13700,8 @@
       return {hour, temp:wxValue(h.temperature_2m?.[i]), wind:wxValue(h.wind_speed_10m?.[i],0),
         gust:wxValue(h.wind_gusts_10m?.[end],0), rain:wxValue(h.rain?.[end],0),
         snow:wxValue(h.snowfall?.[end],0), precip:wxValue(h.precipitation?.[end],0),
-        pop:wxValue(h.precipitation_probability?.[end],0), code:wxValue(h.weather_code?.[end],0)};
+        pop:wxValue(h.precipitation_probability?.[end],0), code:wxValue(h.weather_code?.[end],0),
+        rh:wxValue(h.relative_humidity_2m?.[i],0), sr:wxValue(h.shortwave_radiation?.[end],0)};
     }
     function wxRule(v, title, unit, stop, caution, cold = false) {
       if (v === null) return {level:'unknown', text:title + '欠測'};
@@ -13725,8 +13728,61 @@
       if (wxThunder(s.code)) rules.push({level:'stop', text:'雷の予想（雷鳴が聞こえたら中止・退避）'});
       const hot = Number.isFinite(s.tempMax) ? s.tempMax : s.temp;
       if (Number.isFinite(hot) && Number.isFinite(th.heatCaution) && hot >= th.heatCaution) rules.push({level:'caution', text:`気温${hot.toFixed(1)}℃（熱中症対策の対象）`});
+      if (Number.isFinite(s.wbgt)) {
+        if (s.wbgt >= th.wbgtStop) rules.push({level:'stop', text:`暑さ指数${s.wbgt.toFixed(1)}（危険）`});
+        else if (s.wbgt >= th.wbgtCaution) rules.push({level:'caution', text:`暑さ指数${s.wbgt.toFixed(1)}（熱中症対策の対象）`});
+      }
       return rules;
     }
+    // ---- 暑さ指数（WBGT）：夏の期間だけ ----
+    // 環境省熱中症予防情報サイトの予測値（3時間ごと）を裏方で中継して使う。地点は最寄りの気温観測アメダス（地点番号が同じ）。
+    // 予測値がない地点・期間は、環境省の実況推定と同じ式（小野・登内 2014）で、気温・湿度・日射・風から計算する。
+    let wxWbgt = { cityId: '', at: 0, data: null };
+    function wxWbgtIds(city) {
+      const t = amedasTableCache;
+      if (!t || !city) return [];
+      const muni = String(city.muniCd || '');
+      const pre = Object.keys(AMEDAS_BY_MUNI_PREFIX).filter((k) => muni.startsWith(k)).map((k) => AMEDAS_BY_MUNI_PREFIX[k]);
+      const near = Object.entries(t).filter(([, st]) => st.lat && st.lon && (!st.elems || st.elems[0] === '1'))
+        .map(([id, st]) => [id, amedasDistDeg(city.lat, city.lon, st)]).filter(([, d]) => d <= 0.6).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([id]) => id);
+      return [...new Set([...pre, ...near])].slice(0, 4);
+    }
+    async function wxLoadWbgt() {
+      const city = getSelectedCity();
+      if (!city || (wxWbgt.cityId === city.id && Date.now() - wxWbgt.at < 30 * 60e3)) return;
+      wxWbgt = { cityId: city.id, at: Date.now(), data: null }; // 失敗しても30分は読み直さない
+      try {
+        if (!amedasTableCache) await ensureAmedasTable();
+        const ids = wxWbgtIds(city);
+        if (!ids.length) return;
+        const r = await fetch(`${WB_API}/api/wbgt?ids=${ids.join(',')}`);
+        const j = r.ok ? await r.json() : null;
+        if (j?.ok && wxWbgt.cityId === city.id) wxWbgt.data = { ...j, name: amedasTableCache?.[j.id]?.kjName || j.id };
+      } catch (e) { /* noop */ }
+    }
+    function wxWbgtOfficial(day, hour) {
+      const pts = wxWbgt.cityId === selectedCityId ? wxWbgt.data?.points : null;
+      if (!pts) return null;
+      const key = (h) => new Date(Date.parse(`${day}T00:00:00Z`) + h * 3600e3).toISOString().slice(0, 13);
+      const t0 = Math.floor(hour / 3) * 3;
+      const v = [pts[key(t0)], pts[key(t0 + 3)]].filter(Number.isFinite);
+      return v.length ? Math.max(...v) : null;
+    }
+    function wxWbgtEstimate(s) {
+      if (![s.temp, s.rh, s.sr, s.wind].every(Number.isFinite)) return null;
+      const sr = s.sr / 1000;
+      return Math.round((0.735 * s.temp + 0.0374 * s.rh + 0.00292 * s.temp * s.rh + 7.619 * sr - 4.557 * sr * sr - 0.0572 * s.wind - 4.064) * 10) / 10;
+    }
+    // 夏の期間：5〜9月。4月と10月は日最高気温が25℃以上の日だけ。冬の表示にしているときは出さない
+    function wxWbgtSeason(data, dateStr) {
+      if (document.documentElement.dataset.season === 'winter' && boardPrefs.season === 'winter') return false;
+      const m = Number(String(dateStr).slice(5, 7));
+      if (m >= 5 && m <= 9) return true;
+      if (m !== 4 && m !== 10) return false;
+      const i = (data.daily?.time || []).indexOf(dateStr);
+      return Number(data.daily?.temperature_2m_max?.[i]) >= 25;
+    }
+
     // 雷注意報（発表中）と直近の地震（その地点で震度4以上）は、予報の数値と別に今日・明日の判定へ足す
     let wxSiteWarnNames = { cityId: '', names: [] };
     let wxSiteQuake = { at: 0, list: [] };
@@ -13771,8 +13827,15 @@
       }
       const index = wxIndex(data);
       const missing = new Set();
+      const summer = wxWbgtSeason(data, dateStr);
+      result.summer = summer;
       for (let hour = from; hour < th.workEnd; ++hour) {
         const row = wxSlot(data,index,dateStr,hour);
+        if (summer) {
+          const off = wxWbgtOfficial(dateStr, hour);
+          row.wbgt = off ?? wxWbgtEstimate(row);
+          row.wbgtSrc = off !== null ? 'env' : row.wbgt !== null ? 'est' : '';
+        }
         const rules = wxHourRules(row,th);
         rules.filter(r=>r.level==='unknown').forEach(r=>missing.add(r.text));
         result.slots.push({...row,...wxDecision(rules)});
@@ -13787,10 +13850,11 @@
         wxRule(daySnow,'日降雪','cm',th.snowStop,th.snowCaution)];
       const wind = extreme('wind'), gust = extreme('gust'), rainH = extreme('rain'), tMin = extreme('temp',Math.min), tMax = extreme('temp');
       const thunder = result.slots.some(s=>wxThunder(s.code));
-      const rules = wxHourRules({wind,gust,rain:rainH,temp:tMin,tempMax:tMax,code:thunder?95:null},th).filter(r=>r.level!=='unknown');
+      const wbgtMax = summer ? extreme('wbgt') : null;
+      const rules = wxHourRules({wind,gust,rain:rainH,temp:tMin,tempMax:tMax,code:thunder?95:null,wbgt:wbgtMax},th).filter(r=>r.level!=='unknown');
       missing.forEach(text => rules.push({level:'unknown',text}));
       const extra = wxSiteExtraRules(dayIdx);
-      return {...result,wind,gust,rainH,tMin,tMax,dayPrecip,daySnow,pop:extreme('pop'),
+      return {...result,wind,gust,rainH,tMin,tMax,dayPrecip,daySnow,wbgtMax,pop:extreme('pop'),
         dayReasons:wxDecision([...dayRules,...extra]).reasons,...wxDecision([...rules,...dayRules,...extra])};
     }
 
@@ -13818,12 +13882,28 @@
       const margin = cold ? '寒さ：防寒・凍結に注意' : hot ? '暑さ：熱中症対策の対象（休憩・水分）' : '';
       return { label, value, crit, level: cold || hot ? 'caution' : 'ok', margin };
     }
+    function wxCheckWbgt(label, v, th, src) {
+      const x = wxCheckUp(label, v, '', th.wbgtCaution, th.wbgtStop, { crit: `注意 ${th.wbgtCaution}以上（熱中症対策の対象）／中止 ${th.wbgtStop}以上（危険）` });
+      const from = src === 'env' ? '環境省の予測' : src === 'est' ? '推定（気温・湿度・日射・風から計算）' : '';
+      x.margin = [from, x.margin].filter(Boolean).join('・');
+      return x;
+    }
+    // 労働安全衛生規則（令和7年6月施行）：WBGT28以上か気温31℃以上で、連続1時間以上か1日4時間を超える作業は熱中症対策の対象
+    function wxCheckHeatLaw(r) {
+      const hot = r.slots.map((x) => (Number.isFinite(x.wbgt) && x.wbgt >= 28) || (Number.isFinite(x.temp) && x.temp >= 31));
+      const total = hot.filter(Boolean).length;
+      let run = 0, best = 0;
+      hot.forEach((h) => { run = h ? run + 1 : 0; best = Math.max(best, run); });
+      return { label: '熱中症対策（法令）', value: total ? `計${total}時間` : 'なし', crit: '暑さ指数28以上か気温31℃以上が連続1時間以上・1日4時間超で対象',
+        level: total ? 'caution' : 'ok', margin: total ? `連続${best}時間の見込み：報告体制・手順の周知の対象` : '' };
+    }
     function wxHourChecks(s, th) {
       return [
         wxCheckUp('平均風速', s.wind, 'm/s', th.windCaution, th.windStop),
         wxCheckUp('瞬間風速', s.gust, 'm/s', th.gustCaution, null, { storm: WX_STORM_GUST, crit: `注意 ${th.gustCaution}m/s以上／暴風 ${WX_STORM_GUST}m/s超` }),
         wxCheckUp('1時間雨量', s.rain, 'mm', th.rainHourCaution, th.rainHourStop),
         wxCheckTemp('気温', s.temp, s.temp, th),
+        ...(s.wbgt !== undefined ? [wxCheckWbgt('暑さ指数（WBGT）', s.wbgt, th, s.wbgtSrc)] : []),
         { label: '雷', value: s.code === null || s.code === undefined ? '—' : wxThunder(s.code) ? '予想あり' : 'なし', crit: '予想ありで中止', level: s.code === null || s.code === undefined ? 'unknown' : wxThunder(s.code) ? 'stop' : 'ok', margin: '' },
         { label: '1時間降雪', value: wxFmt(s.snow, 'cm'), crit: `参考（1日の合計で判定：注意 ${th.snowCaution}cm・中止 ${th.snowStop}cm）`, level: 'ref', margin: '' },
         { label: '降水確率', value: wxFmt(s.pop, '%', 0), crit: '参考（判定には使いません）', level: 'ref', margin: '' }
@@ -13837,6 +13917,7 @@
         wxCheckUp('日降水量', r.dayPrecip, 'mm', null, th.rainDayStop),
         wxCheckUp('日降雪量', r.daySnow, 'cm', th.snowCaution, th.snowStop),
         wxCheckTemp('気温（作業時間）', r.tMin, r.tMax, th),
+        ...(r.summer ? [wxCheckWbgt('暑さ指数の最大', r.wbgtMax, th, r.slots.some((x) => x.wbgtSrc === 'env') ? 'env' : 'est'), wxCheckHeatLaw(r)] : []),
         { label: '雷', value: r.slots.some((x) => wxThunder(x.code)) ? '予想あり' : 'なし', crit: '予想ありで中止', level: r.slots.some((x) => wxThunder(x.code)) ? 'stop' : 'ok', margin: '' }
       ];
       (extra || []).forEach((e) => rows.push({ label: /雷注意報/.test(e.text) ? '雷注意報' : '地震', value: '該当', crit: /雷注意報/.test(e.text) ? '発表中は注意' : '震度4以上で注意・5弱以上で中止', level: e.level, margin: e.text }));
@@ -13848,6 +13929,11 @@
         <th scope="row"><b>${escapeHtml(x.label)}</b><span class="wx-check-c">${escapeHtml(x.crit)}</span>${x.margin ? `<small>${escapeHtml(x.margin)}</small>` : ''}</th>
         <td class="wx-check-v">${escapeHtml(x.value)}</td>
         <td class="wx-check-j"><span class="wx-check-m">${WX_CHECK_MARK[x.level][0]} ${WX_CHECK_MARK[x.level][1]}</span></td></tr>`).join('')}</tbody></table>`;
+    }
+    function wxWbgtCredit(src) {
+      return src === 'env'
+        ? `暑さ指数：出典 <a href="https://www.wbgt.env.go.jp/" target="_blank" rel="noopener">環境省熱中症予防情報サイト</a>（${escapeHtml(wxWbgt.data?.name || '')}の予測値。3時間ごとの値の前後の高い方を使うよう加工）`
+        : `暑さ指数：環境省の予測値が取れないため、環境省の実況推定と同じ式（小野・登内 2014）で Open-Meteo の気温・湿度・日射・風から計算した推定値です。日なたの作業場所では実測（WBGT計）を優先してください。<a href="https://www.wbgt.env.go.jp/" target="_blank" rel="noopener">環境省熱中症予防情報サイト</a>`;
     }
     function wxThresholdOrigin(th) {
       const changed = WORK_THRESHOLD_DEFS.some((d) => th[d.key] !== d.def);
@@ -14910,6 +14996,7 @@
       const draftBox = wxEl('siteDraft');
       if (draftBox && !draftBox.hidden) wxEl('siteDraftText').value = wxDraftMessage(data, day);
       // 直近の地震は別に読み込み、届いたら描き直す（5分に1回まで）
+      if (r.summer && (wxWbgt.cityId !== selectedCityId || Date.now() - wxWbgt.at > 30 * 60e3)) wxLoadWbgt().then(() => { if (activeTab === 'site' && wxWbgt.data) { const d = weatherDataByCity[selectedCityId]; if (d) renderTimeline(d); } });
       if (Date.now() - wxSiteQuake.at > 5 * 60e3) wxLoadSiteQuakes().then(() => { if (activeTab === 'site') { const d = weatherDataByCity[selectedCityId]; if (d) renderTimeline(d); } });
       track.innerHTML = '';
       detail.hidden = !selected;
@@ -14926,7 +15013,8 @@
         detail.innerHTML = `<div class="wx-heading"><b>${wxDayNames[day]}　${s.hour}時〜${s.hour+1}時</b>${wxBadge(s.status)}</div>
           <p class="wx-check-lead">${ng.length ? `基準に当たった項目：${ng.map((x) => `${escapeHtml(x.label)}（${WX_CHECK_MARK[x.level][1]}）`).join('・')}` : s.status === 'unknown' ? '欠測の項目があるため、判定できません。' : '判定する項目はすべて基準内です。'}</p>
           ${wxCheckTable(checks)}
-          <p class="wx-check-foot">${escapeHtml(wxThresholdOrigin(th))}。<button type="button" class="wx-th-link">基準を変える</button></p>`;
+          <p class="wx-check-foot">${escapeHtml(wxThresholdOrigin(th))}。<button type="button" class="wx-th-link">基準を変える</button></p>
+          ${s.wbgtSrc ? `<p class="wx-check-foot">${wxWbgtCredit(s.wbgtSrc)}</p>` : ''}`;
         detail.querySelector('.wx-th-link').addEventListener('click', wxOpenThresholds);
       }
       for (const s of r.slots) {
@@ -17838,7 +17926,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.45';
+    const BOARD_VERSION = 'v22.46';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
