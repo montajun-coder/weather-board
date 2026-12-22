@@ -738,6 +738,77 @@
     .wx-src b {display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:11px;border:1px solid currentColor}
     .wx-check tbody th small.wx-check-note {font-weight:400;color:var(--mute);font-style:normal}
     .wx-th-list {margin-top:6px}
+    /* 調査期間の記録 */
+    .slog {font-size:13px;color:var(--ink)}
+    .slog-help {margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
+    .slog-help a {text-decoration:underline}
+    .slog-err {color:#be123c}
+    .slog-edit[hidden] {display:none!important}
+    .slog-form,.slog-edit {display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:8px}
+    .slog label {display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
+    .slog input,.slog select {font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);min-width:0}
+    .slog select option {color:#0f172a}
+    .slog-btn {padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:600;color:var(--ink);background:transparent;min-height:32px}
+    .slog-main {background:#0369a1;border-color:#0369a1;color:#fff}
+    .slog-off {color:#be123c}
+    .dark .slog-off {color:#fda4af}
+    .slog-btn.is-on {background:#0369a1;border-color:#0369a1;color:#fff}
+    .slog-head {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12px;color:var(--mute)}
+    .slog-head b {color:var(--ink)}
+    .slog-today {margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:6px}
+    .slog-quick {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .slog-fc {font-size:12px;font-weight:700}
+    .slog-fc[data-level=ok] {color:#047857} .slog-fc[data-level=caution] {color:#b45309} .slog-fc[data-level=stop] {color:#be123c}
+    .dark .slog-fc[data-level=ok] {color:#6ee7b7} .dark .slog-fc[data-level=caution] {color:#fbbf24} .dark .slog-fc[data-level=stop] {color:#fda4af}
+    .slog-sum {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+    .slog-sum > div {border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
+    .slog-sum span {font-size:11.5px;color:var(--mute)} .slog-sum b {font-size:16px} .slog-sum small {font-size:11.5px;color:var(--mute);line-height:1.45}
+    .slog-scroll {overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;max-height:420px;overflow-y:auto}
+    .slog-table {border-collapse:collapse;width:100%;min-width:620px;font-size:12.5px}
+    .slog-table th,.slog-table td {padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+    .slog-table thead th {position:sticky;top:0;background:var(--card,#fff);font-size:11.5px;color:var(--mute);z-index:1}
+    .dark .slog-table thead th {background:#0f1e33}
+    .slog-table tbody th small {margin-left:3px;font-weight:400;color:var(--mute)}
+    .slog-table tbody th.is-sun {color:#be123c} .slog-table tbody th.is-sat {color:#1d4ed8}
+    .dark .slog-table tbody th.is-sun {color:#fda4af} .dark .slog-table tbody th.is-sat {color:#93c5fd}
+    .slog-table tr.is-today {background:rgba(3,105,161,.08)}
+    .slog-table td.num {text-align:right;font-variant-numeric:tabular-nums}
+    .slog-table input[data-f=memo] {width:120px;margin-left:4px}
+    .slog-row {display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+    #slogMsg {font-size:12px;color:var(--mute)}
+    /* KY用の1枚 */
+    .ky-dlg {width:min(820px,96vw);max-height:94vh;padding:0;border:0;border-radius:14px;background:#fff;color:#111}
+    .ky-dlg::backdrop {background:rgba(15,23,42,.6)}
+    .ky-tools {position:sticky;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;z-index:1}
+    .ky-tools button {padding:6px 12px;border:1px solid #94a3b8;border-radius:9px;font-size:13px;font-weight:600;background:#fff;color:#111;min-height:34px}
+    .ky-tools #kyPrint {background:#0369a1;border-color:#0369a1;color:#fff}
+    #kyMsg {font-size:12px;color:#334155}
+    .ky-sheet {padding:16px 20px 20px;font-size:13px;line-height:1.5;color:#111;background:#fff}
+    .ky-sheet h2 {margin:0 0 8px;font-size:18px;font-weight:800}
+    .ky-sheet h3 {margin:12px 0 4px;font-size:14px;font-weight:800;border-left:4px solid #0369a1;padding-left:6px}
+    .ky-sheet table {border-collapse:collapse;width:100%}
+    .ky-sheet th,.ky-sheet td {border:1px solid #94a3b8;padding:4px 6px;text-align:left;vertical-align:top}
+    .ky-sheet th {background:#f1f5f9;font-weight:700;white-space:nowrap;width:1%}
+    .ky-verdict {margin-top:10px;padding:8px 12px;border:2px solid #64748b;border-radius:10px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+    .ky-verdict b {font-size:17px}
+    .ky-verdict[data-level=ok] {border-color:#047857;background:#ecfdf5} .ky-verdict[data-level=caution] {border-color:#b45309;background:#fffbeb} .ky-verdict[data-level=stop] {border-color:#be123c;background:#fff1f2}
+    .ky-cols {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media (max-width:640px){ .ky-cols {grid-template-columns:1fr} }
+    .ky-hours tr[data-level=caution] .ky-mark {color:#b45309;font-weight:700} .ky-hours tr[data-level=stop] .ky-mark {color:#be123c;font-weight:700}
+    .ky-mark {white-space:nowrap}
+    .ky-acts {margin:0;padding-left:20px;list-style:disc}
+    .ky-sign td {height:30px}
+    .ky-foot {margin:10px 0 0;font-size:11px;color:#475569}
+    @media print {
+      @page {margin:12mm}
+      body.ky-printing > *:not(#kySheetDlg) {display:none!important}
+      body.ky-printing {background:#fff!important}
+      body.ky-printing #kySheetDlg {position:static;display:block;margin:0;padding:0;inset:auto;width:auto;max-width:none;max-height:none;border-radius:0;box-shadow:none;overflow:visible}
+      body.ky-printing #kySheetDlg::backdrop {display:none}
+      body.ky-printing .ky-tools {display:none}
+      body.ky-printing .ky-sheet {padding:0;font-size:11pt}
+      body.ky-printing .ky-cols {grid-template-columns:1fr 1fr}
+    }
     .wb-crit {padding-top:10px;font-size:13px;color:var(--ink)}
     .wb-crit-lead {margin:0 0 6px;line-height:1.6}
     .wb-crit-help {margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
@@ -1860,6 +1931,10 @@
     <button type="button" id="dockAlert" hidden></button>
     <button type="button" id="dockJump" aria-haspopup="dialog">目次</button>
   </div>
+  <dialog id="kySheetDlg" class="ky-dlg" aria-labelledby="kyTitle">
+    <div class="ky-tools"><button type="button" id="kyPrint">🖨 印刷</button><button type="button" id="kyCopy">文字をコピー</button><button type="button" id="kyShare" hidden>共有</button><button type="button" id="kyClose">閉じる</button><span id="kyMsg" role="status"></span></div>
+    <div id="kySheet" class="ky-sheet"></div>
+  </dialog>
   <dialog id="boardMenu" aria-labelledby="boardTitle">
     <div class="bm-head"><h2 id="boardTitle">天気の目次</h2><button type="button" id="bmClose" aria-label="閉じる">✕</button></div>
     <div id="bmBrowse">
@@ -3532,7 +3607,7 @@
           <div id="wxTrack" class="wx-track" role="group" aria-label="時間を選択"></div>
           <div id="wxHourDetail" aria-live="polite"></div>
           <p class="wx-note">○ 基準内　△ 注意　× 中止検討　？ 判定不能　－ 参考（判定に使わない）。基準の出どころ：法令／通達／指針／ボード独自（法令に数値がないもの）／自分で設定</p>
-          <div class="site-draft-row"><button type="button" id="siteDraftBtn" aria-controls="siteDraft">📋 連絡文を作る</button></div>
+          <div class="site-draft-row"><button type="button" id="siteDraftBtn" aria-controls="siteDraft">📋 連絡文を作る</button><button type="button" id="siteKyBtn" aria-haspopup="dialog">🦺 KY用の1枚</button></div>
           <div id="siteDraft" hidden>
             <label>現場名（この端末の中だけで使います）<input type="text" id="siteDraftPlace" maxlength="40" placeholder="例：〇〇地区 B-1"></label>
             <textarea id="siteDraftText" rows="7" aria-label="連絡文の下書き"></textarea>
@@ -3573,6 +3648,14 @@
           <span id="reportCopyStatus" class="hidden text-xs font-medium text-emerald-600 dark:text-emerald-400"></span>
         </div>
         <p id="reportNote" class="text-[11px] text-slate-400 dark:text-slate-500"></p>
+      </div>
+
+      <div class="card p-5 sm:p-6 space-y-3" id="siteLogCard">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v17H4zM4 9h16M9 4v17M8 2v4M16 2v4"/></svg><span>調査期間の記録（気象・作業）</span></h3>
+          <span id="siteLogSub" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
+        </div>
+        <div id="siteLogBody" class="slog"></div>
       </div>
 
       <div class="card p-5 sm:p-6 met-host space-y-3">
@@ -3830,7 +3913,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.50 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.51 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -11928,7 +12011,8 @@
         cities,
         roadLiveCameras,
         workThresholds,
-        siteCriteria
+        siteCriteria,
+        siteLog
       };
     }
 
@@ -12053,6 +12137,10 @@
         if (parsed.workThresholds && typeof parsed.workThresholds === 'object') {
           workThresholds = sanitizeWorkThresholds(parsed.workThresholds);
           saveWorkThresholds();
+        }
+        if (parsed.siteLog && typeof parsed.siteLog === 'object') {
+          siteLog = sanitizeSiteLog(parsed.siteLog);
+          saveSiteLog();
         }
         if (parsed.siteCriteria && typeof parsed.siteCriteria === 'object') {
           siteCriteria = sanitizeSiteCriteria(parsed.siteCriteria);
@@ -13511,6 +13599,30 @@
       return th;
     }
     const wxActiveTh = () => wxThFor(selectedCityId);
+
+    // ---- 調査期間の記録 ----
+    // { [地点ID]: { start, end, station: { id, name }, days: { 'YYYY-MM-DD': { act: work|stop|off, reason, memo, fc, fcWhy } } } }
+    // 作業の記録はこの端末に保存し、設定の書き出しに含める。観測値は裏方が毎時記録した近くのアメダスの値を使う
+    const SITE_LOG_KEY = 'wb_site_log_v1';
+    const SLOG_ACTS = { work: '作業', stop: '中止', off: '休み' };
+    const SLOG_REASONS = ['雨', '風', '雪', '雷', '暑さ', '寒さ', '地震', '警報', '暗さ', '増水', '段取り・移動', '予定の休み', 'その他'];
+    const slogDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? String(s) : '';
+    function sanitizeSiteLog(obj) {
+      const out = {};
+      Object.entries(obj || {}).slice(0, 50).forEach(([id, g]) => {
+        if (!/^[\w-]{1,60}$/.test(id) || !g || !slogDate(g.start)) return;
+        const days = {};
+        Object.entries(g.days || {}).slice(-800).forEach(([d, v]) => {
+          if (!slogDate(d) || !v) return;
+          days[d] = { act: SLOG_ACTS[v.act] ? v.act : '', reason: SLOG_REASONS.includes(v.reason) ? v.reason : '', memo: String(v.memo || '').slice(0, 80),
+            fc: ['ok', 'caution', 'stop', 'unknown'].includes(v.fc) ? v.fc : '', fcWhy: String(v.fcWhy || '').slice(0, 80) };
+        });
+        out[id] = { start: slogDate(g.start), end: slogDate(g.end), station: /^\d{5}$/.test(g.station?.id || '') ? { id: g.station.id, name: String(g.station.name || '').slice(0, 20) } : null, days };
+      });
+      return out;
+    }
+    let siteLog = (() => { try { return sanitizeSiteLog(JSON.parse(localStorage.getItem(SITE_LOG_KEY) || '{}')); } catch (e) { return {}; } })();
+    function saveSiteLog() { try { localStorage.setItem(SITE_LOG_KEY, JSON.stringify(siteLog)); } catch (e) { /* noop */ } }
     let reportDayMode = 'today';
     let reportState = { key: '', auto: '' };
     let thresholdFormBuilt = false;
@@ -13895,6 +14007,22 @@
     // 法令・通達の目安（基発第101号など）：強風＝10分間平均10m/s以上、暴風＝瞬間30m/s超（後で点検）、
     // 雷は数値の定めがないため「雷の予想・雷注意報で中止検討」、暑さは熱中症対策の対象（気温31℃以上）を注意にする
     const WX_STORM_GUST = 30;
+    // 日の出・日没・市民薄明（現地の時刻を小数の時で返す）
+    function wxSunFor(dateStr) {
+      const city = getSelectedCity();
+      if (!city || typeof SunCalc === 'undefined' || !dateStr) return null;
+      const t = SunCalc.getSunTimes(new Date(`${dateStr}T12:00:00`), city.lat, city.lon);
+      const h = (d) => d instanceof Date && !isNaN(d) ? ((d.getTime() / 3600e3 + 9) % 24 + 24) % 24 : null;
+      return { rise: h(t.sunrise), set: h(t.sunset), dawn: h(t.dawn), dusk: h(t.dusk) };
+    }
+    function wxHm(h) { if (h === null || h === undefined) return '—'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; }
+    // hh〜hh+1時の明るさ：日没をまたぐ・日没後は after、日の出前にかかれば before
+    function wxDarkness(sun, hour) {
+      if (!sun || sun.set === null || sun.rise === null) return '';
+      if (hour + 1 > sun.set + 1 / 60) return hour >= sun.dusk ? 'night' : 'after';
+      if (hour < sun.rise - 1 / 60) return 'before';
+      return '';
+    }
     // 追加の基準の値：時間の枠（s）または1日のまとめ（r）から取り出す。気温は「以上」なら最高、「以下」なら最低
     function wxRuleValue(rule, s, day = false) {
       switch (rule.item) {
@@ -14058,6 +14186,8 @@
       const missing = new Set();
       const summer = wxWbgtSeason(data, dateStr);
       result.summer = summer;
+      const sun = wxSunFor(dateStr);
+      result.sun = sun;
       for (let hour = from; hour < th.workEnd; ++hour) {
         const row = wxSlot(data,index,dateStr,hour);
         const r3 = [row.rain, wxSlot(data,index,dateStr,hour-1).rain, wxSlot(data,index,dateStr,hour-2).rain];
@@ -14068,6 +14198,11 @@
           row.wbgtSrc = off !== null ? 'env' : row.wbgt !== null ? 'est' : '';
         }
         const rules = wxHourRules(row,th);
+        row.sun = sun;
+        row.dark = wxDarkness(sun, hour);
+        if (row.dark === 'night') rules.push({ level: 'caution', text: `暗い（日没${wxHm(sun.set)}・薄明の終わり${wxHm(sun.dusk)}）` });
+        else if (row.dark === 'after') rules.push({ level: 'caution', text: `日没${wxHm(sun.set)}（照明・片付けの準備）` });
+        else if (row.dark === 'before') rules.push({ level: 'caution', text: `日の出${wxHm(sun.rise)}前（照明が必要）` });
         rules.filter(r=>r.level==='unknown').forEach(r=>missing.add(r.text));
         result.slots.push({...row,...wxDecision(rules)});
       }
@@ -14112,6 +14247,7 @@
       heatCaution: ['law', '気温31℃以上は「暑熱な場所」（安衛則612条の2、令和7年6月施行）。そこで連続1時間以上か1日4時間を超える作業は、熱中症の報告体制と手順の作成・周知の対象。'],
       wbgtCaution: ['law', '暑さ指数（WBGT）28以上は「暑熱な場所」（安衛則612条の2、令和7年6月施行）。'],
       wbgtStop: ['guide', '暑さ指数31以上は「危険」（日本生気象学会「日常生活における熱中症予防指針」）。作業の中止とするのはボードの目安です。'],
+      dark: ['own', '日の出・日没は計算値です（国立天文台の値と1〜2分ずれることがあります）。法令は作業面の照度を定めています（安衛則604条：精密な作業300lx・普通の作業150lx・粗な作業70lx以上）。日没後の作業は照明を用意してください。この注意は時間ごとの判定だけに入れ、1日の総合判定には入れません。'],
       thunder: ['own', '雷には法令の数値がありません。雷の予想（天気の予報コード）で中止とするボードの目安です。雷鳴が聞こえたら退避してください。'],
       quakeCaution: ['law', '「中震以上の地震」（震度4以上）の後は、足場で作業する前に点検（安衛則567条）、明り掘削は地山を点検（安衛則358条）。'],
       quakeStop: ['own', '震度5弱以上を中止とするのはボードの目安です。'],
@@ -14169,6 +14305,20 @@
       return { label: '熱中症対策（法令）', value: total ? `計${total}時間` : 'なし', parts: [wxPart('暑さ指数28以上か気温31℃以上が連続1時間以上・1日4時間超で対象', 'heatLaw')],
         level: total ? 'caution' : 'ok', margin: total ? `連続${best}時間の見込み：報告体制・手順の周知の対象` : '' };
     }
+    function wxCheckLight(s) {
+      if (!s.sun) return null;
+      const v = { night: '暗い', after: '日没後', before: '日の出前' }[s.dark] || '明るい';
+      return { label: '明るさ', value: v, parts: [wxPart('日の出前・日没後は注意（照明が必要）', 'dark')], level: s.dark ? 'caution' : 'ok',
+        margin: `日の出 ${wxHm(s.sun.rise)}・日没 ${wxHm(s.sun.set)}（薄明の終わり ${wxHm(s.sun.dusk)}）` };
+    }
+    function wxCheckLightDay(r) {
+      if (!r.sun) return null;
+      const darkHours = r.slots.filter((x) => x.dark && x.dark !== 'before').map((x) => x.hour);
+      const morning = r.slots.filter((x) => x.dark === 'before').map((x) => x.hour);
+      const notes = [morning.length && `${morning[0]}時台は日の出前`, darkHours.length && `${darkHours[0]}時台からは日没後（照明・早めの片付け）`].filter(Boolean);
+      return { label: '明るさ（日の出〜日没）', value: `${wxHm(r.sun.rise)}〜${wxHm(r.sun.set)}`, parts: [wxPart('日の出前・日没後は注意（照明が必要）', 'dark')],
+        level: notes.length ? 'caution' : 'ok', margin: notes.join('・'), note: '時間ごとの判定にだけ入れます' };
+    }
     function wxCheckThunder(has, unknown) {
       return { label: '雷', value: unknown ? '—' : has ? '予想あり' : 'なし', parts: [wxPart('予想ありで中止', 'thunder')], level: unknown ? 'unknown' : has ? 'stop' : 'ok', margin: '' };
     }
@@ -14207,12 +14357,13 @@
         wxCheckTemp('気温', s.temp, s.temp, th),
         ...(s.wbgt !== undefined ? [wxCheckWbgt('暑さ指数（WBGT）', s.wbgt, th, s.wbgtSrc)] : []),
         wxCheckThunder(wxThunder(s.code), s.code === null || s.code === undefined),
+        wxCheckLight(s),
         { ...wxCheckQuake(dayIdx), note: '1日の判定に入れます' },
         { ...wxCheckWarn(dayIdx), note: '1日の判定に入れます' },
         ...wxCustomRows(th, s, false),
         { label: '1時間降雪', value: wxFmt(s.snow, 'cm'), parts: [{ t: `参考（1日の合計で判定：注意 ${th.snowCaution}cm・中止 ${th.snowStop}cm）` }], level: 'ref', margin: '' },
         { label: '降水確率', value: wxFmt(s.pop, '%', 0), parts: [{ t: '参考（判定には使いません）' }], level: 'ref', margin: '' }
-      ];
+      ].filter(Boolean);
     }
     function wxDayChecks(r, th) {
       return [
@@ -14224,10 +14375,11 @@
         wxCheckTemp('気温（作業時間）', r.tMin, r.tMax, th),
         ...(r.summer ? [wxCheckWbgt('暑さ指数の最大', r.wbgtMax, th, r.slots.some((x) => x.wbgtSrc === 'env') ? 'env' : 'est'), wxCheckHeatLaw(r)] : []),
         wxCheckThunder(r.slots.some((x) => wxThunder(x.code)), false),
+        wxCheckLightDay(r),
         ...wxCustomRows(th, r, true),
         wxCheckQuake(r.dayIdx),
         wxCheckWarn(r.dayIdx)
-      ];
+      ].filter(Boolean);
     }
     function wxCustomRows(th, s, day) {
       return (th.__rules || []).filter((r) => day || WX_RULE_ITEMS[r.item].scope === 'hour').filter((r) => r.item !== 'wbgt' || (day ? s.summer : s.wbgt !== undefined)).map((r) => {
@@ -14240,6 +14392,7 @@
     }
     const WX_CHECK_MARK = { ok: ['○', 'OK'], caution: ['△', '注意'], stop: ['×', '中止'], unknown: ['？', '不明'], ref: ['－', '参考'] };
     function wxCheckTable(rows) {
+      rows = rows.filter(Boolean);
       return `<table class="wx-check"><thead><tr><th scope="col">項目と基準（出どころを押すと根拠）</th><th scope="col">予報</th><th scope="col">判定</th></tr></thead><tbody>${rows.map((x, i) => {
         const srcs = x.parts.filter((p) => p.kind);
         const crit = x.parts.map((p) => `${escapeHtml(p.t)}${p.kind ? `<button type="button" class="wx-tag" data-kind="${p.kind}" aria-expanded="false">${WX_SRC_KIND[p.kind]}</button>` : ''}`).join('<span class="wx-sep">／</span>');
@@ -14278,7 +14431,7 @@
         ['日降水量 中止', `${th.rainDayStop}mm以上`, 'rainDayStop'], ['日降雪量 注意', `${th.snowCaution}cm以上`, 'snowCaution'], ['日降雪量 中止', `${th.snowStop}cm以上`, 'snowStop'],
         ['気温 注意（寒さ）', `${th.coldCaution}℃以下`, 'coldCaution'], ['気温 注意（暑さ）', `${th.heatCaution}℃以上`, 'heatCaution'],
         ['暑さ指数 注意', `${th.wbgtCaution}以上`, 'wbgtCaution'], ['暑さ指数 中止', `${th.wbgtStop}以上`, 'wbgtStop'],
-        ['雷', '予想ありで中止', 'thunder'], ['地震 点検', '震度4以上', 'quakeCaution'], ['地震 中止', '震度5弱以上', 'quakeStop'],
+        ['雷', '予想ありで中止', 'thunder'], ['明るさ', '日の出前・日没後は時間ごとに注意', 'dark'], ['地震 点検', '震度4以上', 'quakeCaution'], ['地震 中止', '震度5弱以上', 'quakeStop'],
         ['警報', '発表中は中止', 'warnStop'], ['注意報', '雷・強風・大雨・大雪・風雪で注意', 'warnCaution']
       ];
       return [`作業判断の基準${th.__set ? `「${th.__set.name}」` : ''}（作業時間 ${th.workStart}〜${th.workEnd}時）`, ...rows.map(([name, val, key]) => { const s = wxSrcOf(key, th); return `・${name}：${val}【${WX_SRC_KIND[s.kind]}】${s.note}`; }),
@@ -15393,6 +15546,185 @@
       choose(selected,true);
     }
     function wxResetSelection() { wxDay = 0; wxHour = null; }
+
+    // ---- 調査期間の記録（画面） ----
+    let slogWx = { key: '', at: 0, days: null, err: '' };
+    const slogToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    const slogYmd = (d) => d.replace(/-/g, '');
+    function slogRange(g) {
+      const today = slogToday(), end = g.end && g.end < today ? g.end : today;
+      const out = [];
+      for (let t = Date.parse(`${g.start}T00:00:00Z`), e = Date.parse(`${end}T00:00:00Z`); t <= e && out.length < 400; t += 86400e3) out.push(new Date(t).toISOString().slice(0, 10));
+      return out;
+    }
+    function slogReasonFrom(text) {
+      const map = [[/雷/, '雷'], [/暑さ指数|熱中症/, '暑さ'], [/風速|暴風/, '風'], [/雪/, '雪'], [/雨|降水/, '雨'], [/震度/, '地震'], [/警報|注意報/, '警報'], [/気温/, '寒さ'], [/日没|暗い/, '暗さ']];
+      return (map.find(([re]) => re.test(text || '')) || [, ''])[1];
+    }
+    async function slogLoadWeather(g) {
+      const range = slogRange(g);
+      if (!g.station || !range.length) return;
+      const key = `${g.station.id}|${range[0]}|${range[range.length - 1]}`;
+      if (slogWx.key === key && Date.now() - slogWx.at < 10 * 60e3) return;
+      slogWx = { key, at: Date.now(), days: slogWx.key === key ? slogWx.days : null, err: '' };
+      try {
+        const r = await fetch(`${WB_API}/api/site-weather?id=${g.station.id}&from=${slogYmd(range[0])}&to=${slogYmd(range[range.length - 1])}`);
+        const j = r.ok ? await r.json() : null;
+        if (!j?.ok) throw new Error(j?.error || `HTTP ${r.status}`);
+        if (slogWx.key === key) slogWx = { key, at: Date.now(), days: Object.fromEntries(j.days.map((x) => [`${x.date.slice(0, 4)}-${x.date.slice(4, 6)}-${x.date.slice(6, 8)}`, x])), err: '', recording: j.recording };
+      } catch (e) { if (slogWx.key === key) slogWx.err = '観測値を読み込めませんでした'; }
+      if (activeTab === 'site') renderSiteLog();
+    }
+    // 記録中の現場の観測地点を、1日1回、裏方の記録対象に入れ直す（45日開かないと記録が止まるため）
+    function slogPing(g) {
+      if (!g.station) return;
+      const k = 'wb_site_log_ping_v1', today = slogToday();
+      let done = {};
+      try { done = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) { /* noop */ }
+      if (done[g.station.id] === today) return;
+      fetch(`${WB_API}/api/stations`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [g.station.id] }) })
+        .then((r) => { if (r.ok) { done[g.station.id] = today; try { localStorage.setItem(k, JSON.stringify(done)); } catch (e) { /* noop */ } } }).catch(() => {});
+    }
+    function slogStats(g, range) {
+      const days = range.map((d) => ({ d, rec: g.days[d] || {}, wx: slogWx.days?.[d] || null }));
+      const cnt = (a) => days.filter((x) => x.rec.act === a).length;
+      const reasons = {};
+      days.filter((x) => x.rec.act === 'stop').forEach((x) => { const r = x.rec.reason || '理由なし'; reasons[r] = (reasons[r] || 0) + 1; });
+      const wx = days.filter((x) => x.wx && x.wx.hours > 0);
+      const best = (key, op) => wx.filter((x) => Number.isFinite(x.wx[key])).reduce((a, x) => (!a || op(x.wx[key], a.wx[key]) ? x : a), null);
+      const rainSum = wx.reduce((a, x) => a + (Number.isFinite(x.wx.rain) ? x.wx.rain : 0), 0);
+      return { n: range.length, work: cnt('work'), stop: cnt('stop'), off: cnt('off'), none: days.filter((x) => !x.rec.act).length, reasons,
+        rainSum: Math.round(rainSum * 10) / 10, rainDays: wx.filter((x) => x.wx.rain >= 1).length, rainMax: best('rain', (a, b) => a > b),
+        tmax: best('tmax', (a, b) => a > b), tmin: best('tmin', (a, b) => a < b), wind: best('windMax', (a, b) => a > b), snow: best('snowMax', (a, b) => a > b),
+        short: days.filter((x) => !x.wx || x.wx.hours < 24).filter((x) => x.d !== slogToday()).length };
+    }
+    function slogRows(g, range) {
+      const city = getSelectedCity();
+      const head = ['日付', '曜日', '予報の判定', '作業', '理由', 'メモ', '降水量(mm)', '最大1時間(mm)', '最高(℃)', '最低(℃)', '最大風速(m/s)', '積雪(cm)', '観測時間数'];
+      const fcName = { ok: '基準内', caution: '注意', stop: '中止検討', unknown: '判定不能' };
+      const rows = range.map((d) => {
+        const r = g.days[d] || {}, w = slogWx.days?.[d] || {};
+        const dt = new Date(`${d}T00:00`);
+        const v = (x) => (Number.isFinite(x) ? x : '');
+        return [d, '日月火水木金土'[dt.getDay()], fcName[r.fc] || '', SLOG_ACTS[r.act] || '', r.reason || '', r.memo || '', v(w.rain), v(w.rainMax), v(w.tmax), v(w.tmin), v(w.windMax), v(w.snowMax), w.hours || 0];
+      });
+      const title = [`現場：${city?.name || ''}${city?.jobNo ? '（' + city.jobNo + '）' : ''}`, `観測地点：アメダス ${g.station?.name || ''}`, `期間：${range[0] || ''}〜${range[range.length - 1] || ''}`];
+      return { head, rows, title };
+    }
+    function renderSiteLog() {
+      const body = document.getElementById('siteLogBody');
+      if (!body) return;
+      if (!body.dataset.wired) {
+        body.dataset.wired = '1';
+        body.addEventListener('click', async (e) => {
+          const b = e.target.closest('[data-act]');
+          if (!b) return;
+          const cid = selectedCityId, gg = siteLog[cid], act = b.dataset.act;
+          if (act === 'start' || act === 'save') {
+            const start = slogDate(wxEl('slogStart').value), end = slogDate(wxEl('slogEnd').value);
+            if (!start || (end && end < start)) { b.textContent = '日付を確かめてください'; return; }
+            const c = getSelectedCity();
+            let station = gg?.station || null;
+            if (!station) { const s2 = await findNearestAmedasStation(c.lat, c.lon, true, c).catch(() => null); station = s2 ? { id: s2.id, name: s2.name } : null; }
+            siteLog[cid] = { start, end, station, days: gg?.days || {} };
+            slogWx.key = '';
+          } else if (act === 'edit') { body.querySelector('.slog-edit').hidden = !body.querySelector('.slog-edit').hidden; return; }
+          else if (act === 'quick' && gg) {
+            const today2 = slogToday(), rec = gg.days[today2] || (gg.days[today2] = { act: '', reason: '', memo: '', fc: '', fcWhy: '' });
+            rec.act = rec.act === b.dataset.v ? '' : b.dataset.v;
+            if (rec.act === 'stop' && !rec.reason) rec.reason = slogReasonFrom(rec.fcWhy);
+            if (rec.act === 'off' && !rec.reason) rec.reason = '予定の休み';
+          } else if (act === 'copy' || act === 'csv') {
+            const t2 = slogRows(gg, slogRange(gg));
+            if (act === 'copy') {
+              const tsv = [...t2.title, '', t2.head.join('\t'), ...t2.rows.map((r) => r.join('\t'))].join('\n');
+              try { await navigator.clipboard.writeText(tsv); wxEl('slogMsg').textContent = 'コピーしました'; } catch (er) { wxEl('slogMsg').textContent = 'コピーできませんでした'; }
+            } else {
+              const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+              const csv = '\ufeff' + [...t2.title.map((x) => q(x)), '', t2.head.map(q).join(','), ...t2.rows.map((r) => r.map(q).join(','))].join('\r\n');
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+              a.download = `調査期間の記録_${(getSelectedCity()?.name || '').replace(/[\\/:*?"<>|\s]+/g, '_')}_${gg.start}.csv`;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            }
+            setTimeout(() => { const m = document.getElementById('slogMsg'); if (m) m.textContent = ''; }, 3000);
+            return;
+          } else if (act === 'drop') {
+            if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'もう一度押すと、この現場の記録を消します'; setTimeout(() => { if (document.contains(b)) { b.dataset.armed = ''; b.textContent = '記録をやめる'; } }, 3000); return; }
+            delete siteLog[cid];
+          }
+          saveSiteLog();
+          renderSiteLog();
+        });
+        body.addEventListener('change', (e) => {
+          const el = e.target, d = el.dataset.day, f2 = el.dataset.f, gg = siteLog[selectedCityId];
+          if (!d || !f2 || !gg) return;
+          const rec = gg.days[d] || (gg.days[d] = { act: '', reason: '', memo: '', fc: '', fcWhy: '' });
+          rec[f2] = f2 === 'memo' ? el.value.trim().slice(0, 80) : el.value;
+          if (f2 === 'act' && rec.act === 'stop' && !rec.reason) rec.reason = slogReasonFrom(rec.fcWhy);
+          saveSiteLog();
+          if (f2 !== 'memo') renderSiteLog();
+        });
+      }
+      const city = getSelectedCity();
+      if (!city) { body.innerHTML = ''; return; }
+      const g = siteLog[city.id];
+      const today = slogToday();
+      wxEl('siteLogSub').textContent = g ? `${g.start}〜${g.end || '記録中'}` : '';
+      if (!g) {
+        body.innerHTML = `<p class="slog-help">「${escapeHtml(city.name)}」の調査期間を決めると、毎日の天気（近くのアメダスの観測値）と、作業・中止・休みの記録を残します。期間をまとめた表は、報告書の「調査期間中の気象」や、天候による休工日の説明に使えます。</p>
+          <div class="slog-form"><label>開始日<input type="date" id="slogStart" value="${today}" max="${today}"></label><label>終了日（任意）<input type="date" id="slogEnd"></label><button type="button" class="slog-btn slog-main" data-act="start">記録を始める</button></div>
+          <p class="slog-help">観測値は、裏方が毎時記録している地点の分だけ残ります。直近70日より前の値は、その地点を記録していた期間だけです。</p>`;
+        return;
+      }
+      slogPing(g);
+      const data = weatherDataByCity[city.id];
+      const inPeriod = today >= g.start && (!g.end || today <= g.end);
+      // 予報の判定（作業開始までの最新）を記録する
+      if (data && inPeriod) {
+        const th = wxActiveTh(), r = evaluateWorkDay(data, 1, th, new Date());
+        const rec = g.days[today] || (g.days[today] = { act: '', reason: '', memo: '', fc: '', fcWhy: '' });
+        const hourNow = wxClock(data, new Date()).hour;
+        if (!r.ended && r.status !== 'unknown' && (!rec.fc || hourNow < th.workStart)) { rec.fc = r.status; rec.fcWhy = r.reasons.slice(0, 2).join('・'); saveSiteLog(); }
+      }
+      const range = slogRange(g);
+      slogLoadWeather(g);
+      const st = slogStats(g, range);
+      const t = g.days[today] || {};
+      const fcName = { ok: '○', caution: '△', stop: '×', unknown: '？' };
+      const opt = (sel, list, empty) => `<option value="">${empty}</option>` + list.map(([v, txt]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${txt}</option>`).join('');
+      const reasonOpts = (sel) => opt(sel, SLOG_REASONS.map((x) => [x, x]), '理由');
+      const actOpts = (sel) => opt(sel, Object.entries(SLOG_ACTS), '—');
+      const f = (x, u) => Number.isFinite(x) ? `${x}${u}` : '—';
+      const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
+      const reasonsTxt = Object.entries(st.reasons).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}${v}日`).join('・');
+      body.innerHTML = `
+        <div class="slog-head"><span>期間 <b>${g.start}〜${g.end || '（終了日なし）'}</b></span><span>観測地点 <b>アメダス ${escapeHtml(g.station?.name || '未定')}</b></span><button type="button" class="slog-btn" data-act="edit">期間を変える</button></div>
+        <div class="slog-edit" hidden><label>開始日<input type="date" id="slogStart" value="${g.start}"></label><label>終了日（任意）<input type="date" id="slogEnd" value="${g.end}"></label><button type="button" class="slog-btn slog-main" data-act="save">保存</button></div>
+        ${inPeriod ? `<div class="slog-today"><b>今日（${md(today)}）の作業</b>${t.fc ? `<span class="slog-fc" data-level="${t.fc}">予報 ${fcName[t.fc]}${t.fcWhy ? ' ' + escapeHtml(t.fcWhy) : ''}</span>` : ''}
+          <div class="slog-quick">${Object.entries(SLOG_ACTS).map(([k, v]) => `<button type="button" class="slog-btn${t.act === k ? ' is-on' : ''}" data-act="quick" data-v="${k}" aria-pressed="${t.act === k}">${v}${k === 'work' ? 'した' : ''}</button>`).join('')}
+          <select data-day="${today}" data-f="reason" aria-label="今日の理由">${reasonOpts(t.reason)}</select></div></div>` : ''}
+        <div class="slog-sum">
+          <div><span>日数</span><b>${st.n}日</b><small>作業 ${st.work}・中止 ${st.stop}・休み ${st.off}・未入力 ${st.none}</small></div>
+          <div><span>中止の理由</span><b>${st.stop ? `${st.stop}日` : 'なし'}</b><small>${escapeHtml(reasonsTxt) || '—'}</small></div>
+          <div><span>降水量</span><b>${slogWx.days ? f(st.rainSum, 'mm') : '—'}</b><small>1mm以上 ${st.rainDays}日${st.rainMax ? `・最大 ${st.rainMax.wx.rain}mm（${md(st.rainMax.d)}）` : ''}</small></div>
+          <div><span>気温（最高／最低）</span><b>${st.tmax ? `${st.tmax.wx.tmax}℃` : '—'}／${st.tmin ? `${st.tmin.wx.tmin}℃` : '—'}</b><small>${st.tmax ? `最高 ${md(st.tmax.d)}` : ''}${st.tmin ? `・最低 ${md(st.tmin.d)}` : ''}</small></div>
+          <div><span>最大風速</span><b>${st.wind ? `${st.wind.wx.windMax}m/s` : '—'}</b><small>${st.wind ? md(st.wind.d) + '（毎正時）' : ''}</small></div>
+          <div><span>最大積雪</span><b>${st.snow ? `${st.snow.wx.snowMax}cm` : '—'}</b><small>${st.snow ? md(st.snow.d) : '積雪計のない地点は—'}</small></div>
+        </div>
+        ${slogWx.err ? `<p class="slog-help slog-err">${escapeHtml(slogWx.err)}</p>` : ''}${st.short ? `<p class="slog-help">観測が24時間そろっていない日が${st.short}日あります（記録を始める前の日・通信の欠けなど）。その日の値は参考にしてください。</p>` : ''}
+        <div class="slog-scroll"><table class="slog-table"><thead><tr><th>日付</th><th>予報</th><th>作業</th><th>理由・メモ</th><th>降水</th><th>最高/最低</th><th>風速</th><th>積雪</th></tr></thead><tbody>
+        ${range.slice().reverse().map((d) => { const r = g.days[d] || {}, w = slogWx.days?.[d]; const dt = new Date(`${d}T00:00`); const wd = dt.getDay();
+          return `<tr class="${d === today ? 'is-today' : ''}"><th class="${wd === 0 ? 'is-sun' : wd === 6 ? 'is-sat' : ''}">${md(d)}<small>${'日月火水木金土'[wd]}</small></th>
+            <td><span class="slog-fc" data-level="${r.fc || ''}">${r.fc ? fcName[r.fc] : ''}</span></td>
+            <td><select data-day="${d}" data-f="act" aria-label="${md(d)}の作業">${actOpts(r.act)}</select></td>
+            <td><select data-day="${d}" data-f="reason" aria-label="${md(d)}の理由">${reasonOpts(r.reason)}</select><input type="text" data-day="${d}" data-f="memo" maxlength="80" value="${escapeHtml(r.memo || '')}" placeholder="メモ" aria-label="${md(d)}のメモ"></td>
+            <td class="num">${w && w.hours ? f(w.rain, '') : '—'}</td><td class="num">${w && w.hours ? `${f(w.tmax, '')}/${f(w.tmin, '')}` : '—'}</td><td class="num">${w && w.hours ? f(w.windMax, '') : '—'}</td><td class="num">${w && w.hours ? f(w.snowMax, '') : '—'}</td></tr>`; }).join('')}
+        </tbody></table></div>
+        <div class="slog-row"><button type="button" class="slog-btn slog-main" data-act="copy">表をコピー（Excelに貼れる）</button><button type="button" class="slog-btn" data-act="csv">CSVで保存</button><button type="button" class="slog-btn slog-off" data-act="drop">記録をやめる</button><span id="slogMsg" role="status"></span></div>
+        <p class="slog-help">降水量・気温・風速は、裏方が毎正時に記録した近くのアメダス（${escapeHtml(g.station?.name || '')}）の値です。最大風速は毎正時の10分間平均風速の最大で、気象庁の日最大風速とは異なります。報告書には<a href="https://www.data.jma.go.jp/stats/etrn/index.php" target="_blank" rel="noopener">気象庁「過去の気象データ検索」</a>の値を使ってください。作業の記録はこの端末に保存し、設定の書き出しに含めます。</p>`;
+    }
     (function wxDraftSetup() {
       const KEY = 'wb_site_draft_place_v1';
       const place = wxEl('siteDraftPlace');
@@ -15410,6 +15742,87 @@
         catch (e) { t.select(); wxEl('siteDraftMsg').textContent = '選択しました。長押しでコピーしてください'; }
         setTimeout(() => { wxEl('siteDraftMsg').textContent = ''; }, 3000);
       });
+    })();
+    // ---- KY用の1枚：選んでいる日の判定・当たった基準・注意点を1枚にまとめる ----
+    const KY_ACTIONS = [
+      [/風速|暴風/, '強風：高所作業・クレーン作業は中止を検討。資材・シートの飛散を防ぐ。'],
+      [/雨|降水|先行降雨/, '雨：足元・法面・地山の状態を確かめる。大雨の後は地山を点検。'],
+      [/雪|降雪/, '雪：除雪・凍結した路面と足場を確かめる。機材の凍結に注意。'],
+      [/雷/, '雷：雷鳴が聞こえたら作業を止め、車や建物に退避する。'],
+      [/熱中症|暑さ指数/, '暑さ：WBGTを測り、休憩・水分・塩分をとる。体調の悪い人はすぐ申し出る。'],
+      [/気温-?\d+(\.\d)?℃$/, '寒さ：防寒と手足の冷えに注意。路面・機材の凍結を確かめる。'],
+      [/震度|地震/, '地震：作業の前に足場・地山・機材を点検する。'],
+      [/警報|注意報/, '警報・注意報：最新の情報を確かめ、悪化したら中止する。'],
+      [/日没|暗い|日の出/, '暗さ：照明を用意し、日没前に片付けを終える。']
+    ];
+    function wxKyDay() { const d = weatherDataByCity[selectedCityId]; return wxDay || (d && evaluateWorkDay(d, 1, wxActiveTh(), new Date()).ended ? 2 : 1); }
+    function wxKyBuild(day) {
+      const data = weatherDataByCity[selectedCityId], city = getSelectedCity();
+      if (!data || !city) return null;
+      const th = wxActiveTh(), now = new Date(), r = evaluateWorkDay(data, day, th, now);
+      const dt = new Date(`${r.dateStr}T00:00`);
+      const date = `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日（${'日月火水木金土'[dt.getDay()]}）`;
+      const place = city.kind === 'site' ? `${city.name}${city.jobNo ? `（${city.jobNo}）` : ''}` : `${city.name}付近`;
+      const lv = (x) => ({ ok: '○ 基準内', caution: '△ 注意', stop: '× 中止検討', unknown: '？ 判定不能' }[x] || x);
+      const allWhy = [...new Set([...r.reasons, ...r.slots.flatMap((x) => x.reasons || [])])];
+      const acts = KY_ACTIONS.filter(([re]) => allWhy.some((w) => re.test(w))).map(([, t]) => t);
+      const q = wxCheckQuake(day), w = wxCheckWarn(day);
+      const f = (v, u, dg = 1) => wxFmt(v, u, dg);
+      const sum = [
+        ['気温', Number.isFinite(r.tMin) ? `${f(r.tMin, '')}〜${f(r.tMax, '℃')}` : '—'],
+        ['風', `最大 ${f(r.wind, 'm/s')}・瞬間 ${f(r.gust, 'm/s')}`],
+        ['雨', `1時間 最大 ${f(r.rainH, 'mm')}・日降水量 ${f(r.dayPrecip, 'mm')}`],
+        ['雪', `日降雪 ${f(r.daySnow, 'cm')}`],
+        ...(r.summer ? [['暑さ指数', `最大 ${f(r.wbgtMax, '')}`]] : []),
+        ['日の出・日没', r.sun ? `${wxHm(r.sun.rise)}・${wxHm(r.sun.set)}` : '—'],
+        ['地震（24時間）', `${q.value}${q.margin ? `（${q.margin}）` : ''}`],
+        ['警報・注意報', `${w.value}${w.margin ? `（${w.margin}）` : ''}`]
+      ];
+      const hours = r.slots.map((x) => [`${x.hour}時`, lv(x.status), (x.reasons || []).join('・')]);
+      const setName = th.__set ? th.__set.name : '標準の基準';
+      const made = `${now.getMonth() + 1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const src = `データ：Open-Meteo・気象庁${r.summer ? '・環境省' : ''}（${made} 作成）。予報にもとづく参考の目安です。会社・発注者の基準を優先し、現地の状況で判断してください。`;
+      const text = [`【KY 気象・作業判断】${date}`, `現場：${place}`, `作業時間：${th.workStart}〜${th.workEnd}時　基準：${setName}`,
+        r.ended ? '作業時間は終了しています。' : `総合：${lv(r.status)}${r.reasons.length ? '　' + r.reasons.join('・') : ''}`,
+        '', '■時間ごと', ...hours.map((h) => `${h[0]} ${h[1]}${h[2] ? '　' + h[2] : ''}`),
+        '', '■予報のまとめ', ...sum.map(([k, v]) => `${k}：${v}`),
+        '', '■注意点', ...(acts.length ? acts.map((a) => `・${a}`) : ['・特になし（現地の状況を確かめる）']), '', src].join('\n');
+      const html = `<h2 id="kyTitle">KY用 気象・作業判断シート</h2>
+        <table class="ky-meta"><tr><th>日付</th><td>${date}</td><th>作業時間</th><td>${th.workStart}〜${th.workEnd}時</td></tr>
+          <tr><th>現場</th><td>${escapeHtml(place)}</td><th>基準</th><td>${escapeHtml(setName)}</td></tr></table>
+        <div class="ky-verdict" data-level="${r.ended ? 'unknown' : r.status}"><b>総合判定　${r.ended ? '作業時間は終了' : lv(r.status)}</b>${r.reasons.length ? `<span>${escapeHtml(r.reasons.join('・'))}</span>` : ''}</div>
+        <div class="ky-cols">
+          <section><h3>時間ごと</h3><table class="ky-hours"><tbody>${hours.map((h, i) => `<tr data-level="${r.slots[i].status}"><th>${h[0]}</th><td class="ky-mark">${h[1]}</td><td>${escapeHtml(h[2])}</td></tr>`).join('') || '<tr><td>—</td></tr>'}</tbody></table></section>
+          <section><h3>予報のまとめ</h3><table class="ky-sum"><tbody>${sum.map(([k, v]) => `<tr><th>${k}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table></section>
+        </div>
+        <h3>注意点（KYで確かめる）</h3><ul class="ky-acts">${(acts.length ? acts : ['特になし（現地の状況を確かめる）']).map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>
+        <h3>確認</h3><table class="ky-sign"><tr><th>現地の状況</th><td></td></tr><tr><th>確認者・時刻</th><td></td></tr><tr><th>判断</th><td>作業する ・ 一部中止 ・ 中止</td></tr></table>
+        <p class="ky-foot">${escapeHtml(src)}</p>`;
+      return { html, text, title: `KY ${date} ${place}` };
+    }
+    (function wxKySetup() {
+      const dlg = wxEl('kySheetDlg');
+      let last = null;
+      const msg = (t) => { wxEl('kyMsg').textContent = t; setTimeout(() => { wxEl('kyMsg').textContent = ''; }, 3000); };
+      wxEl('siteKyBtn').addEventListener('click', () => {
+        last = wxKyBuild(wxKyDay());
+        if (!last) return;
+        wxEl('kySheet').innerHTML = last.html;
+        wxEl('kyShare').hidden = !navigator.share;
+        dlg.showModal();
+      });
+      wxEl('kyClose').addEventListener('click', () => dlg.close());
+      wxEl('kyPrint').addEventListener('click', () => {
+        document.body.classList.add('ky-printing');
+        const done = () => { document.body.classList.remove('ky-printing'); window.removeEventListener('afterprint', done); };
+        window.addEventListener('afterprint', done);
+        window.print();
+        setTimeout(done, 1500);
+      });
+      wxEl('kyCopy').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(last?.text || ''); msg('コピーしました'); } catch (e) { msg('コピーできませんでした'); }
+      });
+      wxEl('kyShare').addEventListener('click', () => { navigator.share?.({ title: last?.title, text: last?.text }).catch(() => {}); });
     })();
     wxEl('wxOpenSite').addEventListener('click',()=>{
       wxDay = +wxEl('wxOpenSite').dataset.day;
@@ -15462,6 +15875,7 @@
       wxPreview(data);
       renderSiteCritBox();
       syncThresholdInputs();
+      renderSiteLog();
       const th = wxActiveTh();
       document.getElementById('siteWorkHours').textContent = `${th.workStart}〜${th.workEnd}時`;
       const now = new Date();
@@ -18291,7 +18705,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.50';
+    const BOARD_VERSION = 'v22.51';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

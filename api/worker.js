@@ -554,8 +554,8 @@ async function recordAmedas(st, t) {
   const stations = (await st.get("stations")) || {};
   const ids = Object.keys(stations);
   if (!ids.length) return;
-  // drop stations nobody asked for in 21 days
-  const cut = Date.now() - 21 * 86400e3;
+  // drop stations nobody asked for in 45 days（現場の記録で、しばらくボードを開かなくても止まらないように）
+  const cut = Date.now() - 45 * 86400e3;
   let changed = false;
   ids.forEach((id) => { if (stations[id] < cut) { delete stations[id]; changed = true; } });
   if (changed) await st.put("stations", stations);
@@ -589,8 +589,51 @@ async function recordAmedas(st, t) {
       for (const k of keys) await st.del(k);
     }
   }
+  // 1時台：前日の日まとめを地点ごとに長く残す（毎時の記録は70日で消えるため。現場の調査期間の記録に使う）
+  if (jp.hh === "01") await recordDaily(st, Object.keys(stations), jstParts(hourMark.getTime() - 86400e3).ymd).catch(() => {});
   // 17時台：明日の予報（最高・最低気温）を当たり具合の記録用に保存する
   if (jp.hh === "17") await recordForecast(st, stations).catch(() => {});
+}
+// 毎時の記録（{ "01": [気温, 1時間降水量, 積雪深, 風速], …, "24": … }）を1日にまとめる
+function daySummary(h) {
+  if (!h) return null;
+  const rows = Object.entries(h).sort(([a], [b]) => a.localeCompare(b));
+  const col = (i) => rows.map(([, r]) => r[i]).filter((x) => x !== null && x !== undefined);
+  const temp = col(0), rain = col(1), snow = col(2), wind = col(3);
+  const r1 = (x) => Math.round(x * 10) / 10;
+  return { hours: rows.length, tmax: temp.length ? Math.max(...temp) : null, tmin: temp.length ? Math.min(...temp) : null,
+    rain: rain.length ? r1(rain.reduce((a, b) => a + b, 0)) : null, rainMax: rain.length ? Math.max(...rain) : null,
+    snowMax: snow.length ? Math.max(...snow) : null, windMax: wind.length ? Math.max(...wind) : null };
+}
+const AD_KEYS = ["hours", "tmax", "tmin", "rain", "rainMax", "snowMax", "windMax"];
+async function recordDaily(st, ids, ymd) {
+  const day = await st.get("am:" + ymd);
+  if (!day) return;
+  for (const id of ids) {
+    const sum = daySummary(day[id]);
+    if (!sum) continue;
+    const key = "ad:" + id, log = (await st.get(key)) || {};
+    log[ymd] = AD_KEYS.map((k) => sum[k]);
+    const dates = Object.keys(log).sort();
+    while (dates.length > 800) delete log[dates.shift()];
+    await st.put(key, log);
+  }
+}
+// 期間の日ごとの観測値：日まとめがあればそれを、なければ（直近70日の）毎時の記録から計算する
+async function siteWeather(st, id, from, to) {
+  const ymds = [];
+  for (let t = Date.parse(`${from.slice(0, 4)}-${from.slice(4, 6)}-${from.slice(6, 8)}T00:00:00Z`), end = Date.parse(`${to.slice(0, 4)}-${to.slice(4, 6)}-${to.slice(6, 8)}T00:00:00Z`); t <= end && ymds.length < 400; t += 86400e3) {
+    ymds.push(new Date(t).toISOString().slice(0, 10).replace(/-/g, ""));
+  }
+  const log = (await st.get("ad:" + id)) || {};
+  const cut70 = jstParts(Date.now() - 69 * 86400e3).ymd;
+  const need = ymds.filter((y) => !log[y] && y >= cut70);
+  const got = need.length ? await st.getMany(need.map((y) => "am:" + y)) : {};
+  return ymds.map((ymd) => {
+    if (log[ymd]) return { date: ymd, ...Object.fromEntries(AD_KEYS.map((k, i) => [k, log[ymd][i]])) };
+    const sum = daySummary(got["am:" + ymd]?.[id]);
+    return sum ? { date: ymd, ...sum } : { date: ymd, hours: 0 };
+  });
 }
 async function amedasHistory(st, id, days) {
   const keys = [];
@@ -1000,6 +1043,12 @@ async function handle(request, env) {
     if (!/^\d{5}$/.test(id)) return json({ ok: false, error: "地点番号が正しくありません" }, 400);
     const days = Math.min(Math.max(Number(url.searchParams.get("days")) || 30, 1), 60);
     return json({ ok: true, id, since: (await st.get("fcSince")) || null, ...(await accuracy(st, id, days)) }, 200, { "Cache-Control": "public, max-age=300" });
+  }
+  if (p === "/api/site-weather") {
+    const id = String(url.searchParams.get("id") || ""), from = String(url.searchParams.get("from") || ""), to = String(url.searchParams.get("to") || "");
+    if (!/^\d{5}$/.test(id) || !/^\d{8}$/.test(from) || !/^\d{8}$/.test(to) || from > to) return json({ ok: false, error: "地点番号か期間が正しくありません" }, 400);
+    const stations = (await st.get("stations")) || {};
+    return json({ ok: true, id, recording: !!stations[id], since: (await st.get("since")) || null, days: await siteWeather(st, id, from, to) }, 200, { "Cache-Control": "public, max-age=600" });
   }
   if (p === "/api/amedas-history") {
     const id = String(url.searchParams.get("id") || "");
