@@ -2314,6 +2314,17 @@
       <p class="text-sm text-slate-600 dark:text-slate-300 font-medium">登録都市の最新気象データを取得中...</p>
     </div>
 
+    <!-- 予報データ（Open-Meteo）が取れないときの簡易表示：気象庁のアメダス・警報だけを出す（v22.54） -->
+    <section id="jmaFallbackCard" class="hidden card p-4 sm:p-5 space-y-3" aria-live="polite">
+      <div>
+        <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">気象庁の最新情報（簡易表示）</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">予報データを取得できないため、気象庁のアメダスと警報・注意報だけを表示しています。天気図・地震の画面は通常どおり使えます。</p>
+      </div>
+      <div id="jmaFallbackAmedas" class="text-sm text-slate-700 dark:text-slate-200"></div>
+      <div id="jmaFallbackWarn" class="text-sm text-slate-700 dark:text-slate-200"></div>
+      <div id="jmaFallbackLinks" class="flex flex-wrap gap-2 text-sm"></div>
+    </section>
+
     <!-- タブ1: 天気予報 -->
     <main id="tab-forecast" class="hidden space-y-5">
 
@@ -3940,7 +3951,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.53 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.54 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5248,6 +5259,32 @@
       return `${y}-${m}-${d}`;
     }
 
+    /* ===== 時間切れ付きの取得（v22.54）=====
+       電波の弱い現場で応答が返らないまま待ち続けないよう、主なデータ取得は一定時間で打ち切る。
+       打ち切ったときは「応答がありません」というエラーにする（通信のブロックと区別するため TypeError にはしない）。 */
+    const FETCH_TIMEOUT_MS = 15000;
+    async function fetchT(url, opts = {}, ms = FETCH_TIMEOUT_MS) {
+      let timer = null;
+      let signal;
+      if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+        signal = AbortSignal.timeout(ms);
+      } else {
+        const ctrl = new AbortController();
+        timer = setTimeout(() => ctrl.abort(), ms);
+        signal = ctrl.signal;
+      }
+      try {
+        return await fetch(url, { ...opts, signal });
+      } catch (e) {
+        if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
+          throw new Error(`応答がありません（${Math.round(ms / 1000)}秒で打ち切り）。電波の弱い場所では「再試行」を押してください`);
+        }
+        throw e;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     /* ===== Open-Meteo API 取得 ===== */
     // 取得項目は1か所で管理（単独取得・一括取得で共通）
     const OM_CURRENT_VARS = [
@@ -5283,19 +5320,23 @@
 
     async function fetchCityWeather(city) {
       const url = `https://api.open-meteo.com/v1/forecast?${buildForecastParams([city]).toString()}`;
-      const res = await fetch(url);
+      const res = await fetchT(url);
       if (!res.ok) throw new Error(`HTTP ${res.status} (${city.name})`);
       const json = await res.json();
       return Array.isArray(json) ? json[0] : json;
     }
 
+    let omRetryTimer = null, omAutoRetried = false, omLastErrorIs429 = false;
     async function fetchAllCitiesBatch(cityList, retryCount = 0) {
+      if (retryCount === 0) omLastErrorIs429 = false;
       const url = `https://api.open-meteo.com/v1/forecast?${buildForecastParams(cityList).toString()}`;
-      const res = await fetch(url);
+      const res = await fetchT(url);
       if (res.status === 429 && retryCount < 1) {
         await new Promise((r) => setTimeout(r, 1500));
         return fetchAllCitiesBatch(cityList, retryCount + 1);
       }
+      omLastErrorIs429 = res.status === 429;
+      if (res.status === 429) throw new Error('HTTP 429：Open-Meteo の回数制限。1分ほどで自動的にやり直します');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const arr = Array.isArray(json) ? json : [json];
@@ -5371,7 +5412,7 @@
           current: 'pm2_5,us_aqi,uv_index',
           timezone: 'auto'
         });
-        const res = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${params.toString()}`);
+        const res = await fetchT(`https://air-quality-api.open-meteo.com/v1/air-quality?${params.toString()}`);
         if (!res.ok) return {};
         const json = await res.json();
         const arr = Array.isArray(json) ? json : [json];
@@ -5440,14 +5481,19 @@
       let fetchOk = false;
       let offlineFallback = false;
       try {
-        const [nextMap, aqMap, amMap] = await Promise.all([
+        // 3つを別々に待つ：Open-Meteo が失敗しても、取れた気象庁のアメダス・大気質は捨てない（v22.54）
+        const [omRes, aqRes, amRes] = await Promise.allSettled([
           fetchAllCitiesBatch(cities),
           fetchAllAirQualityBatch(cities),
           fetchLatestAmedasForCities(cities)
         ]);
-        airQualityByCity = aqMap;
-        amedasLatestByCity = amMap;
+        if (aqRes.status === 'fulfilled') airQualityByCity = aqRes.value;
+        if (amRes.status === 'fulfilled') amedasLatestByCity = amRes.value;
+        if (omRes.status !== 'fulfilled') throw omRes.reason;
+        const nextMap = omRes.value;
         weatherDataByCity = nextMap;
+        clearTimeout(omRetryTimer);
+        omRetryTimer = null;
         amedas10mCache = {};
         amedas10mInFlight = {};
         amedas10mEmpty = {};
@@ -5496,7 +5542,9 @@
       if (offlineFallback) {
         const ageMin = Math.round((Date.now() - lastFetchedAt.getTime()) / 60000);
         const ageTxt = ageMin < 60 ? `${ageMin}分前` : ageMin < 1440 ? `約${Math.round(ageMin / 60)}時間前` : `約${Math.round(ageMin / 1440)}日前`;
-        document.getElementById('errorTitle').textContent = '📴 通信できないため、保存済みのデータを表示しています';
+        document.getElementById('errorTitle').textContent = omLastErrorIs429
+          ? '予報の取得が回数制限で止まっているため、保存済みのデータを表示しています（1分ほどで自動的にやり直します）'
+          : '📴 通信できないため、保存済みのデータを表示しています';
         document.getElementById('errorMessage').textContent =
           `${lastFetchedAt.getMonth() + 1}/${lastFetchedAt.getDate()} ${fmtClock(lastFetchedAt)} 時点（${ageTxt}）の予報データです。アメダス実測・警報・レーダーは表示できません。電波が回復したら「再試行」または「更新」を押してください。`;
         errorBanner.classList.remove('hidden');
@@ -5507,7 +5555,19 @@
         loadingEl.classList.add('hidden');
         citySelectorEl.classList.remove('hidden');
         renderAll();
+      } else {
+        // 予報データが1件もない：都市ボタン（アメダスの気温）と気象庁の簡易表示だけ出す
+        loadingEl.classList.add('hidden');
+        citySelectorEl.classList.remove('hidden');
+        renderAll();
       }
+
+      // 回数制限（HTTP 429）で予報が1件も取れないときは、1分あけて1回だけ自動でやり直す
+      if (!fetchOk && omLastErrorIs429 && !omRetryTimer && !omAutoRetried) {
+        omAutoRetried = true;
+        omRetryTimer = setTimeout(() => { omRetryTimer = null; if (!document.hidden) loadAllWeather(true); }, 65000);
+      }
+      if (fetchOk) omAutoRetried = false;
     }
 
     /* ===== 描画エラーの分離表示 ===== */
@@ -5865,6 +5925,7 @@
       });
 
       if (typeof updateNavMore === 'function') updateNavMore();
+      syncJmaFallbackVisibility();
       const sections = ['forecast', 'wxmap', 'site', 'observations', 'history', 'moon', 'quake', 'road'];
       sections.forEach((sec) => {
         const el = document.getElementById(`tab-${sec}`);
@@ -6405,7 +6466,7 @@
 
     async function fetchJmaAreaTable() {
       if (jmaAreaCache) return jmaAreaCache;
-      const res = await fetch('https://www.jma.go.jp/bosai/common/const/area.json');
+      const res = await fetchT('https://www.jma.go.jp/bosai/common/const/area.json');
       if (!res.ok) throw new Error(`area.json HTTP ${res.status}`);
       jmaAreaCache = await res.json();
       return jmaAreaCache;
@@ -6568,7 +6629,7 @@
       if (cached && (Date.now() - cached.fetchedAt) < CACHE_TTL_MS) {
         return cached.reports;
       }
-      const res = await fetch(`https://www.jma.go.jp/bosai/warning/data/r8/${officeCode}.json`, { cache: 'no-store' });
+      const res = await fetchT(`https://www.jma.go.jp/bosai/warning/data/r8/${officeCode}.json`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`r8 warning HTTP ${res.status}`);
       const json = await res.json();
       const reports = Array.isArray(json) ? json : [json];
@@ -9168,7 +9229,7 @@
     async function fetchLatestAmedasForCities(cityList) {
       const fail=()=>{for(const c of cityList)amFailedCities.add(c.id);return {}};
       try {
-        const latestRes = await fetch('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt');
+        const latestRes = await fetchT('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt');
         if (!latestRes.ok) return fail();
         const latestDate = new Date((await latestRes.text()).trim());
         if (isNaN(latestDate.getTime())) return fail();
@@ -9176,7 +9237,7 @@
         const timeStr = stamp.slice(8,10)+':'+stamp.slice(10,12);
 
         const [mapRes] = await Promise.all([
-          fetch(`https://www.jma.go.jp/bosai/amedas/data/map/${stamp}.json`),
+          fetchT(`https://www.jma.go.jp/bosai/amedas/data/map/${stamp}.json`),
           findNearestAmedasStation(cityList[0].lat, cityList[0].lon, true)
         ]);
         if (!mapRes.ok) return fail();
@@ -12994,6 +13055,39 @@
       }
     }
 
+    /* ===== 過去データ（1991年〜）の保存（v22.54）=====
+       1991年〜昨年末の日別値は変わらないので、端末のキャッシュ（Cache Storage）に地点ごとに保存して使い回す。
+       30年以上の日別値は Open-Meteo の数え方で1回およそ500回分になり、無料枠（毎分600回）をほぼ使い切るため。
+       今年の分だけを毎回取る（1年分以下＝十数回分）。保存は年が変わると作り直す。
+       キャッシュ名は wb- で始めない（Service Worker の世代交代で消されないように）。 */
+    const HIST_STORE = 'hist-archive-v1';
+    async function fetchArchiveJsonCached(url, cacheKey) {
+      const canCache = typeof caches !== 'undefined' && window.isSecureContext;
+      if (canCache) {
+        try {
+          const hit = await (await caches.open(HIST_STORE)).match(cacheKey);
+          if (hit) return await hit.json();
+        } catch (e) {}
+      }
+      const res = await fetchT(url, {}, 30000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (canCache && json && json.daily && Array.isArray(json.daily.time) && json.daily.time.length) {
+        try {
+          const store = await caches.open(HIST_STORE);
+          // 同じ地点の古い年の保存は消す（1地点1件）。キーの末尾は「緯度_経度_年」
+          const name = cacheKey.split('/').pop();
+          const prefix = name.slice(0, name.lastIndexOf('_') + 1);
+          for (const req of await store.keys()) {
+            const k = new URL(req.url).pathname.split('/').pop();
+            if (k.startsWith(prefix) && k !== name) await store.delete(req);
+          }
+          await store.put(cacheKey, new Response(JSON.stringify(json), { headers: { 'Content-Type': 'application/json' } }));
+        } catch (e) {}
+      }
+      return json;
+    }
+
     async function fetchHistoryArchive(city, force = false) {
       const key = histCityKey(city);
       const cached = histArchiveCache[key];
@@ -13007,17 +13101,24 @@
       const today = new Date();
       const archEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 5);
       const dailyVars = 'temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,weather_code';
-      const archUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=1991-01-01&end_date=${toIsoLocalDay(archEnd)}&daily=${dailyVars}&timezone=auto`;
+      // 1991年〜昨年末（端末に保存して使い回す）と、今年1/1〜5日前（毎回取得）に分ける
+      const lastYear = archEnd.getFullYear() - 1;
+      const oldKey = `./__hist/${Number(city.lat).toFixed(3)}_${Number(city.lon).toFixed(3)}_${lastYear}`;
+      const oldUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=1991-01-01&end_date=${lastYear}-12-31&daily=${dailyVars}&timezone=auto`;
+      const thisYearStart = `${archEnd.getFullYear()}-01-01`;
+      const newUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=${thisYearStart}&end_date=${toIsoLocalDay(archEnd)}&daily=${dailyVars}&timezone=auto`;
       const recentUrl = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&daily=${dailyVars}&past_days=14&forecast_days=2&timezone=auto`;
 
-      const [archRes, recRes] = await Promise.allSettled([
-        fetch(archUrl).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
-        fetch(recentUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      const [oldRes, newRes, recRes] = await Promise.allSettled([
+        fetchArchiveJsonCached(oldUrl, oldKey),
+        fetchT(newUrl).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
+        fetchT(recentUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null)
       ]);
-      if (archRes.status !== 'fulfilled') throw archRes.reason;
+      if (oldRes.status !== 'fulfilled') throw oldRes.reason;
 
       const byDate = {};
-      parseOmDailyToMap(archRes.value, 'archive', byDate);
+      parseOmDailyToMap(oldRes.value, 'archive', byDate);
+      if (newRes.status === 'fulfilled') parseOmDailyToMap(newRes.value, 'archive', byDate);
       if (recRes.status === 'fulfilled' && recRes.value) {
         parseOmDailyToMap(recRes.value, 'recent', byDate);
       }
@@ -16290,7 +16391,9 @@
         wxEl('reportText').value = '';
         wxEl('reportNote').replaceChildren();
         wxEl('siteWorkSub').textContent = '判定不能';
-        document.getElementById('siteSunBox').textContent = '気象データを取得しています...';
+        document.getElementById('siteSunBox').textContent = wxOffline
+          ? '予報データを取得できませんでした。上の「再試行」を押すか、しばらくしてから開き直してください。'
+          : '気象データを取得しています...';
         document.getElementById('siteWorkDays').innerHTML = '';
         return;
       }
@@ -18498,6 +18601,60 @@
       };
     }
 
+    /* ===== 予報データが取れないときの気象庁の簡易表示（v22.54） =====
+       Open-Meteo が回数制限・障害で取れなくても、気象庁のアメダスと警報・注意報は出す。 */
+    let jmaFallbackSeq = 0;
+    function syncJmaFallbackVisibility() {
+      const card = document.getElementById('jmaFallbackCard');
+      if (!card) return;
+      const show = activeTab === 'forecast' && !weatherDataByCity[selectedCityId] && card.dataset.ready === '1';
+      card.classList.toggle('hidden', !show);
+    }
+    function renderJmaFallback(city) {
+      const card = document.getElementById('jmaFallbackCard');
+      if (!card || !city) return;
+      card.dataset.ready = '1';
+      syncJmaFallbackVisibility();
+      const seq = ++jmaFallbackSeq;
+      const am = amedasLatestByCity[city.id];
+      const amEl = document.getElementById('jmaFallbackAmedas');
+      if (am) {
+        const parts = [];
+        if (am.temp != null) parts.push(`気温 ${fmtNum(am.temp, 1)}℃`);
+        if (am.humidity != null) parts.push(`湿度 ${Math.round(am.humidity)}%`);
+        if (am.wind != null) parts.push(`風速 ${fmtNum(am.wind, 1)}m/s`);
+        if (am.precip1h != null) parts.push(`1時間降水量 ${fmtNum(am.precip1h, 1)}mm`);
+        if (am.snow != null) parts.push(`積雪 ${Math.round(am.snow)}cm${am.snowStationName && am.snowStationName !== am.stationName ? `（${escapeHtml(am.snowStationName)}）` : ''}`);
+        amEl.innerHTML = `<p class="font-semibold">アメダス ${escapeHtml(am.stationName || '')}（${escapeHtml(am.timeStr || '')} 観測）</p><p>${parts.join('　') || '観測値なし'}</p>`;
+      } else {
+        amEl.innerHTML = '<p class="font-semibold">アメダス</p><p>観測値を取得できませんでした。</p>';
+      }
+      const warnEl = document.getElementById('jmaFallbackWarn');
+      const linkEl = document.getElementById('jmaFallbackLinks');
+      warnEl.innerHTML = '<p class="font-semibold">警報・注意報</p><p>確認中…</p>';
+      const btn = (href, label) => `<a class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-semibold" href="${href}" target="_blank" rel="noopener">${label} ↗</a>`;
+      linkEl.innerHTML = btn(JMA_WARNING_TOP, '気象庁 警報・注意報') + btn('https://www.jma.go.jp/bosai/nowc/', '気象庁 雨雲の動き');
+      (async () => {
+        try {
+          const target = resolveJmaWarningTarget(city, await fetchJmaAreaTable());
+          if (seq !== jmaFallbackSeq) return;
+          if (target.status !== 'ok') {
+            warnEl.innerHTML = `<p class="font-semibold">警報・注意報</p><p>${target.status === 'overseas' ? '気象庁の警報・注意報の対象外です。' : '地域を特定できませんでした。'}</p>`;
+            return;
+          }
+          linkEl.innerHTML = btn(`https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=${encodeURIComponent(target.officeCode)}&lang=ja`, '気象庁 天気予報')
+            + btn(JMA_WARNING_TOP, '気象庁 警報・注意報') + btn('https://www.jma.go.jp/bosai/nowc/', '気象庁 雨雲の動き');
+          const reports = await fetchJmaWarningsForOffice(target.officeCode);
+          if (seq !== jmaFallbackSeq) return;
+          const { active } = extractActiveJmaWarnings(reports, target);
+          warnEl.innerHTML = `<p class="font-semibold">警報・注意報（${escapeHtml(target.areaLabel || city.name)}）</p><p>${active.length ? active.map((w) => escapeHtml(w.name)).join('、') : '発表なし'}</p>`;
+        } catch (e) {
+          if (seq !== jmaFallbackSeq) return;
+          warnEl.innerHTML = '<p class="font-semibold">警報・注意報</p><p>取得できませんでした。気象庁のページでご確認ください。</p>';
+        }
+      })();
+    }
+
     function renderAll() {
       const city = cities.find((c) => c.id === selectedCityId) || cities[0];
       selectedCityId = city.id;
@@ -18509,9 +18666,11 @@
       wxEl('wxSky').dataset.city = city.id;
       if (!data) {
         wxEl('tab-forecast').classList.add('hidden');
+        runRenderStep('気象庁の簡易表示', () => renderJmaFallback(city));
         if (activeTab === 'site') renderSiteSection();
         return;
       }
+      wxEl('jmaFallbackCard').classList.add('hidden');
 
       if (lastFetchedAt) {
         updateLastUpdatedText();
@@ -18840,7 +18999,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.53';
+    const BOARD_VERSION = 'v22.54';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
