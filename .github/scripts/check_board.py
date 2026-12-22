@@ -56,7 +56,7 @@ def local_asset(route):
 # 上部のボタン：表示されていればそのまま、PC の折りたたみメニューならメニューを開いて、
 # スマホ幅（v22.30以降）なら下のナビの「その他」から押す
 MORE_LABELS = {
-    '#openSettingsTransferBtn': '設定の引継ぎ', '#themeToggleBtn': 'ダーク表示', '#sceneMotion': None,
+    '#openSettingsTransferBtn': '設定の引継ぎ', '#themeToggleBtn': 'ダーク表示', '#sceneMotion': '背景の動き',
     '#autoRefreshToggleBtn': '自動更新', '#boardSettings': '天気の表示設定', '#openCityManagerBtn': '都市・現場の登録',
     '#openDownloadBtn': 'ダウンロード', '#pbOpen': '業務月報', '#openLinksBtn': 'リンク集',
     '#openCompareModalBtn': '都市比較', '#wbnOpen': '通知・観測の記録', '#openBoardMenu': '天気の目次',
@@ -80,7 +80,9 @@ def reveal_click(page, selector):
     label = MORE_LABELS.get(selector)
     if label is None:
         label = page.evaluate("s => (document.querySelector(s + 'Label') || document.querySelector(s)).textContent.trim()", selector)
-    page.locator('#navMoreBtn').click()
+    # v22.52 以降、切り替え（ダーク表示・背景の動きなど）を押してもシートは閉じないので、開いていればそのまま押す
+    if not page.evaluate("!!document.getElementById('moreSheet')?.open"):
+        page.locator('#navMoreBtn').click()
     page.locator('#moreSheet .ms-grid button', has_text=label).first.click()
 
 
