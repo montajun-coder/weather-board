@@ -50,6 +50,17 @@ async function getJson(url) {
   if (!r.ok) throw new Error(`${url} HTTP ${r.status}`);
   return r.json();
 }
+// 予報を出す気象台が変わった区域。2026-12-22から十勝地方の予報は釧路地方気象台の「釧路・根室・十勝地方」に入る。
+// 区域表と警報は十勝地方（014030）のままなので、予報と天気概況だけ、元の番号で見つからないときにこちらを読む。
+const FC_OFFICE_ALIAS = { "014030": "014100" };
+async function jmaFcJson(kind, office, ttl = 300) {
+  try { return await cachedJson(`${JMA}/forecast/data/${kind}/${office}.json`, ttl); }
+  catch (e) {
+    const alt = FC_OFFICE_ALIAS[office];
+    if (!alt || !/HTTP 404/.test(String(e && e.message))) throw e;
+    return cachedJson(`${JMA}/forecast/data/${kind}/${alt}.json`, ttl);
+  }
+}
 function b64u(buf) {
   const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   let s = "";
@@ -295,7 +306,7 @@ async function checkQuakes(st, subs) {
 // ---------------- morning forecast ----------------
 async function morningMessage(rec, warnReports) {
   const p = rec.place, lines = [];
-  const fc = await getJson(`${JMA}/forecast/data/forecast/${p.officeCode}.json`);
+  const fc = await jmaFcJson("forecast", p.officeCode, 60);
   const ts = fc?.[0]?.timeSeries || [];
   const today = jstParts().day;
   const c10 = p.c10Code || (p.itemKey === "class10Items" ? p.areaCode : "");
@@ -669,7 +680,7 @@ async function recordForecast(st, stations) {
   const offices = Object.keys((await st.get("offices")) || {});
   for (const off of offices) {
     try {
-      const fc = await cachedJson(`${JMA}/forecast/data/forecast/${off}.json`, 300);
+      const fc = await jmaFcJson("forecast", off);
       const ts = fc?.[0]?.timeSeries?.[2];
       if (!ts) continue;
       const iMin = (ts.timeDefines || []).findIndex((t) => String(t).startsWith(target.day + "T00"));
@@ -736,7 +747,7 @@ async function bundle(office) {
     cachedJson(`${JMA}/common/const/area.json`, 86400).then((v) => { out.area = v; }),
   ];
   if (/^\d{6}$/.test(office)) {
-    jobs.push(cachedJson(`${JMA}/forecast/data/forecast/${office}.json`, 300).then((v) => { out.forecast = v; }).catch(() => {}));
+    jobs.push(jmaFcJson("forecast", office).then((v) => { out.forecast = v; }).catch(() => {}));
     jobs.push(cachedJson(`${JMA}/warning/data/r8/${office}.json`, 60).then((v) => { out.warning = Array.isArray(v) ? v : [v]; }).catch(() => {}));
   }
   await Promise.all(jobs.map((j) => j.catch(() => {})));
@@ -998,12 +1009,13 @@ async function overview(st, env, office) {
   if (!/^\d{6}$/.test(office || "")) return { ok: false, error: "地域が分かりません" };
   const key = env.GEMINI_API_KEY;
   if (!key) return { ok: false, error: "AI のキーが未設定です", setup: true };
-  const src = await cachedJson(`${JMA}/forecast/data/overview_forecast/${office}.json`, 300);
+  const src = await jmaFcJson("overview_forecast", office);
   const text = String(src.text || "").replace(/\s+/g, " ").trim();
   if (!text) return { ok: false, error: "概況の本文がありません" };
   const ck = `ov:v3:${office}:${src.reportDatetime}`;
   const hit = await st.get(ck);
   if (hit) return { ok: true, ...hit, cached: true };
+  if (!(await aiBudget(st, "ai:budget:public", AI_PUBLIC_DAY_MAX))) return { ok: false, error: AI_LIMIT_TEXT, limit: true };
   const rd = new Date(src.reportDatetime), hour = isNaN(rd) ? 12 : jstParts(rd.getTime()).mins / 60;
   const prompt = [
     `気象台が発表した「天気概況」を、北海道の現場で働く人向けに3行にまとめてください。発表は日本時間 ${String(src.reportDatetime).slice(0, 16).replace("T", " ")}。`,
@@ -1032,17 +1044,16 @@ async function hitokoto(st, env, q) {
   if (!key) return { ok: false, error: "AI のキーが未設定です（Cloudflare の設定に GEMINI_API_KEY を入れてください）", setup: true };
   const office = /^\d{6}$/.test(q.office || "") ? q.office : "";
   if (!office) return { ok: false, error: "地域が分かりません" };
-  const place = { officeCode: office, areaCode: q.area || "", itemKey: q.item === "class10Items" ? "class10Items" : "class20Items", c10Code: q.c10 || "", amedas: q.amedas || "", name: String(q.name || "").slice(0, 30), areaLabel: String(q.label || q.name || "").slice(0, 40) };
+  // 番号は形を確かめ、合わないものは使わない（区域は6〜7桁、観測所は5桁）
+  const code = (v, re) => (re.test(String(v || "")) ? String(v) : "");
+  const place = { officeCode: office, areaCode: code(q.area, /^\d{6,7}$/), itemKey: q.item === "class10Items" ? "class10Items" : "class20Items", c10Code: code(q.c10, /^\d{6}$/), amedas: code(q.amedas, /^\d{5}$/), name: String(q.name || "").slice(0, 30), areaLabel: String(q.label || q.name || "").slice(0, 40) };
   const [fc, wr] = await Promise.all([
-    cachedJson(`${JMA}/forecast/data/forecast/${office}.json`, 300),
+    jmaFcJson("forecast", office),
     cachedJson(`${JMA}/warning/data/r8/${office}.json`, 60).catch(() => null),
   ]);
   const warns = wr ? activeWarnings(wr, place) : [];
   const now = jstParts();
   const half = now.mins < 12 * 60 ? "am" : now.mins < 17 * 60 ? "pm" : "ev";
-  const ck = `hk2:${office}:${place.c10Code}:${place.amedas}:${now.day}:${half}:${warns.map((w) => w.code).join(",")}`;
-  const hit = await st.get(ck);
-  if (hit && Date.now() - hit.at < 30 * 60e3) return { ok: true, ...hit, cached: true };
   // 材料：予報・降水確率・気温・警報・アメダスの今の値
   const ts = fc?.[0]?.timeSeries || [];
   const c10 = place.c10Code || (place.itemKey === "class10Items" ? place.areaCode : "");
@@ -1053,18 +1064,26 @@ async function hitokoto(st, env, q) {
   if (wa) (ts[0].timeDefines || []).slice(0, 2).forEach((t, i) => lines.push(`天気 ${String(t).slice(5, 10)}: ${String(wa.weathers?.[i] || "").replace(/\s+/g, " ")}${wa.winds?.[i] ? " / 風 " + String(wa.winds[i]).replace(/\s+/g, " ") : ""}`));
   if (pa) lines.push("降水確率(6時間ごと): " + (ts[1].timeDefines || []).map((t, i) => `${String(t).slice(5, 13).replace("T", " ")}時 ${pa.pops?.[i] ?? "-"}%`).join("、"));
   if (ta) lines.push(`気温（${ta.area?.name || ""}）: ` + (ts[2].timeDefines || []).map((t, i) => `${String(t).slice(5, 13).replace("T", " ")}時 ${ta.temps?.[i] ?? "-"}℃`).join("、"));
+  let amedasUsed = "";
   if (place.amedas) {
     try {
-      const latest = new Date((await (await fetch(`${JMA}/amedas/data/latest_time.txt`)).text()).trim());
+      const latest = new Date((await (await fetch(`${JMA}/amedas/data/latest_time.txt`, { cf: { cacheTtl: 60 } })).text()).trim());
       const jp = jstParts(latest.getTime());
       const m = await cachedJson(`${JMA}/amedas/data/map/${jp.ymd}${jp.hh}${String(latest.getUTCMinutes()).padStart(2, "0")}00.json`, 300);
       const o = m[place.amedas];
+      if (o) amedasUsed = place.amedas;
       if (o) lines.push(`アメダス今（${jp.hh}時台）: 気温 ${o.temp?.[0] ?? "-"}℃、1時間降水量 ${o.precipitation1h?.[0] ?? "-"}mm、積雪 ${o.snow?.[0] ?? "-"}cm、風速 ${o.wind?.[0] ?? "-"}m/s`);
     } catch (e) {}
   }
   lines.push("警報・注意報: " + (warns.length ? warns.map((w) => w.name).join("・") : "なし"));
   const heads = wr ? warnHeadlines(wr, place, warns) : [];
   if (heads.length) lines.push("警報の見出し（気象台）: " + heads.join(" ／ "));
+  // 使い回しの区切りは、送られた番号そのものではなく、実際に材料に使った区域・地点で作る。
+  // 予報やアメダスに無い番号を送られても別の区切りにならないので、番号を変えて何度も AI を呼ぶことはできない。
+  const ck = `hk3:${office}:${wa?.area?.code || ""}:${ta?.area?.code || ""}:${amedasUsed}:${now.day}:${half}:${warns.map((w) => w.code).join(",")}`;
+  const hit = await st.get(ck);
+  if (hit && Date.now() - hit.at < 30 * 60e3) return { ok: true, ...hit, cached: true };
+  if (!(await aiBudget(st, "ai:budget:public", AI_PUBLIC_DAY_MAX))) return { ok: false, error: AI_LIMIT_TEXT, limit: true };
   const prompt = [
     `あなたは北海道の地質調査会社で使う天気ボードの案内役です。${place.areaLabel || place.name}の「今日のひとこと」を書いてください。`,
     `今は日本時間 ${now.day} ${String(Math.floor(now.mins / 60)).padStart(2, "0")}時台です。`,
@@ -1087,19 +1106,23 @@ async function hitokoto(st, env, q) {
 // ---------------- 現場タブの AI（調査期間の文章・KY の提案） ----------------
 // 受け取るのは数字と選択肢だけ。自由な文章・現場名・座標は受け取らない（AI に渡らないように、材料の文はすべてここで組み立てる）
 const AI_DAY_MAX = 80; // 現場タブの AI は、全体で1日80回まで
+// 今日のひとこと・天気概況の要約は、合わせて1日200回まで（現場タブとは別に数えるので、こちらを使い切られても現場タブは使える）。
+// ふだんは登録都市の分で1日数十回。誰でも呼べる窓口なので、呼び出しが続いても AI の利用はここで止まる。
+const AI_PUBLIC_DAY_MAX = 200;
 async function aiRecent(st, ck) { return ((await st.get("ai:recent")) || {})[ck] || null; }
 async function aiKeep(st, ck, rec) {
   const m = (await st.get("ai:recent")) || {};
   m[ck] = rec;
   await st.put("ai:recent", Object.fromEntries(Object.entries(m).sort((a, b) => b[1].at - a[1].at).slice(0, 40)));
 }
-async function aiBudget(st) {
-  const day = jstParts().day, c = (await st.get("ai:budget")) || {};
+async function aiBudget(st, name = "ai:budget", max = AI_DAY_MAX) {
+  const day = jstParts().day, c = (await st.get(name)) || {};
   const n = c.day === day ? c.n : 0;
-  if (n >= AI_DAY_MAX) return false;
-  await st.put("ai:budget", { day, n: n + 1 });
+  if (n >= max) return false;
+  await st.put(name, { day, n: n + 1 });
   return true;
 }
+const AI_LIMIT_TEXT = "今日の AI の上限に達しました。明日また使えます";
 // 単位つきの数字（25mm・11m/s・-7.8℃・12月18日・2日）が、材料に同じ単位で出ているか
 const unitNums = (t) => {
   const x = toHalf(t).replace(/(氷点下|マイナス|−|－)\s*(?=\d)/g, "-").replace(/メートル毎秒/g, "m/s").replace(/ミリ/g, "mm").replace(/センチ/g, "cm").replace(/度(?=[、。）\s以]|$)/g, "℃").replace(/日間/g, "日");
