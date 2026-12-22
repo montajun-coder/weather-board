@@ -56,9 +56,9 @@ def local_asset(route):
 # 上部のボタン：表示されていればそのまま、PC の折りたたみメニューならメニューを開いて、
 # スマホ幅（v22.30以降）なら下のナビの「その他」から押す
 MORE_LABELS = {
-    '#openSettingsTransferBtn': '設定の引継ぎ', '#themeToggleBtn': '表示：', '#sceneMotion': None,
-    '#autoRefreshToggleBtn': '自動更新', '#boardSettings': '天気の表示設定', '#openCityManagerBtn': '都市の追加・削除',
-    '#openDownloadBtn': 'ダウンロード', '#pbOpen': '過去・月報', '#openLinksBtn': 'リンク集',
+    '#openSettingsTransferBtn': '設定の引継ぎ', '#themeToggleBtn': 'ダーク表示', '#sceneMotion': None,
+    '#autoRefreshToggleBtn': '自動更新', '#boardSettings': '天気の表示設定', '#openCityManagerBtn': '都市・現場の登録',
+    '#openDownloadBtn': 'ダウンロード', '#pbOpen': '業務月報', '#openLinksBtn': 'リンク集',
     '#openCompareModalBtn': '都市比較', '#wbnOpen': '通知・観測の記録', '#openBoardMenu': '天気の目次',
 }
 
