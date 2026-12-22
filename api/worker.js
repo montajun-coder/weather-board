@@ -909,20 +909,31 @@ async function aiReject(st, kind, reasons, text) {
   log.unshift({ at: Date.now(), kind, reasons, text: String(text || "").slice(0, 300) });
   await st.put("ai:rejects", log.slice(0, 30));
 }
+// 点検の件数：日ごと・種類ごとに [1回で合格, 書き直して合格, 不合格, 作れず] を60日分
+async function aiCount(st, kind, i) {
+  const s = (await st.get("ai:stats")) || {}, day = jstParts().day;
+  const d = s[day] || (s[day] = {});
+  (d[kind] || (d[kind] = [0, 0, 0, 0]))[i]++;
+  for (const k of Object.keys(s).sort().slice(0, -60)) delete s[k];
+  await st.put("ai:stats", s);
+}
 // 作る → 点検 → だめなら理由を伝えて1回だけ作り直す → それでもだめなら出さない
 async function aiWrite(st, key, kind, prompt, cfg, parse, source, opt = {}) {
   let last = { reasons: [] }, text = "";
   for (let i = 0; i < 2; i++) {
     const g = await gemini(key, i ? prompt + `\n\n【前回の出力は使えませんでした】理由：${last.reasons.join("、")}。材料にある数字と言葉だけで書き直してください。` : prompt, cfg);
-    if (!g.text) return { ok: false, error: "AI の文章を作れませんでした" };
+    if (!g.text) { await aiCount(st, kind, 3).catch(() => {}); return { ok: false, error: "AI の文章を作れませんでした" }; }
     const out = parse(g.text);
     if (!out) { last = { reasons: ["形式が正しくない"] }; text = g.text; continue; }
     text = out.plain;
     last = aiCheck(out.plain, source, opt);
-    if (last.ok) return { ok: true, value: out.value, model: g.model, retried: i > 0 };
+    if (opt.check) { last.reasons.push(...opt.check(out.plain)); last.ok = !last.reasons.length; }
+    if (last.ok) { await aiCount(st, kind, i).catch(() => {}); return { ok: true, value: out.value, model: g.model, retried: i > 0 }; }
   }
-  await aiReject(st, kind, last.reasons, text).catch(() => {});
-  return { ok: false, error: "AI の文章が気象庁の発表と合わなかったため表示しません", rejected: true, reasons: last.reasons };
+  await aiCount(st, kind, 2).catch(() => {});
+  // 現場の記録をもとにした文は、公開の点検記録に本文を残さない（理由だけ残す）
+  await aiReject(st, kind, opt.secret ? last.reasons.map((r) => r.replace(/：.*$/, "")) : last.reasons, opt.secret ? "" : text).catch(() => {});
+  return { ok: false, error: opt.failText || "AI の文章が気象庁の発表と合わなかったため表示しません", rejected: true, reasons: last.reasons };
 }
 
 // ---------------- 天気概況の3行要約（AI） ----------------
@@ -1018,6 +1029,179 @@ async function hitokoto(st, env, q) {
   return { ok: true, ...rec };
 }
 
+// ---------------- 現場タブの AI（調査期間の文章・KY の提案） ----------------
+// 受け取るのは数字と選択肢だけ。自由な文章・現場名・座標は受け取らない（AI に渡らないように、材料の文はすべてここで組み立てる）
+const AI_DAY_MAX = 80; // 現場タブの AI は、全体で1日80回まで
+async function aiRecent(st, ck) { return ((await st.get("ai:recent")) || {})[ck] || null; }
+async function aiKeep(st, ck, rec) {
+  const m = (await st.get("ai:recent")) || {};
+  m[ck] = rec;
+  await st.put("ai:recent", Object.fromEntries(Object.entries(m).sort((a, b) => b[1].at - a[1].at).slice(0, 40)));
+}
+async function aiBudget(st) {
+  const day = jstParts().day, c = (await st.get("ai:budget")) || {};
+  const n = c.day === day ? c.n : 0;
+  if (n >= AI_DAY_MAX) return false;
+  await st.put("ai:budget", { day, n: n + 1 });
+  return true;
+}
+// 単位つきの数字（25mm・11m/s・-7.8℃・12月18日・2日）が、材料に同じ単位で出ているか
+const unitNums = (t) => {
+  const x = toHalf(t).replace(/(氷点下|マイナス|−|－)\s*(?=\d)/g, "-").replace(/メートル毎秒/g, "m/s").replace(/ミリ/g, "mm").replace(/センチ/g, "cm").replace(/度(?=[、。）\s以]|$)/g, "℃").replace(/日間/g, "日");
+  return (x.match(/\d+月\d+日|(?:(?<![\d〜~])-)?\d+(?:\.\d+)?(?:mm|cm|km|kg|m\/s|m(?![\/m])|℃|%|日|時間|時|分|秒|人|名|回|倍|歳|枚|本)/g) || []).map((v) => v.replace(/^(-?)0+(?=\d)/, "$1"));
+};
+const unitCheck = (source) => { const ok = new Set(unitNums(source)); return (t) => { const bad = [...new Set(unitNums(t).filter((v) => !ok.has(v)))]; return bad.length ? [`材料と合わない値：${bad.join("・")}`] : []; }; };
+// 日付と値の組み合わせ：「12月18日の25mm」のように1つの句に日付と値があれば、材料でも同じ日の値か
+const dateCheck = (source) => {
+  const pairs = {};
+  const split = (x) => { const u = unitNums(x); return [u.filter((v) => /月/.test(v)), u.filter((v) => /(mm|cm|m\/s|℃)$/.test(v))]; };
+  for (const ln of source.split("\n")) { const [ds, vs] = split(ln); if (ds.length === 1) vs.forEach((v) => { (pairs[v] ||= new Set()).add(ds[0]); }); }
+  return (t) => toHalf(t).split(/[、。]/).flatMap((c) => { const [ds, vs] = split(c); return ds.length === 1 ? vs.filter((v) => pairs[v] && !pairs[v].has(ds[0])).map((v) => `日付と合わない値：${ds[0]}の${v}`) : []; });
+};
+const fin = (v, lo, hi) => { if (v === null || v === undefined || v === "") return null; const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : null; };
+const isoDay = (v) => (/^20\d\d-\d\d-\d\d$/.test(String(v || "")) && !isNaN(Date.parse(v)) ? String(v) : "");
+const mdJa = (d) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
+const STOP_REASONS = ["雨", "風", "雪", "雷", "暑さ", "寒さ", "地震", "警報", "暗さ", "増水", "段取り・移動", "予定の休み", "その他", "理由なし"];
+
+function periodSource(b) {
+  const start = isoDay(b.start), end = isoDay(b.end);
+  if (!start || !end || end < start) return null;
+  const n = Math.round((Date.parse(end) - Date.parse(start)) / 86400e3) + 1;
+  if (n > 400) return null;
+  const cnt = (v) => fin(v, 0, 400) ?? 0;
+  const ext = (e, lo, hi) => { const v = fin(e?.v, lo, hi), d = isoDay(e?.d); return v !== null && d ? { v, d } : null; };
+  const w = { rainSum: fin(b.rainSum, 0, 20000), rainDays: cnt(b.rainDays), rainMax: ext(b.rainMax, 0, 2000), tmax: ext(b.tmax, -60, 60), tmin: ext(b.tmin, -60, 60), wind: ext(b.wind, 0, 100), snow: ext(b.snow, 0, 1000) };
+  const reasons = Object.entries(b.reasons || {}).filter(([k, v]) => STOP_REASONS.includes(k) && cnt(v) > 0).map(([k, v]) => [k, cnt(v)]);
+  const stops = (Array.isArray(b.stops) ? b.stops : []).slice(0, 20).map((x) => ({ d: isoDay(x?.d), reason: STOP_REASONS.includes(x?.reason) ? x.reason : "", rain: fin(x?.rain, 0, 2000), wind: fin(x?.wind, 0, 100), tmin: fin(x?.tmin, -60, 60) })).filter((x) => x.d);
+  const c = { work: cnt(b.work), stop: cnt(b.stop), off: cnt(b.off), none: cnt(b.none) };
+  const lines = [`期間: ${start.slice(0, 4)}年${mdJa(start)}〜${end.slice(0, 4)}年${mdJa(end)}（${n}日間）`];
+  if (w.rainSum !== null) lines.push(`期間の降水量の合計: ${w.rainSum}mm、降水量1mm以上の日: ${w.rainDays}日`);
+  if (w.rainMax && w.rainMax.v > 0) lines.push(`日降水量の最大: ${w.rainMax.v}mm（${mdJa(w.rainMax.d)}）`);
+  if (w.tmax) lines.push(`最高気温: ${w.tmax.v}℃（${mdJa(w.tmax.d)}）`);
+  if (w.tmin) lines.push(`最低気温: ${w.tmin.v}℃（${mdJa(w.tmin.d)}）`);
+  if (w.wind) lines.push(`最大風速: ${w.wind.v}m/s（${mdJa(w.wind.d)}）`);
+  if (w.snow && w.snow.v > 0) lines.push(`最大積雪深: ${w.snow.v}cm（${mdJa(w.snow.d)}）`);
+  lines.push(`作業した日: ${c.work}日、作業を中止した日: ${c.stop}日${reasons.length ? `（理由：${reasons.map(([k, v]) => `${k}${v}日`).join("、")}）` : ""}、休み: ${c.off}日`);
+  stops.forEach((x) => lines.push(`中止日 ${mdJa(x.d)}: 理由 ${x.reason || "記録なし"}${x.rain !== null ? `、日降水量 ${x.rain}mm` : ""}${x.wind !== null ? `、最大風速 ${x.wind}m/s` : ""}${x.tmin !== null ? `、最低気温 ${x.tmin}℃` : ""}`));
+  return { text: lines.join("\n"), w, c };
+}
+// 値の取り違え（合計と日最大など）の点検。報告書用だけ
+function roleCheck(w) {
+  const roles = [["降水量の合計", /(?:合計|総降水量|積算降水量)[^、。]*?(\d+(?:\.\d+)?)mm/g, w.rainSum], ["最高気温", /最高気温[^、。]*?(-?\d+(?:\.\d+)?)℃/g, w.tmax?.v], ["最低気温", /最低気温[^、。]*?(-?\d+(?:\.\d+)?)℃/g, w.tmin?.v], ["最大風速", /最大風速[^、。]*?(\d+(?:\.\d+)?)m\/s/g, w.wind?.v], ["最大積雪深", /積雪[^、。]*?(\d+(?:\.\d+)?)cm/g, w.snow?.v]];
+  return (t) => {
+    const x = toHalf(t).replace(/(氷点下|マイナス|−)\s*(?=\d)/g, "-");
+    return roles.flatMap(([name, re, v]) => [...x.matchAll(re)].some((m) => Number(m[1]) !== v) ? [`値の取り違え：${name}`] : []);
+  };
+}
+const REPORT_NG = /(やむを得|不可抗力|妥当|適切に|遅延し|遅れが生じ|支障(は|が)なかった|影響(は|が)なかった|申し送)/;
+async function siteReport(st, env, b) {
+  const key = env.GEMINI_API_KEY;
+  if (!key) return { ok: false, error: "AI のキーが未設定です", setup: true };
+  const kind = b.kind === "delay" ? "delay" : "report";
+  const src = periodSource(b);
+  if (!src) return { ok: false, error: "期間が正しくありません" };
+  if (kind === "report" && src.w.rainSum === null && !src.w.tmax) return { ok: false, error: "観測値がまだありません" };
+  if (kind === "delay" && !src.c.stop) return { ok: false, error: "中止の記録がありません" };
+  const ck = "rp1:" + await sha256hex(kind + src.text);
+  const hit = await aiRecent(st, ck);
+  if (hit) return { ok: true, ...hit, cached: true };
+  if (!(await aiBudget(st))) return { ok: false, error: "今日の AI の上限に達しました。明日また使えます" };
+  const prompt = [
+    kind === "report" ? "地質調査報告書に載せる「調査期間中の気象」の文章を書いてください。" : "地質調査の発注者に渡す「天候による作業中止の状況」の説明文を書いてください。",
+    kind === "report" ? "【内容】期間、降水量（合計・降水日数・日降水量の最大）、気温（最高・最低）、最大風速、積雪の順に、材料にあるものだけを書く。最後に作業を中止した日数と理由を1文で書く（中止が0日なら書かない）。" : "【内容】期間と中止した日数、理由の内訳、中止した日ごとの気象の値を書く。中止日が4日以上あるときは、理由ごとにまとめる。",
+    "【書き方】「である・であった」調。3〜6文、300字以内。1つの段落。見出し・箇条書き・前置き・記号の※は書かない。",
+    "【ルール】材料にない数字・原因・評価は書かない。数字と単位（mm・cm・m/s・℃・日）と日付は材料どおり。気温のマイナスは「-7.8℃」の形で書く。平年との比較、工程への影響、責任や妥当性の判断は書かない。場所の名前や観測地点の名前も書かない。",
+    "", "■ 材料", src.text,
+  ].join("\n");
+  const parse = (raw) => { const t = raw.replace(/\s*\n+\s*/g, "").trim().slice(0, 600); return t.length > 30 ? { value: t, plain: t } : null; };
+  const units = unitCheck(src.text), dates = dateCheck(src.text), role = kind === "report" ? roleCheck(src.w) : () => [];
+  const check = (t) => { const ng = t.match(REPORT_NG); return [...units(t), ...dates(t), ...role(t), ...(ng ? [`判断を含む表現：${ng[0]}`] : [])]; };
+  const w = await aiWrite(st, key, kind === "report" ? "report" : "delay", prompt, { maxOutputTokens: 700 }, parse, src.text, { check, secret: true, failText: "AI の文章が記録の値と合わなかったため表示しません" });
+  if (!w.ok) return w;
+  const rec = { text: w.value, model: w.model, at: Date.now(), checked: true };
+  await aiKeep(st, ck, rec);
+  return { ok: true, ...rec };
+}
+
+// KY：作業の種類と予報の値から「危険のポイント」と「対策」を3つ。作業の可否は書かせない
+const KY_WORKS = {
+  boring: ["機械ボーリング", "回転部への巻き込まれ、ロッド・ケーシングの落下や挟まれ、櫓の上での滑り、泥水や送水ホースの凍結、櫓の転倒"],
+  haul: ["機材の搬入・搬出", "積み下ろしの挟まれ、荷崩れ、ぬかるみや凍結での滑り、車両のスタック、誘導時の接触"],
+  river: ["河川内・水際の作業", "増水、流され、足元の滑り、低体温、退避路の確保"],
+  scaffold: ["足場の組立・解体", "墜落、部材の落下、強風でのあおられ、床材の凍結や濡れ"],
+  crane: ["クレーン・荷の吊り上げ", "荷の振れ、つり荷の下への立ち入り、地盤のゆるみによる転倒"],
+  slope: ["斜面・法面での作業", "滑落、落石、降雨や融雪による地山のゆるみ、落雪"],
+  excavation: ["試掘・掘削", "掘削面の崩壊、水のたまり、重機との接触、埋設物"],
+  survey: ["測量・踏査", "転倒、交通との接触、単独での行動、見通しの悪さ、ヒグマなど野生動物"],
+  drive: ["車での移動", "凍結路面でのスリップ、視界不良、吹きだまり、日没後の運転"],
+  snow: ["除雪", "除雪機への巻き込まれ、腰の負担、屋根や樹木からの落雪、汗冷え"],
+};
+const KY_NG = /(法令|条例|安衛則|規則|義務|基準内|実施可能|作業可能|作業(は|を)?(して(も)?よい|行ってよい|続行|できる|できます))/;
+const KY_WARN = new Set(Object.values(WARN_CODES).flatMap(([n]) => [n, n.replace(/^レベル\d/, "")]));
+async function kySuggest(st, env, b) {
+  const key = env.GEMINI_API_KEY;
+  if (!key) return { ok: false, error: "AI のキーが未設定です", setup: true };
+  const works = [...new Set(Array.isArray(b.works) ? b.works : [])].filter((x) => Object.hasOwn(KY_WORKS, x)).slice(0, 3);
+  if (!works.length) return { ok: false, error: "作業を選んでください" };
+  const day = isoDay(b.day);
+  if (!day) return { ok: false, error: "日付が正しくありません" };
+  const v = (k, lo, hi) => fin(b[k], lo, hi);
+  const lines = [`日付: ${mdJa(day)}`];
+  const tMin = v("tMin", -60, 60), tMax = v("tMax", -60, 60), wind = v("wind", 0, 100), gust = v("gust", 0, 150), rainH = v("rainH", 0, 300), rain = v("rain", 0, 2000), prev = v("prevRain", 0, 4000), snow = v("snow", 0, 500), wbgt = v("wbgt", -20, 50);
+  if (tMin !== null && tMax !== null) lines.push(`作業時間の気温: 最低 ${tMin}℃、最高 ${tMax}℃`);
+  if (wind !== null) lines.push(`最大の平均風速: ${wind}m/s`);
+  if (gust !== null) lines.push(`最大の瞬間風速: ${gust}m/s`);
+  if (rainH !== null) lines.push(`1時間雨量の最大: ${rainH}mm`);
+  if (rain !== null) lines.push(`日降水量: ${rain}mm`);
+  if (prev !== null) lines.push(`前日と当日の降水量の合計: ${prev}mm`);
+  if (snow !== null) lines.push(`日降雪量: ${snow}cm`);
+  if (wbgt !== null) lines.push(`暑さ指数の最大: ${wbgt}`);
+  lines.push(`雷の予想: ${b.thunder ? "あり" : "なし"}`);
+  const sunset = v("sunset", 0, 24), end = v("workEnd", 0, 24);
+  if (sunset !== null) { const m = Math.round(Number(b.sunset) * 60); lines.push(`日没: ${Math.floor(m / 60)}時${m % 60}分${end !== null ? `、作業の終わり: ${end}時` : ""}`); }
+  if (["3", "4", "5弱", "5強", "6弱", "6強", "7"].includes(String(b.quake))) lines.push(`直近の地震: 震度${b.quake}`);
+  const warns = (Array.isArray(b.warns) ? b.warns : []).map(String).filter((x) => KY_WARN.has(x)).slice(0, 8);
+  if (warns.length) lines.push(`発表中: ${warns.join("、")}`);
+  const hrs = (a) => (Array.isArray(a) ? a : []).map((x) => fin(x, 0, 23)).filter((x) => x !== null).slice(0, 24);
+  const ca = hrs(b.caution), sp = hrs(b.stop);
+  if (ca.length) lines.push(`基準で「注意」の時間: ${ca.map((h) => `${h}時`).join("、")}`);
+  if (sp.length) lines.push(`基準で「中止検討」の時間: ${sp.map((h) => `${h}時`).join("、")}`);
+  const src = lines.join("\n");
+  const ck = "ky1:" + await sha256hex([...works].sort().join(",") + src);
+  const hit = await aiRecent(st, ck);
+  if (hit) return { ok: true, ...hit, cached: true };
+  if (!(await aiBudget(st))) return { ok: false, error: "今日の AI の上限に達しました。明日また使えます" };
+  const prompt = [
+    "北海道の地質調査の現場で、朝のKY（危険予知）に使う「危険のポイント」と「対策」を3つ書いてください。",
+    `【今日の作業】${works.map((x) => `${KY_WORKS[x][0]}（起こりやすい危険：${KY_WORKS[x][1]}）`).join("／")}`,
+    "【出力】JSON の配列だけを返す。各要素は {\"risk\": \"…\", \"act\": \"…\"}。ちょうど3つ。risk は「〜で〜して、〜する」の形で35字以内。act はその場ですぐできる行動で40字以内。",
+    "【ルール】下の気象の値と今日の作業を組み合わせた、この日ならではの危険を選ぶ。3つは別の危険にする。作業が2つ以上あれば、それぞれに触れる。気象の数字は書くなら材料どおり。距離・人数・時間・回数など、材料にない数字は書かない。作業してよいか・中止するかの判断、法令の話は書かない。「絶対」「必ず」「確実に」は使わない。",
+    "", "■ 気象の予報", src,
+  ].join("\n");
+  const cl = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const parse = (raw) => {
+    try {
+      const a = JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim());
+      const items = (Array.isArray(a) ? a : []).filter((x) => x && x.risk && x.act).slice(0, 3).map((x) => ({ risk: cl(x.risk, 60), act: cl(x.act, 70) }));
+      return items.length === 3 ? { value: items, plain: items.map((x) => `${x.risk} ${x.act}`).join(" ") } : null;
+    } catch (e) { return null; }
+  };
+  const units = unitCheck(src);
+  const check = (t) => { const ng = t.match(KY_NG); return [...units(t), ...(ng ? [`判断・法令の表現：${ng[0]}`] : [])]; };
+  const w = await aiWrite(st, key, "ky", prompt, { maxOutputTokens: 600, responseMimeType: "application/json" }, parse, src, { check, secret: true, failText: "AI の提案が予報の値と合わなかったため表示しません" });
+  if (!w.ok) return w;
+  const rec = { items: w.value, model: w.model, at: Date.now(), checked: true };
+  await aiKeep(st, ck, rec);
+  return { ok: true, ...rec };
+}
+
+// 動作確認用：架空の見本データだけで試す（入力は受け付けない。同じ見本は使い回すので、AI を何度も呼ばない）
+const AI_SAMPLE = {
+  report: { kind: "report", start: "2026-12-01", end: "2026-12-14", work: 9, stop: 3, off: 2, none: 0, reasons: { 風: 2, 雪: 1 }, rainSum: 46.5, rainDays: 6, rainMax: { v: 18.5, d: "2026-12-09" }, tmax: { v: 6.2, d: "2026-12-03" }, tmin: { v: -8.4, d: "2026-12-12" }, wind: { v: 12.3, d: "2026-12-09" }, snow: { v: 21, d: "2026-12-13" },
+    stops: [{ d: "2026-12-09", reason: "風", rain: 18.5, wind: 12.3, tmin: -1.2 }, { d: "2026-12-10", reason: "風", rain: 2, wind: 10.8, tmin: -4.5 }, { d: "2026-12-13", reason: "雪", rain: 7.5, wind: 6.1, tmin: -7.7 }] },
+  ky: { works: ["boring", "river"], day: "2026-12-15", tMin: -6.5, tMax: -1.2, wind: 8.4, gust: 16.1, rainH: 0, rain: 3, prevRain: 12, snow: 4, thunder: false, sunset: 16.0, workEnd: 17, warns: ["大雪注意報"], caution: [11, 13, 16], stop: [] },
+};
+
 // ---------------- HTTP ----------------
 async function handle(request, env) {
   const url = new URL(request.url);
@@ -1037,7 +1221,11 @@ async function handle(request, env) {
     return json(r ? { ok: true, ...r, source: "環境省熱中症予防情報サイト" } : { ok: false }, 200, { "Cache-Control": "public, max-age=600" });
   }
   if (p === "/api/relay-status") return json({ ok: true, targets: relayTargets(env) }, 200, { "Cache-Control": "no-store" });
-  if (p === "/api/ai-log") return json({ ok: true, what: "点検で弾いた AI の文章（最新30件）", rejects: (await st.get("ai:rejects")) || [] }, 200, { "Cache-Control": "no-store" });
+  if (p === "/api/ai-sample") {
+    const k = url.searchParams.get("kind");
+    return json(k === "ky" ? await kySuggest(st, env, AI_SAMPLE.ky) : await siteReport(st, env, { ...AI_SAMPLE.report, kind: k === "delay" ? "delay" : "report" }), 200, { "Cache-Control": "no-store" });
+  }
+  if (p === "/api/ai-log") return json({ ok: true, what: "点検で弾いた AI の文章（最新30件）", rejects: (await st.get("ai:rejects")) || [], stats: (await st.get("ai:stats")) || {} }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/accuracy") {
     const id = String(url.searchParams.get("id") || "");
     if (!/^\d{5}$/.test(id)) return json({ ok: false, error: "地点番号が正しくありません" }, 400);
@@ -1060,6 +1248,8 @@ async function handle(request, env) {
   if (request.method !== "POST") return json({ ok: false, error: "Not Found" }, 404);
   let body;
   try { body = await request.json(); } catch (e) { return json({ ok: false, error: "送信データが読めません" }, 400); }
+  if (p === "/api/site-report") return json(await siteReport(st, env, body || {}), 200, { "Cache-Control": "no-store" });
+  if (p === "/api/ky") return json(await kySuggest(st, env, body || {}), 200, { "Cache-Control": "no-store" });
   if (p === "/api/stations") {
     const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^\d{5}$/.test(x)).slice(0, 12);
     if (!ids.length) return json({ ok: true, added: 0 });
