@@ -3951,7 +3951,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.56 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.57 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -8727,7 +8727,9 @@
     }
 
 
-    function jmaWeek(fc,areaCode,rules=[]){
+    // near：都市に最も近い気温予想地点。週間の気温地点が別の地点（区域の統合で遠い地点しかない等）のとき、
+    // 短期予報が出ている日はnearの値を使い、明日の欄と週間予報の気温を合わせる。
+    function jmaWeek(fc,areaCode,rules=[],near=null){
       const [short,week]=fc;
       if(!Array.isArray(week?.timeSeries)||!Number.isFinite(Date.parse(week.reportDatetime)))return null;
       const find=(block,field)=>block?.timeSeries?.find(s=>s.areas?.some(a=>Array.isArray(a[field])));
@@ -8743,16 +8745,22 @@
       const shortPoint=find(short,'temps'), shortPop=find(short,'pops');
       const local=shortPop?.areas.find(a=>a.area.code===areaCode);
       const shortTemps=shortPoint?.areas.find(a=>a.area.code===point?.area.code);
+      const nearTemps=near&&near!==point?.area.code?shortPoint?.areas.find(a=>a.area.code===near):null;
+      let nearUsed=false;
       const clock=week.reportDatetime, dates=weather.timeDefines;
       const rows=[];
       for(const [i,t] of dates.entries()){
         const date=t.slice(0,10);
         if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<=clock.slice(0,10)||date>wxTime(clock.slice(0,10),168).slice(0,10))continue;
         const k=temps?.timeDefines?.findIndex(s=>s.startsWith(date+'T'));
+        const src={};
         const read=(key,hour)=>{
+          const j=shortPoint?.timeDefines?.findIndex(s=>s.startsWith(date+'T'+hour+':'));
+          const close=nearTemps?jmaValue(nearTemps.temps?.[j]):null;
+          if(close!==null){src[key]=near;nearUsed=true;return close;}
+          src[key]=point?.area.code;
           const v=jmaValue(point?.[key]?.[k]);
           if(v!==null)return v;
-          const j=shortPoint?.timeDefines?.findIndex(s=>s.startsWith(date+'T'+hour+':'));
           return jmaValue(shortTemps?.temps?.[j]);
         };
         const min=read('tempsMin','00'), max=read('tempsMax','09');
@@ -8767,11 +8775,13 @@
         const reliability=zone.reliabilities?.[i];
         rows.push({date,short:+date.slice(5,7)+'/'+(+date.slice(8)),wd:new Date(date+'T00:00:00Z').getUTCDay(),
           holiday:wxHolidays.has(date.replaceAll('-','')),min,max,pop,slots,info,
-          minRange:jmaTempRange(point,'tempsMin',k),maxRange:jmaTempRange(point,'tempsMax',k),
+          minRange:src.tempsMin===near&&nearTemps?null:jmaTempRange(point,'tempsMin',k),
+          maxRange:src.tempsMax===near&&nearTemps?null:jmaTempRange(point,'tempsMax',k),
           reliability:['A','B','C'].includes(reliability)?reliability:null,
-          minSrc:point?.area.code,maxSrc:point?.area.code});
+          minSrc:src.tempsMin,maxSrc:src.tempsMax});
       }
-      return {rows,area:zone.area.name,station:point?.area.name,local:local?.area.name,clock,shortClock:short?.reportDatetime};
+      return {rows,area:zone.area.name,station:point?.area.name,nearStation:nearUsed?nearTemps.area.name:null,
+        local:local?.area.name,clock,shortClock:short?.reportDatetime};
     }
 
 
@@ -8943,7 +8953,7 @@
         return;
       }
       const range=rows[0].short+'〜'+rows[rows.length-1].short;
-      const point=week.station?'気温は'+week.station:'気温の発表なし';
+      const point=week.station?'気温は'+week.station+(week.nearStation?'（短期予報の日は'+week.nearStation+'）':''):'気温の発表なし';
       sub.textContent=week.area+'（'+point+'）　'+stamp(week.clock)+' 発表';
       tenInit(city,rows);
       const previous=dayHistory(city,week,rows);
@@ -9053,10 +9063,21 @@
        「朝の最低気温（0〜9時）・日中の最高気温（9〜18時）」と数℃ずれることがある。
        日本国内では府県天気予報JSONの気温予想地点のうち最寄りの地点の値で置き換える。 */
     const jmaForecastCache = {};
+    // 予報を出す気象台が変わった区域（2026-12-22から十勝地方の予報は釧路地方気象台の「釧路・根室・十勝地方」に入る）。
+    // 区域表の府県予報区はそのままなので、元の番号で見つからないときだけこちらを使う。
+    const JMA_FORECAST_OFFICE_ALIAS = { '014030': '014100' };
+    const jmaForecastOffice = (code) => JMA_FORECAST_OFFICE_ALIAS[code] || code;
+    async function fetchJmaForecastFile(kind, officeCode) {
+      const url = (code) => `https://www.jma.go.jp/bosai/forecast/data/${kind}/${code}.json`;
+      let res = await fetch(url(officeCode), { cache: 'no-store' });
+      const alt = JMA_FORECAST_OFFICE_ALIAS[officeCode];
+      if (res.status === 404 && alt) res = await fetch(url(alt), { cache: 'no-store' });
+      return res;
+    }
     async function fetchJmaForecastJson(officeCode) {
       const hit = jmaForecastCache[officeCode];
       if (hit && Date.now() - hit.ts < 30 * 60 * 1000) return hit.data;
-      const res = await fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/${officeCode}.json`, { cache: 'no-store' });
+      const res = await fetchJmaForecastFile('forecast', officeCode);
       if (!res.ok) throw new Error('forecast ' + res.status);
       const data = await res.json();
       jmaForecastCache[officeCode] = { ts: Date.now(), data };
@@ -9133,17 +9154,17 @@
             const fc=await fetchJmaForecastJson(target.officeCode);
             const c15=areaData.class20s?.[target.areaCode]?.parent;
             const code=target.itemKey==='class10Items'?target.areaCode:areaData.class15s?.[c15]?.parent;
-            const rules=await weekAreaRules(target.officeCode,fc).catch(()=>[]);
-            week=jmaWeek(fc,code,rules);
-            const table=await ensureAmedasTable();
+            const rules=await weekAreaRules(jmaForecastOffice(target.officeCode),fc).catch(()=>[]);
+            const table=await ensureAmedasTable().catch(()=>null);
             const pts = jmaTempPoints(fc);
-            let bestD = Infinity;
+            let bestD = Infinity, near = null;
             Object.entries(pts).forEach(([code, p]) => {
-              const st = table[code];
+              const st = table?.[code];
               if (!st || !st.lat || !st.lon) return;
               const d = amedasDistDeg(city.lat, city.lon, st);
-              if (d < bestD) { bestD = d; result = p; }
+              if (d < bestD) { bestD = d; result = p; near = code; }
             });
+            week=jmaWeek(fc,code,rules,near);
           }
         }
       } catch (e) { result = null; }
@@ -12839,14 +12860,14 @@
         note = '区域表を取得できないため、札幌管区気象台の概況を表示しています';
       }
       if (seq !== wxOverviewSeq) return;
-      linkEl.href = `https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=${officeCode}&lang=ja`;
+      linkEl.href = `https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=${jmaForecastOffice(officeCode)}&lang=ja`;
 
       const cached = wxOverviewCache[officeCode];
       let data = cached && !force && (Date.now() - cached.at) < 10 * 60000 ? cached.data : null;
       if (!data) {
         if (!cached) textEl.textContent = '天気概況を取得しています...';
         try {
-          const res = await fetch(`https://www.jma.go.jp/bosai/forecast/data/overview_forecast/${officeCode}.json`, { cache: 'no-store' });
+          const res = await fetchJmaForecastFile('overview_forecast', officeCode);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           data = await res.json();
           wxOverviewCache[officeCode] = { at: Date.now(), data };
@@ -18768,7 +18789,7 @@
             warnEl.innerHTML = `<p class="font-semibold">警報・注意報</p><p>${target.status === 'overseas' ? '気象庁の警報・注意報の対象外です。' : '地域を特定できませんでした。'}</p>`;
             return;
           }
-          linkEl.innerHTML = btn(`https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=${encodeURIComponent(target.officeCode)}&lang=ja`, '気象庁 天気予報')
+          linkEl.innerHTML = btn(`https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=${encodeURIComponent(jmaForecastOffice(target.officeCode))}&lang=ja`, '気象庁 天気予報')
             + btn(JMA_WARNING_TOP, '気象庁 警報・注意報') + btn('https://www.jma.go.jp/bosai/nowc/', '気象庁 雨雲の動き');
           const reports = await fetchJmaWarningsForOffice(target.officeCode);
           if (seq !== jmaFallbackSeq) return;
@@ -19125,7 +19146,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.56';
+    const BOARD_VERSION = 'v22.57';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
