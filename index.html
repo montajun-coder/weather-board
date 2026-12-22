@@ -3951,7 +3951,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.57 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.58 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -19146,7 +19146,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.57';
+    const BOARD_VERSION = 'v22.58';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -20458,7 +20458,7 @@ wbnRelayNote();
       const st = wxEl('wbxStatus');
       if (!r || !r.ok) {
         hk.hidden = true;
-        if (st) st.textContent = r && r.setup ? '今日のひとこと：AI のキーがまだ裏方に設定されていません。' : '';
+        if (st) st.textContent = r && r.setup ? '今日のひとこと：AI のキーがまだ裏方に設定されていません。' : r && r.limit ? '今日のひとこと：今日の AI の上限に達しました。明日また表示します。' : '';
         return;
       }
       wxEl('wbHitokotoText').textContent = r.text;
