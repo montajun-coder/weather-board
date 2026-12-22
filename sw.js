@@ -1,5 +1,6 @@
 /* 天気ボード Service Worker
    - ページ本体（index.html・アイコン等）：ネット優先。圏外ではキャッシュから表示（更新は通信できた時点で自動反映）
+     保存版があるときは、4秒待っても応答がなければ保存版を先に出す（電波の弱い現場で白い画面のまま待たないように。v4）
    - 外部ライブラリ・フォント（Chart.js / Leaflet / Sortable / Google Fonts）：キャッシュを即返しつつ裏で更新（stale-while-revalidate）
    - 気象データ・地図タイルなど：このファイルでは扱わない（ページ側が保存済みの予報データを使う）
 
@@ -7,7 +8,8 @@
    - キャッシュ名は SW_VERSION から一元的に決まる。ライブラリやアイコンを差し替えたら
      SW_VERSION を上げる（例: 'v2' -> 'v3'）こと。activate 時に旧世代の wb-* キャッシュは
      すべて削除されるので、古いファイルが端末に残り続けることはない。 */
-const SW_VERSION = 'v3';
+const SW_VERSION = 'v4';
+const NET_TIMEOUT_MS = 4000;
 const SHELL_CACHE = `wb-shell-${SW_VERSION}`;
 const LIB_CACHE = `wb-libs-${SW_VERSION}`;
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
@@ -31,17 +33,31 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html')))
-    );
+    const network = fetch(req).then((res) => {
+      if (res && res.ok) {
+        const copy = res.clone();
+        return caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).then(() => res, () => res);
+      }
+      return res;
+    });
+    // 保存版への切り替えで先に返しても、通信は最後まで続けて保存を更新する
+    event.waitUntil(network.catch(() => {}));
+    event.respondWith((async () => {
+      const cached = (await caches.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? await caches.match('./index.html') : undefined);
+      if (!cached) {
+        try { return await network; } catch (e) { return (await caches.match('./index.html')) || Response.error(); }
+      }
+      let timer;
+      const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), NET_TIMEOUT_MS); });
+      try {
+        const res = await Promise.race([network, late]);
+        return res || cached;
+      } catch (e) {
+        return cached;
+      } finally {
+        clearTimeout(timer);
+      }
+    })());
     return;
   }
 
