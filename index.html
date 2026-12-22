@@ -3951,7 +3951,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.55 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.56 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -13117,7 +13117,7 @@
         histJmaNormCache[ck] = (async () => {
           const stn = await histFindNormalStation(city);
           if (!stn) return null;
-          const key = `./__nml/${stn.prec}_${stn.block}`;
+          const key = `./__nml2/${stn.prec}_${stn.block}`;
           const canCache = typeof caches !== 'undefined' && window.isSecureContext;
           let data = null;
           if (canCache) {
@@ -13154,6 +13154,20 @@
     function histJmaHasSnow(byDate) {
       const jn = histNormalsByMap.get(byDate);
       return !!jn && Object.values(jn.days).some((v) => v && Number.isFinite(v.snow));
+    }
+    // 11/1〜4/30 の降雪の平年値の累積（うるう日なしの暦で181日）。1日でも値がなければ null
+    function histJmaSnowSeason(byDate) {
+      if (!histJmaHasSnow(byDate)) return null;
+      let cum = 0;
+      const out = [];
+      for (let i = 0; i < 181; i++) {
+        const dt = new Date(2001, 10, 1 + i);
+        const jd = histJmaDay(byDate, dt.getMonth() + 1, dt.getDate());
+        if (!jd || !Number.isFinite(jd.snow)) return null;
+        cum += jd.snow;
+        out.push(cum);
+      }
+      return out;
     }
     function histNormNote(byDate) {
       const jn = histNormalsByMap.get(byDate);
@@ -13566,18 +13580,8 @@
         normSeries[i] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
       }
       // 気象庁の降雪の平年値（日ごとの値）があれば、11/1 からの累積をそれにする（うるう日なしの暦で181日）
-      if (histJmaHasSnow(byDate)) {
-        let cum = 0, okAll = true;
-        const jSeries = [];
-        for (let i = 0; i < 181; i++) {
-          const dt = new Date(2001, 10, 1 + i);
-          const jd = histJmaDay(byDate, dt.getMonth() + 1, dt.getDate());
-          if (!jd || !Number.isFinite(jd.snow)) { okAll = false; break; }
-          cum += jd.snow;
-          jSeries.push(cum);
-        }
-        if (okAll) for (let i = 0; i < 181; i++) normSeries[i] = jSeries[i];
-      }
+      const jSeries = histJmaSnowSeason(byDate);
+      if (jSeries) for (let i = 0; i < 181; i++) normSeries[i] = jSeries[i];
 
       // 今シーズンの最新有効インデックス
       let lastValidIdx = -1;
@@ -13605,7 +13609,7 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">同時期値 ／ 季合計 ${lastTotal.toFixed(0)} cm</p>
           </div>
           <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1">
-            <p class="text-xs font-bold text-slate-600 dark:text-slate-300">${escapeHtml(histJmaHasSnow(byDate) ? histNormLabel(byDate, 'snow') : '平年（Open-Meteo 1991–2020）')}</p>
+            <p class="text-xs font-bold text-slate-600 dark:text-slate-300">${escapeHtml(histJmaSnowSeason(byDate) ? histNormLabel(byDate, 'snow') : '平年（Open-Meteo 1991–2020）')}</p>
             <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">${normSameVal != null ? `${normSameVal.toFixed(0)} cm` : '--'}</p>
             <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">同時期値 ／ 季合計 ${normTotal.toFixed(0)} cm</p>
           </div>`;
@@ -19121,7 +19125,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.55';
+    const BOARD_VERSION = 'v22.56';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

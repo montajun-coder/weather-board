@@ -968,15 +968,15 @@ function nmlParse(html) {
     const d = {};
     for (const [k, i] of Object.entries(idx)) {
       const v = String(r[i] || "").trim();
-      // 「@」は参考値（平年差・平年比に使えない）、「///」などは値なし、降水量・降雪の「--」は現象なし（0）
-      d[k] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : (v === "--" && (k === "prec" || k === "snow") ? 0 : null);
+      // 「@」は参考値（平年差・平年比に使えない）、「///」などは値なし、降水量・降雪の「---」（平年値で0）と「--」は0
+      d[k] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : (/^-{2,3}$/.test(v) && (k === "prec" || k === "snow") ? 0 : null);
     }
     days[Number(m[1])] = d;
   }
   return Object.keys(days).length ? { days, period, cols: Object.keys(idx) } : null;
 }
 async function jmaNormals(st, prec, block) {
-  const key = `nml:${prec}_${block}`;
+  const key = `nml2:${prec}_${block}`; // v22.56：「---」を0として読み直すため保存の名前を変えた
   const kept = await st.get(key);
   if (kept && Date.now() - kept.at < NML_KEEP_MS) return kept;
   const kind = block.length === 5 ? "sfc" : "amd";
