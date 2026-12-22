@@ -3951,7 +3951,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.54 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.55 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -13088,6 +13088,82 @@
       return json;
     }
 
+    /* ===== 気象庁の平年値（v22.55）=====
+       平年は気象庁「過去の気象データ検索」の平年値（日ごとの値、1991–2020）を使う。
+       地点は選択地点に最も近い気温観測のあるアメダス（今日・昨日の値と同じ選び方）。
+       気象庁のページはブラウザから直接読めないので、裏方（/api/normals）が12か月分を読んで JSON にし、端末にも保存する。
+       取れないとき・その地点にない要素は、これまでどおり Open-Meteo の1991–2020年の値から計算する（画面にどちらかを書く）。 */
+    const histJmaNormCache = {};
+    const histNormalsByMap = new WeakMap();
+    async function histFindNormalStation(city) {
+      const st = await findNearestAmedasStation(city.lat, city.lon, true, city);
+      if (!st) return null;
+      const t = (await ensureAmedasTable())[st.id];
+      if (!t || !t.lat || !t.lon) return null;
+      const point = { lat: t.lat[0] + t.lat[1] / 60, lon: t.lon[0] + t.lon[1] / 60 };
+      // 過去の気象データ検索の地点（府県番号・地点番号）は、同じ観測所の座標で引く
+      let best = null, bestKm = Infinity;
+      for (const s of pbCatalog.values()) {
+        const km = pbDistance(point, s);
+        if (km < bestKm) { bestKm = km; best = s; }
+      }
+      if (!best || bestKm > 2 || !pbStations[best.k]) return null;
+      const [name, prec, block] = pbStations[best.k];
+      return { name, prec: String(prec).padStart(2, '0'), block: String(block), distKm: st.distKm };
+    }
+    async function histLoadJmaNormals(city) {
+      const ck = histCityKey(city);
+      if (!histJmaNormCache[ck]) {
+        histJmaNormCache[ck] = (async () => {
+          const stn = await histFindNormalStation(city);
+          if (!stn) return null;
+          const key = `./__nml/${stn.prec}_${stn.block}`;
+          const canCache = typeof caches !== 'undefined' && window.isSecureContext;
+          let data = null;
+          if (canCache) {
+            try { const hit = await (await caches.open(HIST_STORE)).match(key); if (hit) data = await hit.json(); } catch (e) {}
+          }
+          if (!data) {
+            const res = await fetchT(`${WB_API}/api/normals?prec=${stn.prec}&block=${stn.block}`, {}, 30000);
+            const j = await res.json().catch(() => null);
+            if (!res.ok || !j || !j.ok || !j.days || !Object.keys(j.days).length) return null;
+            data = j;
+            if (canCache) {
+              try { await (await caches.open(HIST_STORE)).put(key, new Response(JSON.stringify(j), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {}
+            }
+          }
+          return { station: stn, period: data.period || {}, days: data.days };
+        })().catch(() => null);
+      }
+      const r = await histJmaNormCache[ck];
+      if (!r) delete histJmaNormCache[ck]; // 取れなかったときは次に開いたときにやり直す
+      return r;
+    }
+    const histPad2 = (n) => String(n).padStart(2, '0');
+    function histJmaDay(byDate, m, d) {
+      const jn = histNormalsByMap.get(byDate);
+      return jn ? jn.days[`${histPad2(m)}-${histPad2(d)}`] || null : null;
+    }
+    // 平年の見出し：気象庁の値なら地点名と統計期間、取れなければ Open-Meteo と書く
+    function histNormLabel(byDate, field = 'mean') {
+      const jn = histNormalsByMap.get(byDate);
+      if (!jn) return '平年（Open-Meteo 1991–2020）';
+      const per = (jn.period[field] || jn.period.mean || '1991-2020').replace('-', '–');
+      return `平年（気象庁・${jn.station.name} ${per}）`;
+    }
+    function histJmaHasSnow(byDate) {
+      const jn = histNormalsByMap.get(byDate);
+      return !!jn && Object.values(jn.days).some((v) => v && Number.isFinite(v.snow));
+    }
+    function histNormNote(byDate) {
+      const jn = histNormalsByMap.get(byDate);
+      if (!jn) return '平年は気象庁の平年値を取得できなかったため、Open-Meteo（再解析）の1991–2020年の値から計算しています。';
+      const parts = [`平年は気象庁の平年値（${jn.station.name}${Number.isFinite(jn.station.distKm) ? `、約${jn.station.distKm < 10 ? jn.station.distKm.toFixed(1) : Math.round(jn.station.distKm)}km` : ''}）です。`];
+      if (!histJmaHasSnow(byDate)) parts.push('この地点には降雪の平年値がないため、降雪の平年だけ Open-Meteo から計算しています。');
+      parts.push('真冬日などの日数の平年と、比べる今年・去年の値は Open-Meteo の値です。');
+      return parts.join('');
+    }
+
     async function fetchHistoryArchive(city, force = false) {
       const key = histCityKey(city);
       const cached = histArchiveCache[key];
@@ -13095,6 +13171,10 @@
         // 最新の予報データがあれば上書き補完だけ更新
         const liveData = weatherDataByCity[city.id];
         if (liveData) parseOmDailyToMap(liveData, 'forecast', cached.byDate);
+        if (!histNormalsByMap.has(cached.byDate)) {
+          const jn = await histLoadJmaNormals(city);
+          if (jn) histNormalsByMap.set(cached.byDate, jn);
+        }
         return cached;
       }
 
@@ -13109,10 +13189,11 @@
       const newUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=${thisYearStart}&end_date=${toIsoLocalDay(archEnd)}&daily=${dailyVars}&timezone=auto`;
       const recentUrl = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&daily=${dailyVars}&past_days=14&forecast_days=2&timezone=auto`;
 
-      const [oldRes, newRes, recRes] = await Promise.allSettled([
+      const [oldRes, newRes, recRes, nmlRes] = await Promise.allSettled([
         fetchArchiveJsonCached(oldUrl, oldKey),
         fetchT(newUrl).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
-        fetchT(recentUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        fetchT(recentUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        histLoadJmaNormals(city)
       ]);
       if (oldRes.status !== 'fulfilled') throw oldRes.reason;
 
@@ -13125,6 +13206,7 @@
       const liveData = weatherDataByCity[city.id];
       if (liveData) parseOmDailyToMap(liveData, 'forecast', byDate);
 
+      if (nmlRes.status === 'fulfilled' && nmlRes.value) histNormalsByMap.set(byDate, nmlRes.value);
       const entry = { byDate, fetchedAt: Date.now() };
       histArchiveCache[key] = entry;
       return entry;
@@ -13208,13 +13290,17 @@
         if (Number.isFinite(r.prec)) precs.push(r.prec);
         if (Number.isFinite(r.snow)) snows.push(r.snow);
       }
-      return {
+      const out = {
         max: histAvg(maxs),
         min: histAvg(mins),
         mean: histAvg(means),
         prec: histAvg(precs),
         snow: histAvg(snows)
       };
+      // 気象庁の平年値があれば、その要素はそちらを使う
+      const jd = histJmaDay(byDate, m, d);
+      if (jd) for (const k of ['max', 'min', 'mean', 'prec', 'snow']) if (Number.isFinite(jd[k])) out[k] = jd[k];
+      return out;
     }
 
     function renderHistDayMode(city, byDate) {
@@ -13223,7 +13309,7 @@
       const curY = new Date().getFullYear();
 
       const lead = document.getElementById('histDayLead');
-      if (lead) lead.textContent = `${city.name}の ${m}月${d}日 を、今年・去年・平年（1991–2020）で比べます。`;
+      if (lead) lead.textContent = `${city.name}の ${m}月${d}日 を、今年・去年・${histNormLabel(byDate)}で比べます。`;
       const tenSum = document.getElementById('histTenYearSummary');
       if (tenSum) tenSum.textContent = `この日の過去10年を見る（${m}月${d}日）`;
 
@@ -13242,7 +13328,7 @@
         const srcTag = !isNormal && rec.src && rec.src !== 'archive'
           ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">予報・実測補完</span>`
           : '';
-        const diffTxt = !isNormal ? histFmtDiff(rec.mean, norm.mean) : '30年平均';
+        const diffTxt = !isNormal ? histFmtDiff(rec.mean, norm.mean) : (histNormalsByMap.has(byDate) ? '気象庁の平年値' : '30年平均');
         const diffCls = !isNormal ? histDiffBadgeCls(rec.mean, norm.mean) : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
         const snowTxt = Number.isFinite(rec.snow) && rec.snow > 0.05 ? `降雪 ${rec.snow.toFixed(1)}cm` : `降水 ${Number.isFinite(rec.prec) ? rec.prec.toFixed(1) : '0.0'}mm`;
         return `
@@ -13266,7 +13352,7 @@
         cardsEl.innerHTML =
           renderDayCard(`${curY}年（今年）`, recThis)
           + renderDayCard(`${curY - 1}年（去年）`, recLast)
-          + renderDayCard('平年（1991–2020）', norm, true);
+          + renderDayCard(histNormLabel(byDate), norm, true);
       }
 
       // 過去10年バー可視化
@@ -13370,7 +13456,7 @@
           if (r.max != null && r.max >= 30) hotDays++;
         });
       }
-      return {
+      const out = {
         mean: histAvg(means),
         maxAvg: histAvg(maxs),
         minAvg: histAvg(mins),
@@ -13381,6 +13467,27 @@
         summerDays: yrs ? summerDays / yrs : 0,
         hotDays: yrs ? hotDays / yrs : 0
       };
+      // 気象庁の平年値（日ごとの値）を月で集計する：気温は平均、降水量・降雪は合計（2/29 は4年に1回なので1/4日分）
+      if (histNormalsByMap.has(byDate)) {
+        const acc = { mean: [0, 0], max: [0, 0], min: [0, 0], prec: [0, 0], snow: [0, 0] };
+        const ok = { mean: true, max: true, min: true, prec: true, snow: true };
+        const nDays = new Date(2001, m, 0).getDate() + (m === 2 ? 1 : 0);
+        for (let d = 1; d <= nDays; d++) {
+          const jd = histJmaDay(byDate, m, d);
+          const w = m === 2 && d === 29 ? 0.25 : 1;
+          for (const k of Object.keys(acc)) {
+            if (m === 2 && d === 29 && (!jd || !Number.isFinite(jd[k]))) continue;
+            if (!jd || !Number.isFinite(jd[k])) { ok[k] = false; continue; }
+            acc[k][0] += jd[k] * w; acc[k][1] += w;
+          }
+        }
+        if (ok.mean && acc.mean[1]) out.mean = acc.mean[0] / acc.mean[1];
+        if (ok.max && acc.max[1]) out.maxAvg = acc.max[0] / acc.max[1];
+        if (ok.min && acc.min[1]) out.minAvg = acc.min[0] / acc.min[1];
+        if (ok.prec && acc.prec[1]) out.precSum = acc.prec[0];
+        if (ok.snow && acc.snow[1]) out.snowSum = acc.snow[0];
+      }
+      return out;
     }
 
     function renderHistMonthMode(city, byDate) {
@@ -13394,7 +13501,7 @@
         if (!s || !Number.isFinite(s.mean)) {
           return `<div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4"><p class="text-xs font-bold text-slate-600 dark:text-slate-300">${title}</p><p class="text-xs text-slate-400 mt-1">データなし</p></div>`;
         }
-        const diffTxt = isNorm ? '30年平均' : histFmtDiff(s.mean, norm.mean);
+        const diffTxt = isNorm ? (histNormalsByMap.has(byDate) ? '気象庁の平年値' : '30年平均') : histFmtDiff(s.mean, norm.mean);
         const diffCls = isNorm ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300' : histDiffBadgeCls(s.mean, norm.mean);
         const dayNote = !isNorm && s.days < 28 ? `（${s.days}日分）` : '';
         return `
@@ -13408,7 +13515,7 @@
 
       const cardsEl = document.getElementById('histMonthCards');
       if (cardsEl) {
-        cardsEl.innerHTML = card(`${curY}年${m}月`, curM) + card(`${curY - 1}年${m}月`, lastM) + card(`平年 ${m}月（1991–2020）`, norm, true);
+        cardsEl.innerHTML = card(`${curY}年${m}月`, curM) + card(`${curY - 1}年${m}月`, lastM) + card(`${histNormLabel(byDate).replace('平年', `平年 ${m}月`)}`, norm, true);
       }
 
       const listEl = document.getElementById('histMonthTenList');
@@ -13458,6 +13565,19 @@
         const vals = normRuns.map((s) => s[i]).filter(Number.isFinite);
         normSeries[i] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
       }
+      // 気象庁の降雪の平年値（日ごとの値）があれば、11/1 からの累積をそれにする（うるう日なしの暦で181日）
+      if (histJmaHasSnow(byDate)) {
+        let cum = 0, okAll = true;
+        const jSeries = [];
+        for (let i = 0; i < 181; i++) {
+          const dt = new Date(2001, 10, 1 + i);
+          const jd = histJmaDay(byDate, dt.getMonth() + 1, dt.getDate());
+          if (!jd || !Number.isFinite(jd.snow)) { okAll = false; break; }
+          cum += jd.snow;
+          jSeries.push(cum);
+        }
+        if (okAll) for (let i = 0; i < 181; i++) normSeries[i] = jSeries[i];
+      }
 
       // 今シーズンの最新有効インデックス
       let lastValidIdx = -1;
@@ -13485,7 +13605,7 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">同時期値 ／ 季合計 ${lastTotal.toFixed(0)} cm</p>
           </div>
           <div class="rounded-2xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-4 space-y-1">
-            <p class="text-xs font-bold text-slate-600 dark:text-slate-300">平年（1991–2020）</p>
+            <p class="text-xs font-bold text-slate-600 dark:text-slate-300">${escapeHtml(histJmaHasSnow(byDate) ? histNormLabel(byDate, 'snow') : '平年（Open-Meteo 1991–2020）')}</p>
             <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">${normSameVal != null ? `${normSameVal.toFixed(0)} cm` : '--'}</p>
             <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">同時期値 ／ 季合計 ${normTotal.toFixed(0)} cm</p>
           </div>`;
@@ -13602,6 +13722,8 @@
       if (!city) return;
       const entry = histArchiveCache[histCityKey(city)];
       if (!entry) return;
+      const sub = document.getElementById('histCitySubtitle');
+      if (sub) sub.textContent = `${city.name}の過去データと平年を比較します（1940年〜対応）。${histNormNote(entry.byDate)}`;
       if (histMode === 'day') renderHistDayMode(city, entry.byDate);
       else if (histMode === 'month') renderHistMonthMode(city, entry.byDate);
       else if (histMode === 'snow') renderHistSnowMode(city, entry.byDate);
@@ -13614,7 +13736,7 @@
       const city = getSelectedCity();
       if (!city) return;
       const sub = document.getElementById('histCitySubtitle');
-      if (sub) sub.textContent = `${city.name}の過去データと平年（1991–2020）を比較します（1940年〜対応）。`;
+      if (sub) sub.textContent = `${city.name}の過去データと平年を比較します（1940年〜対応）。`;
 
       const loading = document.getElementById('histLoading');
       const err = document.getElementById('histError');
@@ -18999,7 +19121,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.54';
+    const BOARD_VERSION = 'v22.55';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

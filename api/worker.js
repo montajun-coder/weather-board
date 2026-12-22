@@ -939,6 +939,61 @@ async function aiWrite(st, key, kind, prompt, cfg, parse, source, opt = {}) {
 // ---------------- 天気概況の3行要約（AI） ----------------
 // 気象台の発表（1日3回ほど）ごとに1回だけ作り、発表が変わるまで全員で使い回す
 const OV_WHEN = ["今日", "今夜", "明日", "あさって"];
+// ---------------- 気象庁の平年値（日ごとの値） ----------------
+// 「過去の気象データ検索」の平年値（日ごとの値・主な要素）を地点ごとに12か月分読み、JSON にまとめて保存する。
+// 平年値は10年ごとの改訂（と時々の修正）しか変わらないので、保存は180日ごとに読み直すだけにする。
+// 気象官署（5桁）は nml_sfc_d.php、アメダス（4桁）は nml_amd_d.php。列は見出しの文字で探す（官署は「最高気温」、アメダスは「日最高気温」）。
+const NML_KEEP_MS = 180 * 86400e3;
+const NML_COLS = [["prec", /^降水量/], ["mean", /^平均気温/], ["max", /^日?最高気温/], ["min", /^日?最低気温/], ["snow", /^降雪の深さ/]];
+const nmlText = (h) => String(h || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+function nmlParse(html) {
+  // ページは表の入れ子なので、「要素」の見出しがある表だけを切り出してから行を読む
+  const src = String(html);
+  const at = src.search(/>\s*要素\s*</);
+  if (at < 0) return null;
+  const start = src.lastIndexOf("<table", at), end = src.indexOf("</table>", at);
+  if (start < 0 || end < 0) return null;
+  const rows = [...src.slice(start, end).matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((m) => [...m[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) => nmlText(c[1])));
+  const head = rows.find((r) => r[0] === "要素");
+  if (!head) return null;
+  const idx = {};
+  for (const [k, re] of NML_COLS) { const i = head.findIndex((h, j) => j > 0 && re.test(h)); if (i > 0) idx[k] = i; }
+  const period = {};
+  const pr = rows.find((r) => r[0] === "統計期間");
+  if (pr) for (const [k, i] of Object.entries(idx)) { const m = String(pr[i] || "").match(/(\d{4})\D+(\d{4})/); if (m) period[k] = m[1] + "-" + m[2]; }
+  const days = {};
+  for (const r of rows) {
+    const m = String(r[0] || "").match(/^(\d{1,2})日$/);
+    if (!m) continue;
+    const d = {};
+    for (const [k, i] of Object.entries(idx)) {
+      const v = String(r[i] || "").trim();
+      // 「@」は参考値（平年差・平年比に使えない）、「///」などは値なし、降水量・降雪の「--」は現象なし（0）
+      d[k] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : (v === "--" && (k === "prec" || k === "snow") ? 0 : null);
+    }
+    days[Number(m[1])] = d;
+  }
+  return Object.keys(days).length ? { days, period, cols: Object.keys(idx) } : null;
+}
+async function jmaNormals(st, prec, block) {
+  const key = `nml:${prec}_${block}`;
+  const kept = await st.get(key);
+  if (kept && Date.now() - kept.at < NML_KEEP_MS) return kept;
+  const kind = block.length === 5 ? "sfc" : "amd";
+  const out = { prec, block, at: Date.now(), source: "気象庁 過去の気象データ検索 平年値（日ごとの値）", period: {}, days: {} };
+  for (let m = 1; m <= 12; m++) {
+    const url = `https://www.data.jma.go.jp/stats/etrn/view/nml_${kind}_d.php?prec_no=${prec}&block_no=${block}&year=&month=${m}&day=&view=p1`;
+    const r = await fetch(url, { cf: { cacheTtl: 86400 } });
+    if (!r.ok) throw new Error(`平年値の取得に失敗しました（${m}月 HTTP ${r.status}）`);
+    const p = nmlParse(await r.text());
+    if (!p) throw new Error(`平年値の表が見つかりません（${m}月）`);
+    for (const [d, v] of Object.entries(p.days)) out.days[String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0")] = v;
+    if (m === 1) out.period = p.period;
+  }
+  await st.put(key, out);
+  return out;
+}
+
 async function overview(st, env, office) {
   if (!/^\d{6}$/.test(office || "")) return { ok: false, error: "地域が分かりません" };
   const key = env.GEMINI_API_KEY;
@@ -1219,6 +1274,12 @@ async function handle(request, env) {
     const ids = (url.searchParams.get("ids") || "").split(",").filter((x) => /^\d{5}$/.test(x)).slice(0, 5);
     const r = ids.length ? wbgtPick(await wbgtAll().catch(() => null), ids) : null;
     return json(r ? { ok: true, ...r, source: "環境省熱中症予防情報サイト" } : { ok: false }, 200, { "Cache-Control": "public, max-age=600" });
+  }
+  if (p === "/api/normals") {
+    const prec = String(url.searchParams.get("prec") || ""), block = String(url.searchParams.get("block") || "");
+    if (!/^\d{2}$/.test(prec) || !/^\d{4,5}$/.test(block)) return json({ ok: false, error: "地点の番号が正しくありません" }, 400);
+    try { return json({ ok: true, ...(await jmaNormals(st, prec, block)) }, 200, { "Cache-Control": "public, max-age=86400" }); }
+    catch (e) { return json({ ok: false, error: String(e && e.message || e) }, 502); }
   }
   if (p === "/api/relay-status") return json({ ok: true, targets: relayTargets(env) }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/ai-sample") {
