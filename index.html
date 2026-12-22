@@ -1021,6 +1021,11 @@
     #moreSheet .ms-grid button.is-current {border-color:#0284c7;box-shadow:inset 0 0 0 1px #0284c7}
     #moreSheet .ms-ico {flex:none;width:24px;text-align:center;font-size:18px;color:var(--sea)}
     #moreSheet .ms-ico svg {width:20px;height:20px}
+    #moreSheet .ms-txt {display:flex;flex-direction:column;min-width:0}
+    #moreSheet .ms-txt small {font-size:11.5px;font-weight:500;color:var(--mute);line-height:1.35;margin-top:1px}
+    #moreSheet .ms-grid button.ms-toggle {justify-content:flex-start}
+    #moreSheet .ms-state {margin-left:auto;flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+    #moreSheet .ms-state[data-on=true] {background:#0369a1;border-color:#0369a1;color:#fff}
     /* 初回の案内 */
     #navHint {position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:46;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:12px;background:#0b3b5c;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 4px 16px #0006}
     #navHint[hidden] {display:none}
@@ -3913,7 +3918,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.51 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.52 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -18705,7 +18710,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.51';
+    const BOARD_VERSION = 'v22.52';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -19416,13 +19421,69 @@
       btn.setAttribute('aria-pressed',String(!!inMore));
       label.textContent=inMore?(cur.querySelector('.tab-label-short')?.textContent||'その他'):'その他';
     }
-    function moreItem(label,icon,fn,extraCls){
+    // 線のアイコン（ほかの画面ボタンとそろえる）
+    const MS_ICON={
+      month:'M4 5h16v15H4zM8 3v4M16 3v4M4 10h16M8 14h3M8 17h6',
+      bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+      link:'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+      chart:'M4 20V10M10 20V4M16 20v-7M22 20H2',
+      list:'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+      ky:'M9 3h6l1 2h3v16H5V5h3zM9 11l2 2 4-4M8 17h8',
+      sliders:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',
+      nav:'M3 18h18M3 18v3h18v-3M6 21v-3M12 21v-3M18 21v-3M7 4h10v9H7z',
+      city:'M3 21h18M5 21V8l6-4v17M11 21V10l8 3v8M8 11h.01M8 15h.01M15 15h.01',
+      transfer:'M4 8h13l-3-3M20 16H7l3 3',
+      download:'M12 4v11M7 10l5 5 5-5M5 20h14',
+      theme:'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',
+      motion:'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9',
+      refresh:'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
+      info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7h.01'
+    };
+    function msIcon(name){
+      const span=document.createElement('span');span.className='ms-ico';span.setAttribute('aria-hidden','true');
+      span.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${MS_ICON[name]||''}"/></svg>`;
+      return span;
+    }
+    function moreItem(label,icon,fn,extraCls,sub){
       const b=document.createElement('button');
       b.type='button';
       if(extraCls)b.className=extraCls;
-      if(icon){const i=document.createElement('span');i.className='ms-ico';if(typeof icon==='string')i.textContent=icon;else i.append(icon);b.append(i);}
-      const t=document.createElement('span');t.textContent=label;b.append(t);
+      if(icon){if(typeof icon==='string'&&MS_ICON[icon])b.append(msIcon(icon));else{const i=document.createElement('span');i.className='ms-ico';i.setAttribute('aria-hidden','true');if(typeof icon==='string')i.textContent=icon;else i.append(icon);b.append(i);}}
+      const t=document.createElement('span');t.className='ms-txt';t.textContent=label;
+      if(sub){const sm=document.createElement('small');sm.textContent=sub;t.append(sm);}
+      b.append(t);
       b.onclick=()=>{wxEl('moreSheet').close();fn();};
+      return b;
+    }
+    // 切り替え（シートを閉じずに、その場で状態を変える）
+    function moreToggle(label,icon,isOn,fn,stateText){
+      const b=document.createElement('button');
+      b.type='button';b.className='ms-toggle';b.setAttribute('role','switch');
+      b.append(msIcon(icon));
+      const t=document.createElement('span');t.className='ms-txt';t.textContent=label;b.append(t);
+      const pill=document.createElement('span');pill.className='ms-state';b.append(pill);
+      const sync=()=>{const on=isOn();b.setAttribute('aria-checked',String(on));pill.textContent=stateText?stateText(on):(on?'ON':'OFF');pill.dataset.on=String(on);};
+      sync();
+      b.onclick=()=>{fn();setTimeout(sync,50);};
+      return b;
+    }
+    // バージョンの確認：公開中のページを読み直して、新しい版があれば更新を勧める
+    function moreVersion(){
+      const b=moreItem(`ボード ${BOARD_VERSION}`,'info',()=>{},'','押すと最新版か確かめます');
+      b.onclick=async()=>{
+        const sm=b.querySelector('small');
+        if(b.dataset.next){location.reload();return;}
+        sm.textContent='確かめています…';
+        try{
+          const r=await fetch(`${location.href.split('#')[0].split('?')[0]}?v=${Date.now()}`,{cache:'no-store'});
+          const m=(await r.text()).match(/const BOARD_VERSION = '([^']+)'/);
+          if(!m)throw new Error('no version');
+          const num=v=>v.replace(/^v/,'').split('.').map(Number);
+          const [a1,a2]=num(m[1]),[c1,c2]=num(BOARD_VERSION);
+          if(a1>c1||(a1===c1&&a2>c2)){b.dataset.next='1';sm.textContent=`新しい版 ${m[1]} があります。押すと更新します`;b.classList.add('is-current');}
+          else sm.textContent='最新版です';
+        }catch(e){sm.textContent='確かめられませんでした（通信を確かめてください）';}
+      };
       return b;
     }
     function openMoreSheet(){
@@ -19433,22 +19494,25 @@
         return moreItem(b.querySelector('.tab-label-long')?.textContent||b.dataset.tab,svg,()=>b.click(),b.dataset.tab===activeTab?'is-current':'');
       }));
       const click=id=>()=>wxEl(id)?.click();
+      const goTab=(t,then)=>()=>{if(activeTab!==t)document.querySelector(`#mainTabsNav .tab-btn[data-tab="${t}"]`)?.click();setTimeout(then,80);};
       wxEl('moreTools').replaceChildren(
-        moreItem('過去・月報','🗓',click('pbOpen')),
-        moreItem('通知・観測の記録','🔔',click('wbnOpen')),
-        moreItem('リンク集','🔗',click('openLinksBtn')),
-        moreItem('都市比較','📊',click('openCompareModalBtn')),
-        moreItem('天気の目次','☰',()=>{if(activeTab!=='forecast')document.querySelector('#mainTabsNav .tab-btn[data-tab="forecast"]')?.click();setTimeout(()=>wxEl('openBoardMenu')?.click(),50);})
+        moreItem('KY用の1枚','ky',goTab('site',()=>wxEl('siteKyBtn')?.click()),'','今日（作業後は明日）'),
+        moreItem('通知・観測の記録','bell',click('wbnOpen'),'','通知・転送・高速道路'),
+        moreItem('業務月報','month',click('pbOpen'),'','過去の気象データ・月ごとのまとめ'),
+        moreItem('都市比較','chart',click('openCompareModalBtn')),
+        moreItem('リンク集','link',click('openLinksBtn')),
+        moreItem('天気の目次','list',goTab('forecast',()=>wxEl('openBoardMenu')?.click()))
       );
-      const lab=(id,fb)=>(wxEl(id)?.textContent||fb).trim();
       wxEl('moreSettings').replaceChildren(
-        moreItem('天気の表示設定','⚙',click('boardSettings')),
-        moreItem('都市の追加・削除','🏙',click('openCityManagerBtn')),
-        moreItem('設定の引継ぎ','⇄',click('openSettingsTransferBtn')),
-        moreItem('ダウンロード','⬇',click('openDownloadBtn')),
-        moreItem('表示：'+lab('themeLabel','テーマ'),'◐',click('themeToggleBtn')),
-        moreItem(lab('sceneMotionLabel','背景の動き'),'❄',click('sceneMotion')),
-        moreItem(lab('autoRefreshLabel','自動更新'),'⟳',click('autoRefreshToggleBtn'))
+        moreItem('天気の表示設定','sliders',click('boardSettings'),'','カードの並び・季節'),
+        moreItem('下のナビの画面','nav',()=>{wxEl('boardSettings')?.click();setTimeout(()=>{const n=wxEl('bmNav0');if(n){n.scrollIntoView({block:'center'});n.focus({preventScroll:true});}},150);},'','3つまで選べます'),
+        moreItem('都市・現場の登録','city',click('openCityManagerBtn'),'','追加・削除'),
+        moreItem('設定の引継ぎ','transfer',click('openSettingsTransferBtn'),'','書き出し・読み込み'),
+        moreItem('ダウンロード','download',click('openDownloadBtn')),
+        moreToggle('ダーク表示','theme',()=>document.documentElement.classList.contains('dark'),click('themeToggleBtn')),
+        moreToggle('背景の動き','motion',()=>/ON/.test(wxEl('sceneMotionLabel')?.textContent||''),click('sceneMotion'),on=>on?'ON':(/端末/.test(wxEl('sceneMotionLabel')?.textContent||'')?'OFF（端末）':'OFF')),
+        moreToggle('自動更新','refresh',()=>typeof autoRefreshEnabled!=='undefined'&&autoRefreshEnabled,click('autoRefreshToggleBtn'),on=>on?'ON（15分）':'OFF'),
+        moreVersion()
       );
       const d=wxEl('moreSheet');
       if(!d.open)d.showModal();
