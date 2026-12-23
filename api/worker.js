@@ -345,7 +345,7 @@ async function checkMorning(st, subs, t) {
 }
 
 // ---------------- 明日の現場（作業の目安） ----------------
-// ボードの現場タブと同じ判定：Open-Meteo の毎時の値を、作業時間の1時間ごとに基準と比べる。
+// ボードの現場タブと同じ判定：予報の毎時の値（気温と雷は気象庁、風・雨・雪は Open-Meteo）を、作業時間の1時間ごとに基準と比べる。
 // 法令・通達の目安：強風＝10分間平均10m/s以上（既定の中止検討）、暴風＝瞬間30m/s超、大雨＝1回50mm、大雪＝1回25cm。
 // 雷は数値の定めがないので「雷の予想」で中止検討、気温31℃以上は熱中症対策の対象として注意。
 const WX_THUNDER = new Set([95, 96, 99]);
@@ -394,7 +394,66 @@ function wbgtEstimate(ta, rh, srW, ws) {
 // 夏の期間：5〜9月。4月と10月は、作業時間の気温が25℃に届く日だけ
 const wbgtSeason = (day, tMax) => { const m = Number(day.slice(5, 7)); return (m >= 5 && m <= 9) || ((m === 4 || m === 10) && Number.isFinite(tMax) && tMax >= 25); };
 
-async function sitePlan(lat, lon, th, wbgt = null, rules = []) {
+// ボードと同じく、気温と雷は気象庁の予報を優先する（Open-Meteo は冬の気温が低めに出やすく、雷もほとんど出ないため）。
+// 気温は30km以内の予想地点の「地域時系列予報」（3時間ごと）を直線でつなぐ。標高差が50m以上なら100mにつき0.6℃で直す。
+const WX_JMA_HOURS = { 未明: [0, 3], 明け方: [3, 6], 朝晩: [0, 24], 朝: [6, 9], 昼前: [9, 12], 午前中: [0, 12], 昼過ぎ: [12, 15], 夕方: [15, 18], 夜のはじめ頃: [18, 21], 夜遅く: [21, 24], 日中: [9, 18], 夜: [18, 24] };
+function wxThunderText(text) {
+  const t = String(text || '').replace(/\s+/g, '');
+  if (!/雷/.test(t)) return null;
+  const level = /所により.*雷/.test(t) ? 'caution' : 'stop';
+  const all = { level, from: 0, to: 24, when: '' };
+  const head = t.slice(0, t.search(/所により|で?雷/));
+  const word = '(未明|明け方|朝晩|朝|昼前|午前中|昼過ぎ|夕方|夜のはじめ頃|夜遅く|日中|夜)';
+  const hits = head.match(new RegExp(word, 'g')) || [];
+  const wet = '(?:時々|一時)?(?:雪|雨|みぞれ|ふぶき)';
+  let m;
+  if (hits.length === 1 && (m = head.match(new RegExp(word + 'まで(?:は)?' + wet)))) return { ...all, to: Math.min(24, WX_JMA_HOURS[m[1]][1] + 1), when: m[1] + 'まで' };
+  if (hits.length === 1 && (m = head.match(new RegExp(word + 'から' + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), when: m[1] + 'から' };
+  if (hits.length === 2 && (m = head.match(new RegExp(word + 'から' + word + '(?:にかけて|まで)?' + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), to: Math.min(24, WX_JMA_HOURS[m[2]][1] + 1), when: m[1] + 'から' + m[2] };
+  if (hits.length === 1 && !/から|まで/.test(head) && (m = head.match(new RegExp('^(?:くもり|晴れ)' + word + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), to: Math.min(24, WX_JMA_HOURS[m[1]][1] + 1), when: m[1] };
+  return all;
+}
+const wxThunderWord = (j) => `${j.level === "caution" ? "所により雷" : "雷"}${j.when ? `・${j.when}` : ""}`;
+async function siteJma(place, day, elev) {
+  const out = { thunder: null, at: () => null };
+  if (!place.officeCode) return out;
+  const ts = (await jmaFcJson("forecast", place.officeCode))?.[0]?.timeSeries || [];
+  const c10 = place.c10Code || (place.itemKey === "class10Items" ? place.areaCode : "");
+  const area = (ts[0]?.areas || []).find((a) => a.area?.code === c10);
+  const di = (ts[0]?.timeDefines || []).findIndex((t) => String(t).slice(0, 10) === day);
+  if (area && di >= 0) out.thunder = wxThunderText(area.weathers?.[di]);
+  try {
+    amedasTable = amedasTable || await cachedJson(`${JMA}/amedas/const/amedastable.json`, 86400);
+    let near = null;
+    for (const a of ts[2]?.areas || []) {
+      const s = amedasTable[a.area?.code];
+      if (!s?.lat || !s?.lon) continue;
+      const la = s.lat[0] + s.lat[1] / 60, lo = s.lon[0] + s.lon[1] / 60;
+      const km = 111 * Math.hypot(la - place.lat, (lo - place.lon) * Math.cos((la + place.lat) / 2 * Math.PI / 180));
+      if (!near || km < near.km) near = { km, name: a.area.name, alt: s.alt };
+    }
+    if (!near || near.km > 30 || !c10) return out;
+    const v = await cachedJson(`${JMA}/jmatile/data/wdist/VPFD/${c10}.json`, 600);
+    const pt = [].concat(v?.pointTimeSeries || []).find((x) => x.pointNameJP === near.name);
+    const diff = Number(elev) - Number(near.alt), adj = Number.isFinite(diff) && Math.abs(diff) >= 50 ? Math.round(-diff * 0.06) / 10 : 0;
+    const an = [];
+    (pt?.timeDefines || []).forEach((t, i) => {
+      const iso = String(typeof t === "string" ? t : t?.dateTime), x = pt.temperature?.[i];
+      if (x !== "" && x != null && Number.isFinite(Number(x))) an.push([Date.parse(iso.slice(0, 13) + ":00:00+09:00"), Number(x) + adj]);
+    });
+    an.sort((a, b) => a[0] - b[0]);
+    out.at = (hh) => {
+      const t = Date.parse(`${day}T00:00:00+09:00`) + hh * 3600e3;
+      for (let i = 0; i < an.length; i++) {
+        if (an[i][0] === t) return Math.round(an[i][1] * 10) / 10;
+        if (i && an[i - 1][0] < t && t < an[i][0] && an[i][0] - an[i - 1][0] <= 4 * 3600e3) return Math.round((an[i - 1][1] + (an[i][1] - an[i - 1][1]) * (t - an[i - 1][0]) / (an[i][0] - an[i - 1][0])) * 10) / 10;
+      }
+      return null;
+    };
+  } catch (e) {}
+  return out;
+}
+async function sitePlan(lat, lon, th, wbgt = null, rules = [], place = null) {
   const q = new URLSearchParams({ latitude: lat, longitude: lon, hourly: "temperature_2m,relative_humidity_2m,shortwave_radiation,wind_speed_10m,wind_gusts_10m,rain,snowfall,weather_code", daily: "precipitation_sum,snowfall_sum",
     wind_speed_unit: "ms", timezone: "Asia/Tokyo", forecast_days: "3", past_days: "1" });
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { cf: { cacheTtl: 600, cacheEverything: true } });
@@ -404,11 +463,15 @@ async function sitePlan(lat, lon, th, wbgt = null, rules = []) {
   const day = jstParts(Date.now() + 86400e3).day;
   const at = (hh) => idx.get(`${day}T${String(hh).padStart(2, "0")}:00`);
   const val = (arr, i) => { const v = Number(arr?.[i]); return i === undefined || !Number.isFinite(v) ? null : v; };
+  const jma = place ? await siteJma(place, day, j.elevation).catch(() => null) : null;
   const slots = [];
   for (let hh = th.workStart; hh < th.workEnd; hh++) {
     const i = at(hh), e = at(hh + 1) ?? idx.get(`${jstParts(Date.now() + 2 * 86400e3).day}T00:00`);
     const s = { hh, temp: val(h.temperature_2m, i), wind: val(h.wind_speed_10m, i), gust: val(h.wind_gusts_10m, e), rain: val(h.rain, e), code: val(h.weather_code, e),
       rh: val(h.relative_humidity_2m, i), sr: val(h.shortwave_radiation, e) };
+    const tModel = s.temp, tj = jma?.at(hh) ?? null; // 暑さ指数の推定は、湿度と組になるモデルの気温で計算する
+    if (tj !== null) s.temp = tj;
+    s.tModel = tModel;
     const r3 = e === undefined ? [] : [val(h.rain, e), val(h.rain, e - 1), val(h.rain, e - 2)];
     s.rain3 = r3.length && r3.every((v) => v !== null) ? Math.round(r3.reduce((a, b) => a + b, 0) * 10) / 10 : null;
     const why = [];
@@ -418,6 +481,7 @@ async function sitePlan(lat, lon, th, wbgt = null, rules = []) {
     if (s.gust !== null) { if (s.gust > 30) up(2, `暴風（瞬間${Math.round(s.gust)}m/s）`); else if (s.gust >= th.gustCaution) up(1, `突風（瞬間${Math.round(s.gust)}m/s）`); }
     if (s.rain !== null) { if (s.rain >= th.rainHourStop) up(2, `強い雨（${s.rain}mm/h）`); else if (s.rain >= th.rainHourCaution) up(1, `雨（${s.rain}mm/h）`); }
     if (s.code !== null && WX_THUNDER.has(s.code)) up(2, "雷の予想");
+    else if (jma?.thunder && hh < jma.thunder.to && hh + 1 > jma.thunder.from) up(jma.thunder.level === "stop" ? 2 : 1, `雷の予想（気象庁：${wxThunderWord(jma.thunder)}）`);
     if (s.temp !== null) { if (s.temp <= th.coldCaution) up(1, `低温（${Math.round(s.temp)}℃）`); if (s.temp >= th.heatCaution) up(1, `暑さ（${Math.round(s.temp)}℃）`); }
     slots.push({ ...s, level, why });
   }
@@ -426,7 +490,7 @@ async function sitePlan(lat, lon, th, wbgt = null, rules = []) {
   if (wbgtSeason(day, tMaxDay)) {
     for (const x of slots) {
       const official = wbgtSlot(wbgt?.points, day, x.hh);
-      x.wbgt = official ?? wbgtEstimate(x.temp, x.rh, x.sr, x.wind);
+      x.wbgt = official ?? wbgtEstimate(x.tModel, x.rh, x.sr, x.wind);
       if (x.wbgt === null) continue;
       const lv = x.wbgt >= th.wbgtStop ? 2 : x.wbgt >= th.wbgtCaution ? 1 : 0;
       if (lv) { x.level = Math.max(x.level, lv); x.why.push({ lv, text: `暑さ指数（${x.wbgt.toFixed(1)}${lv === 2 ? "・危険" : ""}）` }); }
@@ -494,7 +558,7 @@ async function checkSite(st, subs, t) {
       await st.put(key, rec);
       const m = Number(now.day.slice(5, 7));
       if (wbgtCache === undefined && m >= 4 && m <= 10) wbgtCache = await wbgtAll().catch(() => null);
-      const p = await sitePlan(rec.place.lat, rec.place.lon, rec.prefs.th, rec.place.amedas ? wbgtPick(wbgtCache, [rec.place.amedas]) : null, rec.prefs.rules || []);
+      const p = await sitePlan(rec.place.lat, rec.place.lon, rec.prefs.th, rec.place.amedas ? wbgtPick(wbgtCache, [rec.place.amedas]) : null, rec.prefs.rules || [], rec.place);
       if (!p) continue;
       const oc = rec.place.officeCode;
       if (oc && warnCache[oc] === undefined) warnCache[oc] = await getJson(`${JMA}/warning/data/r8/${oc}.json`).catch(() => null);
