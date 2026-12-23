@@ -8,7 +8,7 @@
    - キャッシュ名は SW_VERSION から一元的に決まる。ライブラリやアイコンを差し替えたら
      SW_VERSION を上げる（例: 'v2' -> 'v3'）こと。activate 時に旧世代の wb-* キャッシュは
      すべて削除されるので、古いファイルが端末に残り続けることはない。 */
-const SW_VERSION = 'v4';
+const SW_VERSION = 'v5';
 const NET_TIMEOUT_MS = 4000;
 const SHELL_CACHE = `wb-shell-${SW_VERSION}`;
 const LIB_CACHE = `wb-libs-${SW_VERSION}`;
@@ -33,10 +33,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
+    // 版の確認（?v=時刻）は保存しない。保存すると、圏外で古い版のほうが開くことがある（v5）
+    if (url.searchParams.has('v')) return;
+    // ページは ? 以降を除いた1つだけを保存する
+    const key = req.mode === 'navigate' ? url.origin + url.pathname : req;
     const network = fetch(req).then((res) => {
       if (res && res.ok) {
         const copy = res.clone();
-        return caches.open(SHELL_CACHE).then((c) => c.put(req, copy)).then(() => res, () => res);
+        return caches.open(SHELL_CACHE).then((c) => c.put(key, copy)).then(() => res, () => res);
       }
       return res;
     });

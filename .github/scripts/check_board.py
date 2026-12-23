@@ -1255,9 +1255,19 @@ def test_charts(page, width):
     expect(loc(frost+' .met-num').first).to_have_text('—')
     inspect(obs,auto)
     loc(obs+' .met-graph').first.press('Home')
-    loc(obs+' .met-graph').first.press('ArrowRight')
+    # 0:00 は気象庁の区切りでは前日の24時なので、グラフは 01:00 から始まる（v22.60）
+    expect(loc(obs+' .met-label')).to_have_text('01:00')
     loc(obs+' .met-graph').first.press('ArrowRight')
     expect(loc(obs+' .met-num').last).to_have_text('—')
+    # 雷の時間は「所により」の後の言葉から読む。天気のほうの時間と混ぜない（v22.60）
+    for text,level,start,end in [
+        ('くもり 明け方 から 朝 雨か雪 所により 昼前 まで 雷 を伴う','caution',0,13),
+        ('くもり時々雪 所により 明け方 まで 雷 を伴う','caution',0,7),
+        ('晴れ 所により 夕方 から 夜のはじめ頃 雷を伴う','caution',14,22),
+        ('雨 昼過ぎ まで 雷を伴い 激しく 降る','stop',0,16),
+        ('雪 所により 雷を伴う','caution',0,24)]:
+        got=page.evaluate('t=>wxThunderText(t)',text)
+        check([got['level'],got['from'],got['to']]==[level,start,end],f'thunder hours {text} {got}')
     loc('[data-obschart="compare"]').click()
     inspect(obs,auto)
     expect(loc(obs+' .met-label')).to_have_text('08:00')

@@ -314,10 +314,10 @@ async function morningMessage(rec, warnReports) {
   if (wArea) lines.push(String(wArea.weathers?.[0] || "").replace(/\s+/g, " "));
   const pArea = (ts[1]?.areas || []).find((a) => a.area?.code === c10) || (ts[1]?.areas || [])[0];
   const pops = pArea ? (ts[1].timeDefines || []).map((t, i) => (String(t).slice(0, 10) === today ? pArea.pops?.[i] : null)).filter((v) => v !== null && v !== "") : [];
-  const tArea = (ts[2]?.areas || []).find((a) => a.area?.code === p.amedas) || (ts[2]?.areas || [])[0];
-  const temps = tArea ? (ts[2].timeDefines || []).map((t, i) => (String(t).slice(0, 10) === today ? Number(tArea.temps?.[i]) : NaN)).filter((v) => Number.isFinite(v)) : [];
+  const tArea = await fcPoint(ts[2]?.areas, p.amedas);
+  const temps = fcTemps(fc?.[0], tArea).filter((x) => x.day === today);
   const parts = [];
-  if (temps.length) { const hi = Math.max(...temps), lo = Math.min(...temps); parts.push(hi === lo ? `気温 ${hi}℃` : `最高 ${hi}℃・最低 ${lo}℃`); }
+  if (temps.length) parts.push(temps.sort((a, b) => (a.kind < b.kind ? -1 : 1)).map((x) => `${x.kind === "min" ? "最低" : "最高"} ${x.v}℃`).join("・"));
   if (pops.length) { const mx = Math.max(...pops.map(Number)), mn = Math.min(...pops.map(Number)); parts.push(`降水確率 ${mn === mx ? mx : mn + "〜" + mx}%`); }
   if (parts.length) lines.push(parts.join("・"));
   if (warnReports) {
@@ -399,18 +399,35 @@ const wbgtSeason = (day, tMax) => { const m = Number(day.slice(5, 7)); return (m
 const WX_JMA_HOURS = { 未明: [0, 3], 明け方: [3, 6], 朝晩: [0, 24], 朝: [6, 9], 昼前: [9, 12], 午前中: [0, 12], 昼過ぎ: [12, 15], 夕方: [15, 18], 夜のはじめ頃: [18, 21], 夜遅く: [21, 24], 日中: [9, 18], 夜: [18, 24] };
 function wxThunderText(text) {
   const t = String(text || '').replace(/\s+/g, '');
-  if (!/雷/.test(t)) return null;
-  const level = /所により.*雷/.test(t) ? 'caution' : 'stop';
-  const all = { level, from: 0, to: 24, when: '' };
-  const head = t.slice(0, t.search(/所により|で?雷/));
+  const at = t.indexOf('雷');
+  if (at < 0) return null;
+  const before = t.slice(0, at), sp = before.lastIndexOf('所により');
+  const all = { level: sp >= 0 ? 'caution' : 'stop', from: 0, to: 24, when: '' };
   const word = '(未明|明け方|朝晩|朝|昼前|午前中|昼過ぎ|夕方|夜のはじめ頃|夜遅く|日中|夜)';
-  const hits = head.match(new RegExp(word, 'g')) || [];
-  const wet = '(?:時々|一時)?(?:雪|雨|みぞれ|ふぶき)';
+  const count = (x) => (x.match(new RegExp(word, 'g')) || []).length;
+  const wet = '(?:時々|一時)?(?:雪か雨|雨か雪|雪|雨|みぞれ|ふぶき)';
+  // a から b まで（b がなければ終わりまで、a がなければ始めから）。前後1時間は余裕をみる
+  const span = (a, b, when) => ({ ...all, from: a ? Math.max(0, WX_JMA_HOURS[a][0] - 1) : 0, to: b ? Math.min(24, WX_JMA_HOURS[b][1] + 1) : 24, when });
+  // 雷のすぐ前にある時間の言葉（「所により 昼前まで 雷」「昼過ぎまで 雷を伴い」）が、いちばん確か
+  const near = (x, full) => {
+    const m = x.match(new RegExp((full ? '^' : '') + word + '(?:(から)(?:' + word + '(?:にかけて|まで)?)?|(まで))?は?(?:' + wet + '(?:で|や|が)?)?$'));
+    if (!m) return null;
+    const [, a, kara, b, made] = m;
+    if (count(x) !== (b ? 2 : 1)) return null;
+    return b ? span(a, b, a + 'から' + b) : kara ? span(a, '', a + 'から') : made ? span('', a, a + 'まで') : span(a, a, a);
+  };
+  if (sp >= 0) {
+    const tail = before.slice(sp + 4);
+    if (count(tail)) return near(tail, true) || all;
+  }
+  const head = sp >= 0 ? t.slice(0, t.indexOf('所により')) : before.replace(/で$/, '');
+  if (sp < 0 && new RegExp(word + '(?:から|まで|にかけて)?$').test(before)) return near(before, false) || all;
+  const hits = count(head);
   let m;
-  if (hits.length === 1 && (m = head.match(new RegExp(word + 'まで(?:は)?' + wet)))) return { ...all, to: Math.min(24, WX_JMA_HOURS[m[1]][1] + 1), when: m[1] + 'まで' };
-  if (hits.length === 1 && (m = head.match(new RegExp(word + 'から' + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), when: m[1] + 'から' };
-  if (hits.length === 2 && (m = head.match(new RegExp(word + 'から' + word + '(?:にかけて|まで)?' + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), to: Math.min(24, WX_JMA_HOURS[m[2]][1] + 1), when: m[1] + 'から' + m[2] };
-  if (hits.length === 1 && !/から|まで/.test(head) && (m = head.match(new RegExp('^(?:くもり|晴れ)' + word + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), to: Math.min(24, WX_JMA_HOURS[m[1]][1] + 1), when: m[1] };
+  if (hits === 1 && (m = head.match(new RegExp(word + 'まで(?:は)?' + wet)))) return span('', m[1], m[1] + 'まで');
+  if (hits === 1 && (m = head.match(new RegExp(word + 'から' + wet)))) return span(m[1], '', m[1] + 'から');
+  if (hits === 2 && (m = head.match(new RegExp(word + 'から' + word + '(?:にかけて|まで)?' + wet)))) return span(m[1], m[2], m[1] + 'から' + m[2]);
+  if (hits === 1 && !/から|まで/.test(head) && (m = head.match(new RegExp('^(?:くもり|晴れ)' + word + wet)))) return span(m[1], m[1], m[1]);
   return all;
 }
 const wxThunderWord = (j) => `${j.level === "caution" ? "所により雷" : "雷"}${j.when ? `・${j.when}` : ""}`;
@@ -654,7 +671,7 @@ async function recordAmedas(st, t) {
   await st.put(key, day);
   // 古い「今日のひとこと」の控えを片付ける（2日より前）
   if (jp.hh === "03") {
-    for (const pre of ["hk:", "ov:"]) {
+    for (const pre of ["hk", "ov:"]) {
       const old = await st.list(pre, 500);
       for (const [k, v] of Object.entries(old)) if (!v || Date.now() - (v.at || 0) > 2 * 86400e3) await st.del(k);
     }
@@ -1103,6 +1120,30 @@ async function overview(st, env, office) {
   await st.put(ck, rec);
   return { ok: true, ...rec };
 }
+// 気温の予想地点：観測所そのものがなければ、いちばん近い地点（一覧の先頭ではなく）
+async function fcPoint(areas, amedas) {
+  const list = areas || [];
+  const same = list.find((a) => a.area?.code === amedas);
+  if (same || !amedas || list.length < 2) return same || list[0];
+  try {
+    amedasTable = amedasTable || await cachedJson(`${JMA}/amedas/const/amedastable.json`, 86400);
+    const pos = (s) => (s?.lat && s?.lon ? [s.lat[0] + s.lat[1] / 60, s.lon[0] + s.lon[1] / 60] : null);
+    const me = pos(amedasTable[amedas]);
+    if (!me) return list[0];
+    const dist = (a) => { const p = pos(amedasTable[a.area?.code]); return p ? Math.hypot(p[0] - me[0], (p[1] - me[1]) * Math.cos(me[0] * Math.PI / 180)) : Infinity; };
+    return list.map((a) => [dist(a), a]).sort((x, y) => x[0] - y[0])[0][1];
+  } catch (e) { return list[0]; }
+}
+// 府県天気予報の気温：0時の欄は「朝の最低」、9時の欄は「日中の最高」の意味で、その時刻の気温ではない。
+// 発表当日の0時の欄には最高気温と同じ値が入るので使わない。
+function fcTemps(fc0, area) {
+  const rd = String(fc0?.reportDatetime || "").slice(0, 10);
+  return (fc0?.timeSeries?.[2]?.timeDefines || []).map((t, i) => {
+    const day = String(t).slice(0, 10), hh = String(t).slice(11, 13), raw = area?.temps?.[i];
+    const v = raw === "" || raw === null || raw === undefined ? NaN : Number(raw);
+    return { day, kind: hh === "00" ? "min" : "max", v, skip: hh === "00" && day === rd };
+  }).filter((x) => !x.skip && Number.isFinite(x.v));
+}
 async function hitokoto(st, env, q) {
   const key = env.GEMINI_API_KEY;
   if (!key) return { ok: false, error: "AI のキーが未設定です（Cloudflare の設定に GEMINI_API_KEY を入れてください）", setup: true };
@@ -1123,11 +1164,12 @@ async function hitokoto(st, env, q) {
   const c10 = place.c10Code || (place.itemKey === "class10Items" ? place.areaCode : "");
   const wa = (ts[0]?.areas || []).find((a) => a.area?.code === c10) || (ts[0]?.areas || [])[0];
   const pa = (ts[1]?.areas || []).find((a) => a.area?.code === c10) || (ts[1]?.areas || [])[0];
-  const ta = (ts[2]?.areas || []).find((a) => a.area?.code === place.amedas) || (ts[2]?.areas || [])[0];
+  const ta = await fcPoint(ts[2]?.areas, place.amedas);
   const lines = [];
   if (wa) (ts[0].timeDefines || []).slice(0, 2).forEach((t, i) => lines.push(`天気 ${String(t).slice(5, 10)}: ${String(wa.weathers?.[i] || "").replace(/\s+/g, " ")}${wa.winds?.[i] ? " / 風 " + String(wa.winds[i]).replace(/\s+/g, " ") : ""}`));
   if (pa) lines.push("降水確率(6時間ごと): " + (ts[1].timeDefines || []).map((t, i) => `${String(t).slice(5, 13).replace("T", " ")}時 ${pa.pops?.[i] ?? "-"}%`).join("、"));
-  if (ta) lines.push(`気温（${ta.area?.name || ""}）: ` + (ts[2].timeDefines || []).map((t, i) => `${String(t).slice(5, 13).replace("T", " ")}時 ${ta.temps?.[i] ?? "-"}℃`).join("、"));
+  const tw = fcTemps(fc?.[0], ta);
+  if (tw.length) lines.push(`予想気温（${ta.area?.name || ""}）: ` + tw.map((x) => `${Number(x.day.slice(5, 7))}月${Number(x.day.slice(8))}日 ${x.kind === "min" ? "朝の最低" : "日中の最高"} ${x.v}℃`).join("、"));
   let amedasUsed = "";
   if (place.amedas) {
     try {
@@ -1144,7 +1186,7 @@ async function hitokoto(st, env, q) {
   if (heads.length) lines.push("警報の見出し（気象台）: " + heads.join(" ／ "));
   // 使い回しの区切りは、送られた番号そのものではなく、実際に材料に使った区域・地点で作る。
   // 予報やアメダスに無い番号を送られても別の区切りにならないので、番号を変えて何度も AI を呼ぶことはできない。
-  const ck = `hk3:${office}:${wa?.area?.code || ""}:${ta?.area?.code || ""}:${amedasUsed}:${now.day}:${half}:${warns.map((w) => w.code).join(",")}`;
+  const ck = `hk4:${office}:${wa?.area?.code || ""}:${ta?.area?.code || ""}:${amedasUsed}:${now.day}:${half}:${warns.map((w) => w.code).join(",")}`;
   const hit = await st.get(ck);
   if (hit && Date.now() - hit.at < 30 * 60e3) return { ok: true, ...hit, cached: true };
   if (!(await aiBudget(st, "ai:budget:public", AI_PUBLIC_DAY_MAX))) return { ok: false, error: AI_LIMIT_TEXT, limit: true };
@@ -1152,7 +1194,7 @@ async function hitokoto(st, env, q) {
     `あなたは北海道の地質調査会社で使う天気ボードの案内役です。${place.areaLabel || place.name}の「今日のひとこと」を書いてください。`,
     `今は日本時間 ${now.day} ${String(Math.floor(now.mins / 60)).padStart(2, "0")}時台です。`,
     "【書き方】1〜2文、全体で60字以内。現場作業・通勤の目線で、いちばん気をつけることを先に書く（雨・雪の時間帯、路面、風、気温の急変など）。警報があれば必ず触れ、見出しに「いつまで」があればそれも書く。",
-    "【ルール】下の材料にないことは書かない。数字は材料どおり。断定しすぎず、「〜の見込み」「〜に注意」で書く。挨拶・絵文字・前置きは書かない。",
+    "【ルール】下の材料にないことは書かない。数字は材料どおり。予想気温は「朝の最低」「日中の最高」として書き、時刻をつけない。断定しすぎず、「〜の見込み」「〜に注意」で書く。挨拶・絵文字・前置きは書かない。",
     "",
     "■ 材料（気象庁）",
     ...lines,
@@ -1160,7 +1202,8 @@ async function hitokoto(st, env, q) {
   const parse = (raw) => { const t = raw.replace(/\s*\n+\s*/g, " ").trim().slice(0, 120); return t ? { value: t, plain: t } : null; };
   // 今の日付・時刻の数字（「20日」「15時台」など）は材料の外でも使ってよい
   const hh = Math.floor(now.mins / 60), [, mo, dd] = now.day.split("-").map(Number);
-  const w = await aiWrite(st, key, "hitokoto", prompt, { maxOutputTokens: 200 }, parse, lines.join("\n"), { warns: warns.map((x) => x.name), extraNums: [mo, dd, dd + 1, hh] });
+  const w = await aiWrite(st, key, "hitokoto", prompt, { maxOutputTokens: 200 }, parse, lines.join("\n"), { warns: warns.map((x) => x.name), extraNums: [mo, dd, dd + 1, hh],
+    check: (x) => [...toHalf(x).matchAll(/(\d{1,2})時[^。、]{0,8}℃/g)].some((m) => Number(m[1]) !== hh) ? ["予想気温に時刻をつけている（朝の最低・日中の最高として書く）"] : [] });
   if (!w.ok) return w;
   const rec = { text: w.value, model: w.model, at: Date.now(), warns: warns.map((x) => x.name), checked: true };
   await st.put(ck, rec);

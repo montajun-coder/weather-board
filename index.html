@@ -1084,7 +1084,7 @@
     /* 現場：作業しやすい時間帯・連絡文（v22.39） */
     #siteBestWindow {margin-top:4px;font-weight:600;color:var(--sea)}
     .site-draft-row {display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
-    #siteDraftBtn,#siteDraftCopy {min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:650;font-size:14px;color:var(--ink)}
+    #siteDraftBtn,#siteKyBtn,#siteDraftCopy {min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:650;font-size:14px;color:var(--ink)}
     #siteDraft {margin-top:8px;display:flex;flex-direction:column;gap:8px}
     #siteDraft[hidden] {display:none}
     #siteDraft label {display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
@@ -1878,7 +1878,7 @@
       line-height: 1.3;
     }
     .moon-tide-cell {
-      font-size: 9px;
+      font-size: 11px;
       line-height: 1.15;
       letter-spacing: 0.01em;
     }
@@ -1916,7 +1916,7 @@
       transition: background-color 0.15s, color 0.15s;
     }
     .quake-mode-btn[aria-pressed="true"] {
-      background: #0284c7;
+      background: #0369a1;
       color: #ffffff;
     }
     /* 8タブ対応（デスクトップ1行表示）＆過去データタブ用ミニバー */
@@ -1927,7 +1927,7 @@
       #mainTabsNav .tab-btn { font-size: 9.5px; }
     }
     .hist-mode-btn[aria-pressed="true"] {
-      background: #0284c7;
+      background: #0369a1;
       color: #ffffff;
     }
     .hist-bar-track {
@@ -1942,6 +1942,33 @@
       top: 0;
       bottom: 0;
       border-radius: 9999px;
+    }
+    /* ===== 見やすさ・押しやすさ（v22.60） ===== */
+    .site-reg > summary {display:flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:650;cursor:pointer;list-style:none}
+    .site-reg > summary::-webkit-details-marker {display:none}
+    .site-reg > summary::after {content:'';width:7px;height:7px;margin-left:auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px)}
+    .site-reg[open] > summary::after {transform:rotate(225deg) translate(-2px,-2px)}
+    .obs-prev {margin-left:4px;font-size:11px;font-weight:500;color:var(--mute)}
+    .links-open {color:#b43403}
+    #linksRandomBtn {background:#c2410c}
+    #importSettingsTextBtn {background:#047857}
+    #radarCard .text-\[10px\],#siteWorkDays .text-\[10px\],#todayAlerts .ta-src {font-size:11px}
+    html:not(.dark) #dailyForecastList .day-entry[open] summary {color:#075985}
+    html:not(.dark) #dailyForecastList .day-entry[open] .day-cols>span:nth-child(4):not([data-temp=missing]) {color:#1d4ed8!important}
+    html:not(.dark) #registeredCityList .remove-city-btn,html:not(.dark) #histDayCards .text-rose-600,html:not(.dark) #obsSummaryMax,html:not(.dark) #siteWorkDays .text-rose-600 {color:#be123c}
+    html.dark #linksClose,html.dark #cityManagerClose,html.dark #settingsTransferClose,html.dark #downloadClose {color:#cbd5e1}
+    html.dark #tab-moon .text-rose-500,html.dark #quakeLegendSingle .text-rose-500 {color:#fb7185}
+    #registeredCityList p.text-xs {white-space:normal}
+    /* 指で押す端末では、小さいボタンの高さを36px以上にする */
+    @media (max-width:767px),(pointer:coarse) {
+      #tab-wxmap button,#tab-wxmap a.px-2\.5,#radarCard a.px-2\.5,#tab-observations button.px-3,#tab-history button,#tab-history select,#tab-moon #moonPrevMonth,#moonTodayBtn,#moonNextMonth,.quake-mode-btn,.qfilter-btn,#quakeMapDetailBtn,#quakeRefreshBtn,.detail-quake-btn,#reportDayToday,#reportDayYesterday,#currentMoonChip,#currentRoadChip,#linksChips button,.wx-th-link,#cityManagerClose,#settingsTransferClose,#downloadClose,#resetCitiesBtn,#registeredCityList button,#pbLink {min-height:36px}
+      #tab-wxmap button,#registeredCityList button,#cityManagerClose,#settingsTransferClose,#downloadClose {min-width:36px}
+      #tab-wxmap a.px-2\.5,#radarCard a.px-2\.5,#pbLink {display:inline-flex;align-items:center}
+      .note-summary,#histTenYearSummary,#wxDayChecksSum,#tab-site summary.text-xs,#pbPlace > summary,#pbManage > summary,#pbHelp > summary {padding-top:8px!important;padding-bottom:8px!important}
+      .wx-tag {position:relative;line-height:22px;padding:0 8px}
+      .wx-tag::after {content:'';position:absolute;inset:-7px -3px}
+      .moon-cell {padding-left:1px;padding-right:1px}
+      #moonPrevMonth,#moonTodayBtn,#moonNextMonth {white-space:nowrap;padding-left:8px;padding-right:8px}
     }
   </style>
 </head>
@@ -2940,7 +2967,7 @@
           <div class="col-span-2 sm:col-span-1 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/50 px-3 py-2">
             <p class="text-[11px] text-indigo-700 dark:text-indigo-300">積雪深 (範囲内増減)</p>
             <p id="obsSummarySnow" class="text-sm sm:text-base font-bold text-indigo-900 dark:text-indigo-100 mt-0.5">--</p>
-            <p id="obsSummarySnowSub" class="text-[10px] text-indigo-600/80 dark:text-indigo-300/80 mt-0.5"></p>
+            <p id="obsSummarySnowSub" class="text-[11px] text-indigo-700 dark:text-indigo-300 mt-0.5"></p>
           </div>
         </div>
 
@@ -3200,7 +3227,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-11 2 3h4"/></svg><span>最近の地震情報</span></h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">P2P地震情報 API より最新50件を取得。クリックで上の地図に反映します。</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">P2P地震情報 API より、最新100件と昨日からの震度4以上を取得。クリックで上の地図に反映します。</p>
           </div>
           <button type="button" id="quakeRefreshBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition self-start">
             地震情報を更新
@@ -3615,8 +3642,11 @@
       <div class="card p-5 sm:p-6 space-y-4">
         <div>
           <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現場の登録・切替</span></h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">調査地点の緯度経度を「現場」として登録すると、天気予報・アメダス・警報がその地点で表示されます（このブラウザに保存・設定の引継ぎにも含まれます）。</p>
         </div>
+        <div id="siteList" class="space-y-2"></div>
+        <details id="siteReg" class="site-reg"><summary>＋ 新しい現場を登録する</summary>
+        <div class="space-y-3 pt-3">
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">調査地点の緯度経度を「現場」として登録すると、天気予報・アメダス・警報がその地点で表示されます（このブラウザに保存・設定の引継ぎにも含まれます）。</p>
         <form id="siteForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
           <input id="siteNameInput" type="text" maxlength="60" placeholder="現場名（例：○○川改修 B-1）" class="sm:col-span-4 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <input id="siteJobInput" type="text" maxlength="30" placeholder="業務番号（任意）" class="sm:col-span-3 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
@@ -3628,7 +3658,7 @@
           </div>
         </form>
         <p class="text-[11px] text-slate-400 dark:text-slate-500">例：<span class="tabular-nums">43.0621, 141.3544</span> ／ <span class="tabular-nums">43°03'43.6" 141°21'15.8"</span> ／ Googleマップ・地理院地図の座標をそのまま貼り付けできます。</p>
-        <div id="siteList" class="space-y-2"></div>
+        </div></details>
       </div>
 
       <div class="card p-5 sm:p-6 space-y-4">
@@ -3741,7 +3771,7 @@
           </table>
           <p id="cmpEmpty" hidden>お気に入りがありません。都市カードの☆で登録できます。</p>
           <p class="cmp-note">都市名をタップすると天気画面に移動します。気温差は選択都市が基準です。</p>
-          <p class="cmp-note">現在の気温と風速はアメダスを優先し、取得できないときはモデル値を使います。現在値は観測・モデル取得から30分以内のものを比較します。積雪深は近隣の観測地点の値です。降雪量・降水確率は今日のOpen-Meteo予報、最高・最低は予報と取得済み実測の範囲です。— は比較できるデータなし。</p>
+          <p class="cmp-note">現在の気温と風速はアメダスを優先し、取得できないときはモデル値を使います。現在値は観測・モデル取得から30分以内のものを比較します。積雪深は近隣の観測地点の値です。積雪深は直前の正時の観測です。降水確率は気象庁の予報（今の時間帯から後でいちばん高い値。「モデル」はOpen-Meteo）、降雪量は今日のOpen-Meteo予報、最高・最低は予報と取得済み実測の範囲です。— は比較できるデータなし。</p>
         </div>
       </div>
     </div>
@@ -3956,7 +3986,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.59 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.60 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -4533,34 +4563,32 @@
         const c = sunCoords(d), H = siderealTime(d, lw) - c.ra;
         return { altitude: altitude(H, phi, c.dec) };
       }
-      function getSunTimes(date, lat, lng) {
-        const lw = rad * -lng, phi = rad * lat;
-        const noonLocal = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
-        const d = toDays(noonLocal);
-        const n = Math.round(d - 0.0009 - lw / (2 * PI));
-        const ds = 0.0009 + lw / (2 * PI) + n;
-        const M = solarMeanAnomaly(ds);
-        const L = eclipticLongitude(M);
-        const dec = declination(L, 0);
-        const Jnoon = J2000 + ds + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
-        function approxSetRise(hDeg) {
-          const h0 = hDeg * rad;
-          const cosH = (Math.sin(h0) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
-          if (cosH < -1 || cosH > 1 || !Number.isFinite(cosH)) return { rise: null, set: null };
-          const w = Math.acos(cosH);
-          const a = 0.0009 + (w + lw) / (2 * PI) + n;
-          const Jset = J2000 + a + 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
-          const Jrise = Jnoon - (Jset - Jnoon);
-          return { rise: fromJulian(Jrise), set: fromJulian(Jset) };
+      // 日の出・日の入り・市民薄明（NOAA／Meeus の式。暦と同じく分に四捨五入）。
+      // ボードのどの画面も、この値にそろえる（v22.60。以前の簡易式は1分あまり遅く、Open-Meteo の値は分の切り捨てだった）
+      function sunEventUtc(base, lat, lng, alt, isRise) {
+        const jd0 = base / dayMs + 2440587.5;
+        let min = 720 - 4 * lng + (isRise ? -360 : 360);
+        for (let i = 0; i < 5; i++) {
+          const T = (jd0 + min / 1440 - J2000) / 36525;
+          const L = (280.46646 + T * (36000.76983 + T * 0.0003032)) * rad, M = (357.52911 + T * (35999.05029 - 0.0001537 * T)) * rad;
+          const ec = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+          const C = Math.sin(M) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M) * (0.019993 - 0.000101 * T) + Math.sin(3 * M) * 0.000289;
+          const om = (125.04 - 1934.136 * T) * rad;
+          const lam = L + (C - 0.00569 - 0.00478 * Math.sin(om)) * rad;
+          const eps = (23 + (26 + (21.448 - T * 46.815) / 60) / 60 + 0.00256 * Math.cos(om)) * rad;
+          const dec = Math.asin(Math.sin(eps) * Math.sin(lam)), y = Math.tan(eps / 2) ** 2;
+          const eq = 4 / rad * (y * Math.sin(2 * L) - 2 * ec * Math.sin(M) + 4 * ec * y * Math.sin(M) * Math.cos(2 * L) - 0.5 * y * y * Math.sin(4 * L) - 1.25 * ec * ec * Math.sin(2 * M));
+          const cosH = (Math.sin(alt * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec));
+          if (!(cosH >= -1 && cosH <= 1)) return null;
+          const H = Math.acos(cosH) / rad;
+          min = 720 - 4 * (lng + (isRise ? H : -H)) - eq;
         }
-        const sun = approxSetRise(-0.833);
-        const civil = approxSetRise(-6);
-        return {
-          sunrise: sun.rise,
-          sunset: sun.set,
-          dawn: civil.rise,
-          dusk: civil.set
-        };
+        return new Date(base + Math.round(min) * 60000);
+      }
+      function getSunTimes(date, lat, lng) {
+        const base = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+        const at = (alt, isRise) => sunEventUtc(base, lat, lng, alt, isRise);
+        return { sunrise: at(-0.833, true), sunset: at(-0.833, false), dawn: at(-6, true), dusk: at(-6, false) };
       }
       return { getMoonIllumination, getMoonPosition, getMoonTimes, getSunPosition, getSunTimes };
     })();
@@ -5323,12 +5351,23 @@
       });
     }
 
+    // 予報データの日の出・日の入りを、ボードの計算値に置きかえる（画面ごとに1〜2分違わないように）
+    function withSunTimes(city, data) {
+      const d = data && data.daily, off = Number(data && data.utc_offset_seconds);
+      if (!d || !Array.isArray(d.time) || !Number.isFinite(off)) return data;
+      const iso = (x) => new Date(x.getTime() + off * 1000).toISOString().slice(0, 16);
+      d.time.forEach((day, i) => {
+        const t = SunCalc.getSunTimes(new Date(`${day}T12:00:00`), city.lat, city.lon);
+        if (t.sunrise && t.sunset && d.sunrise && d.sunset) { d.sunrise[i] = iso(t.sunrise); d.sunset[i] = iso(t.sunset); }
+      });
+      return data;
+    }
     async function fetchCityWeather(city) {
       const url = `https://api.open-meteo.com/v1/forecast?${buildForecastParams([city]).toString()}`;
       const res = await fetchT(url);
       if (!res.ok) throw new Error(`HTTP ${res.status} (${city.name})`);
       const json = await res.json();
-      return Array.isArray(json) ? json[0] : json;
+      return withSunTimes(city, Array.isArray(json) ? json[0] : json);
     }
 
     let omRetryTimer = null, omAutoRetried = false, omLastErrorIs429 = false;
@@ -5347,7 +5386,7 @@
       const arr = Array.isArray(json) ? json : [json];
       const map = {};
       cityList.forEach((c, idx) => {
-        if (arr[idx]) map[c.id] = arr[idx];
+        if (arr[idx]) map[c.id] = withSunTimes(c, arr[idx]);
       });
       return map;
     }
@@ -5366,7 +5405,7 @@
         past_days: '1',
         forecast_days: '1'
       });
-      const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`);
+      const res = await fetchT(`https://api.open-meteo.com/v1/forecast?${params.toString()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const data = json.minutely_15 || null;
@@ -5805,7 +5844,7 @@
         queries.map(async (term) => {
           try {
             const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=5&language=ja&format=json`;
-            const res = await fetch(url);
+            const res = await fetchT(url);
             if (!res.ok) return [];
             const json = await res.json();
             return json.results || [];
@@ -6623,7 +6662,7 @@
     // 国土地理院 逆ジオコーダ（緯度経度→市区町村コード・町字名）
     async function reverseGeocodeMuni(lat, lon) {
       try {
-        const res = await fetch(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
+        const res = await fetchT(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
         if (!res.ok) return null;
         const json = await res.json();
         const cd = json && json.results && json.results.muniCd;
@@ -6964,7 +7003,7 @@
       const src=snowy ? today?.snowStationName || am?.snowStationName || yesterday?.snowStationName : today?.stationName || am?.stationName;
       const lastTime=am?.timeStr || '';
       const metric=(name,r,note,color)=>`<span>${name}<b data-snow="${color?wxSnowTone(r.value):'plain'}">${escapeHtml(wxAmount(r.value))}<small> ${unit}</small></b><small>${r.estimated?'推計 · ':''}${note}</small></span>`;
-      wxEl('accValues').innerHTML = metric(snowy?'積雪深':'直近1時間',first,first.value==null?'観測なし':escapeHtml((snowy?am?.snow:am?.rain1h)!=null?lastTime:snowy?reading.time:at(end)),false)
+      wxEl('accValues').innerHTML = metric(snowy?'積雪深':'直近1時間',first,first.value==null?'観測なし':escapeHtml((snowy?am?.snow:am?.rain1h)!=null?(snowy?am.snowTimeStr||lastTime:lastTime):snowy?reading.time:at(end)),false)
         + metric('今日の'+label,total,end?at(end)+'まで':'集計待ち',snowy)
         + metric('昨日の'+label,prev,'1日合計',snowy);
       const ranges=[1,3,6,12,24].map(n=>`<span>${n}時間<b>${today?val(sum(end-n,end)):'—'}</b></span>`).join('');
@@ -8332,7 +8371,7 @@
       if (hit && Date.now() - hit.ts < 30 * 60000) return hit.data;
       let data = null;
       try {
-        const res = await fetch(`https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/${c10}.json`, { cache: 'no-store' });
+        const res = await fetchT(`https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/${c10}.json`, { cache: 'no-store' });
         if (res.ok) data = await res.json();
       } catch (e) { data = null; }
       jmaVpfdStore[c10] = { ts: Date.now(), data };
@@ -8663,7 +8702,7 @@
       const series=fc[1]?.timeSeries||[];
       if(series.every(s=>s.areas?.length<=1))return [];
       if(!weekAreaMap){
-        const res=await fetch('https://www.jma.go.jp/bosai/forecast/const/week_area.json');
+        const res=await fetchT('https://www.jma.go.jp/bosai/forecast/const/week_area.json');
         if(!res.ok)return [];
         weekAreaMap=await res.json();
       }
@@ -9085,9 +9124,9 @@
     const jmaForecastOffice = (code) => JMA_FORECAST_OFFICE_ALIAS[code] || code;
     async function fetchJmaForecastFile(kind, officeCode) {
       const url = (code) => `https://www.jma.go.jp/bosai/forecast/data/${kind}/${code}.json`;
-      let res = await fetch(url(officeCode), { cache: 'no-store' });
+      let res = await fetchT(url(officeCode), { cache: 'no-store' });
       const alt = JMA_FORECAST_OFFICE_ALIAS[officeCode];
-      if (res.status === 404 && alt) res = await fetch(url(alt), { cache: 'no-store' });
+      if (res.status === 404 && alt) res = await fetchT(url(alt), { cache: 'no-store' });
       return res;
     }
     async function fetchJmaForecastJson(officeCode) {
@@ -9200,7 +9239,7 @@
 
     async function ensureAmedasTable() {
       if (!amedasTableCache) {
-        const res = await fetch('https://www.jma.go.jp/bosai/amedas/const/amedastable.json');
+        const res = await fetchT('https://www.jma.go.jp/bosai/amedas/const/amedastable.json');
         if (!res.ok) throw new Error('amedastable error');
         amedasTableCache = await res.json();
       }
@@ -9280,6 +9319,15 @@
         ]);
         if (!mapRes.ok) return fail();
         const mapJson = await mapRes.json();
+        // 積雪深は毎正時の配信にだけ入っている。10分ごとの配信のときは、直前の正時の分も読む（夏は省く）
+        let snowMap = mapJson, snowTimeStr = timeStr;
+        const mon = Number(stamp.slice(4, 6));
+        if (stamp.slice(10, 12) !== '00' && (mon >= 10 || mon <= 5)) {
+          try {
+            const r = await fetchT(`https://www.jma.go.jp/bosai/amedas/data/map/${stamp.slice(0, 10)}0000.json`);
+            if (r.ok) { snowMap = await r.json(); snowTimeStr = stamp.slice(8, 10) + ':00'; }
+          } catch (e) { /* 積雪だけ「—」になる */ }
+        }
 
         const result = {};
         for (const city of cityList) {
@@ -9288,11 +9336,12 @@
           const obs = mapJson[st.id];
 
           // 積雪深：気温観測局に積雪計がなければ、半径約40km以内の積雪計あり局から取得
-          let snowVal = Array.isArray(obs.snow) ? (obs.snow[0] ?? null) : null;
-          let snowStation = Array.isArray(obs.snow) ? { id: st.id, name: st.name, distKm: st.distKm } : null;
+          const snowObs = snowMap[st.id]?.snow;
+          let snowVal = Array.isArray(snowObs) ? (snowObs[0] ?? null) : null;
+          let snowStation = Array.isArray(snowObs) ? { id: st.id, name: st.name, distKm: st.distKm } : null;
           if (!snowStation) {
-            snowStation = findNearestSnowStation(city.lat, city.lon, mapJson);
-            if (snowStation) snowVal = mapJson[snowStation.id]?.snow?.[0] ?? null;
+            snowStation = findNearestSnowStation(city.lat, city.lon, snowMap);
+            if (snowStation) snowVal = snowMap[snowStation.id]?.snow?.[0] ?? null;
           }
           if (snowStation) snowStationByCity[city.id] = snowStation;
           else delete snowStationByCity[city.id];
@@ -9309,6 +9358,7 @@
             rain1h: obs.precipitation1h?.[0] ?? null,
             precip1h: obs.precipitation1h?.[0] ?? obs.precipitation10m?.[0] ?? null,
             snow: snowVal,
+            snowTimeStr,
             snowStationName: snowStation ? snowStation.name : '',
             snowStationDistKm: snowStation ? snowStation.distKm : null,
             pressure: obs.normalPressure?.[0] ?? obs.pressure?.[0] ?? null
@@ -9334,7 +9384,7 @@
       const chunks = await Promise.all(
         blocks.map(async (blk) => {
           try {
-            const r = await fetch(`https://www.jma.go.jp/bosai/amedas/data/point/${stationId}/${blk.ymd || ymd}_${blk.hh}.json`);
+            const r = await fetchT(`https://www.jma.go.jp/bosai/amedas/data/point/${stationId}/${blk.ymd || ymd}_${blk.hh}.json`);
             if (!r.ok) return {};
             return await r.json();
           } catch (e) {
@@ -9357,7 +9407,7 @@
       const station = await findNearestAmedasStation(city.lat, city.lon, true, city);
       if (!station) { amedas10mEmpty[cacheKey] = true; return null; }
 
-      const latestRes = await fetch('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt');
+      const latestRes = await fetchT('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt');
       if (!latestRes.ok) throw new Error('latest_time error');
       const latestDate = new Date((await latestRes.text()).trim());
       if (isNaN(latestDate.getTime())) throw new Error('invalid latest_time');
@@ -9929,7 +9979,8 @@
       const toMap=list=>new Map((list||[]).filter(r=>r?.time).map(r=>[r.time,r]));
       const a=toMap(compare?lastObsCompareData.todayRows:rows);
       const b=compare?toMap(lastObsCompareData.yesterdayRows):a;
-      const labels=[...new Set([...a.keys(),...b.keys()])].sort();
+      // 0:00 の値は気象庁の区切りでは前日の24時。まとめの最高・最低と合うよう、グラフからも外す
+      const every=[...new Set([...a.keys(),...b.keys()])].sort(), labels=every.length>1?every.filter(t=>t!=='00:00'):every;
       const valA=compare?measure.value:key==='snow'?'snowCm':'temp';
       const valB=compare?valA:key==='snow'?'wind':'precip';
       const [metric,unit]=metFields[({snowCm:'snow',precip:'rain'})[valA]||valA];
@@ -10032,15 +10083,15 @@
         const isMaxRow = r.time !== '00:00' && r.temp != null && Number(r.temp) === maxTemp;
         const isMinRow = r.time !== '00:00' && r.temp != null && Number(r.temp) === minTemp && maxTemp !== minTemp;
         const badgeHtml = isMaxRow
-          ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">最高</span>`
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">最高</span>`
           : isMinRow
-            ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300">最低</span>`
+            ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300">最低</span>`
             : '';
 
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/50 transition';
         tr.innerHTML = `
-          <td class="py-2 pr-3 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${r.time}${badgeHtml}</td>
+          <td class="py-2 pr-3 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${r.time}${r.time === '00:00' ? '<span class="obs-prev">前日24時</span>' : badgeHtml}</td>
           <td class="py-2 px-2 text-right font-medium ${Number(tempStr) < 0 ? 'text-sky-600 dark:text-sky-400' : 'text-slate-800 dark:text-slate-100'}">${tempStr}</td>
           <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300">${fmtNum(r.precip, 1)}</td>
           <td class="py-2 px-2 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">${r.windArrow} ${fmtNum(r.wind, 1)}</td>
@@ -10359,8 +10410,9 @@
         return { label: '× 厳しい', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200' };
       };
 
-      const bestWindowText = (list, key) => {
-        if (!list.length) return '';
+      // いちばん良い時間帯：言葉と、その間の平均（1時間だけの晴れ間で「好条件」としないため）
+      const ord = (x) => x.hour + (x.isNext ? 24 : 0);
+      const bestWindow = (list, key) => {
         let bestIdx = 0;
         for (let i = 1; i < list.length; i++) {
           if (list[i][key] > list[bestIdx][key]) bestIdx = i;
@@ -10368,10 +10420,13 @@
         const peak = list[bestIdx][key];
         const thresh = Math.max(40, peak - 12);
         let s = bestIdx, e = bestIdx;
-        while (s > 0 && list[s - 1][key] >= thresh) s--;
-        while (e < list.length - 1 && list[e + 1][key] >= thresh) e++;
+        while (s > 0 && list[s - 1][key] >= thresh && ord(list[s]) - ord(list[s - 1]) === 1) s--;
+        while (e < list.length - 1 && list[e + 1][key] >= thresh && ord(list[e + 1]) - ord(list[e]) === 1) e++;
         const fmtH = (slot) => `${slot.isNext ? '翌' : ''}${String(slot.hour).padStart(2, '0')}時`;
-        return s === e ? `${fmtH(list[s])}ごろ` : `${fmtH(list[s])}〜${fmtH(list[e])}`;
+        const part = list.slice(s, e + 1), avg = (k, l = part) => l.reduce((a, b) => a + b[k], 0) / l.length;
+        // ◎は、2時間以上続き、夜全体の雲量も6割に届かないときだけ
+        const cap = part.length < 2 || avg('cloud', list) >= 60 ? 71 : 100;
+        return { text: s === e ? `${fmtH(list[s])}ごろ` : `${fmtH(list[s])}〜${fmtH(list[e])}`, score: Math.min(cap, avg(key)), clear: avg('clearScore'), cloud: Math.round(avg('cloud')) };
       };
 
       // 月見評価（月が地平線上2°以上 & 輝面率3%以上）
@@ -10388,13 +10443,12 @@
           detail: '18時〜翌5時は月が地平線下のため見えにくい時間帯です'
         };
       } else {
-        const bestMoon = Math.max(...moonSlots.map((s) => s.clearScore));
         const avgCloud = Math.round(moonSlots.reduce((a, b) => a + b.cloud, 0) / moonSlots.length);
-        const win = bestWindowText(moonSlots, 'clearScore');
+        const mw = bestWindow(moonSlots, 'clearScore'), bestMoon = mw.score, win = mw.text;
         moonEval = {
           rank: rankOf(bestMoon),
           detail: bestMoon >= 48
-            ? `見頃目安 ${win}（月の出時間帯の平均雲量 ${avgCloud}%）`
+            ? `見頃目安 ${win}（その間の雲量 ${mw.cloud}%・月が出ている間の平均 ${avgCloud}%）`
             : `雲や降水が多め（平均雲量 ${avgCloud}%／晴れ間狙い ${win}）`
         };
       }
@@ -10402,14 +10456,16 @@
       // 星空評価（太陽高度 -6°以下）
       const darkSlots = slots.filter((s) => s.sunAltDeg <= -6);
       const targetDark = darkSlots.length ? darkSlots : slots;
-      const bestStar = Math.max(...targetDark.map((s) => s.starScore));
-      const winStar = bestWindowText(targetDark, 'starScore');
+      const sw = bestWindow(targetDark, 'starScore'), bestStar = sw.score, winStar = sw.text;
+      // 晴れるのに点が低いのは月明かりのせい。「雲多め」とは書かない
+      const moonlit = bestStar < 48 && sw.clear >= 60;
       const moonNote = illumFrac >= 0.75 ? '月明かり強め（明るい星中心）' : illumFrac <= 0.25 ? '月明かり少なく好機' : '適度な暗さ';
       const starEval = {
-        rank: rankOf(bestStar),
+        rank: moonlit ? { ...rankOf(30), label: '△ 月明かり' } : rankOf(bestStar),
         detail: bestStar >= 48
-          ? `見頃目安 ${winStar}（${moonNote}）`
-          : `雲や月明かりの影響あり（${moonNote}）`
+          ? `見頃目安 ${winStar}（その間の雲量 ${sw.cloud}%・${moonNote}）`
+          : moonlit ? `晴れ間はありますが、月が明るく暗い星は見えにくい（${winStar}の雲量 ${sw.cloud}%）`
+          : `雲が多め（いちばん良い時間 ${winStar}で雲量 ${sw.cloud}%）`
       };
 
       return {
@@ -10557,13 +10613,13 @@
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.className = isSel
-          ? 'p-1.5 rounded-xl border-2 border-sky-500 bg-sky-50 dark:bg-sky-900/40 flex flex-col items-center gap-0.5 transition'
-          : 'p-1.5 rounded-xl border border-slate-200/70 dark:border-slate-700/60 bg-slate-50/70 dark:bg-[#0d1d34] hover:border-sky-400 flex flex-col items-center gap-0.5 transition';
+          ? 'moon-cell p-1.5 rounded-xl border-2 border-sky-500 bg-sky-50 dark:bg-sky-900/40 flex flex-col items-center gap-0.5 transition'
+          : 'moon-cell p-1.5 rounded-xl border border-slate-200/70 dark:border-slate-700/60 bg-slate-50/70 dark:bg-[#0d1d34] hover:border-sky-400 flex flex-col items-center gap-0.5 transition';
 
         const labelText = info.tagEvent ? MOON_EVENT_SHORT[info.tagEvent.type] : info.age.toFixed(1);
         const labelCls = info.tagEvent
-          ? 'text-[10px] font-bold text-amber-600 dark:text-amber-300'
-          : 'text-[10px] text-slate-500 dark:text-slate-400 tabular-nums';
+          ? 'text-[11px] leading-tight font-bold text-amber-700 dark:text-amber-300'
+          : 'text-[11px] leading-tight text-slate-600 dark:text-slate-400 tabular-nums';
         cell.title = `${moonViewMonth + 1}/${day} ${info.name}・${dayTide.name}（21時の月齢 ${info.age.toFixed(1)}）${info.tagEvent ? ` ／ ${MOON_EVENT_SHORT[info.tagEvent.type]} ${fmtClock(info.tagEvent.date)}` : ''}`;
         cell.innerHTML = `
           <span class="text-[11px] font-semibold ${isToday ? 'text-sky-600 dark:text-sky-400' : 'text-slate-700 dark:text-slate-300'}">${day}${isToday ? '●' : ''}</span>
@@ -11114,6 +11170,23 @@
       return merged.sort((a, b) => String(b.earthquake?.time || '').localeCompare(String(a.earthquake?.time || '')) || issued(b).localeCompare(issued(a)));
     }
 
+    // 直近100件に、昨日からの震度4以上を足す（余震が続くと、強い地震が100件の外へ出てしまうため）
+    async function fetchQuakeReports() {
+      const since = new Date(Date.now() + 9 * 3600e3 - 86400e3).toISOString().slice(0, 10).replace(/-/g, '');
+      const [a, b] = await Promise.all([
+        fetchT('https://api.p2pquake.net/v2/history?codes=551&limit=100').then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }),
+        fetchT(`https://api.p2pquake.net/v2/jma/quake?min_scale=40&since_date=${since}&limit=100`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      ]);
+      const base = Array.isArray(a) ? a : [], strong = Array.isArray(b) ? b : [];
+      const seen = new Set(base.map((x) => x.id));
+      const oldest = Math.min(...base.map((x) => parseQuakeTimeMs(x.time || '')).filter(Number.isFinite));
+      return {
+        list: mergeQuakeReports([...base, ...strong.filter((x) => x && !seen.has(x.id))]),
+        // 24時間分がそろっているか（震度4以上を別に取れたか、100件で24時間より前まで届いたとき）
+        full: Array.isArray(b) || oldest <= Date.now() - 24 * 3600e3
+      };
+    }
+
     async function loadQuakes() {
       const loadingEl = document.getElementById('quakeLoading');
       const errEl = document.getElementById('quakeError');
@@ -11122,13 +11195,11 @@
 
       try {
         const [qRes, tRes] = await Promise.allSettled([
-          fetch('https://api.p2pquake.net/v2/history?codes=551&limit=100'),
-          fetch('https://api.p2pquake.net/v2/history?codes=552&limit=5')
+          fetchQuakeReports(),
+          fetchT('https://api.p2pquake.net/v2/history?codes=552&limit=5')
         ]);
-        if (qRes.status !== 'fulfilled' || !qRes.value.ok) {
-          throw new Error(`HTTP ${qRes.status === 'fulfilled' ? qRes.value.status : 'network'}`);
-        }
-        quakeDataList = mergeQuakeReports(await qRes.value.json());
+        if (qRes.status !== 'fulfilled') throw qRes.reason;
+        quakeDataList = qRes.value.list;
         if (tRes.status === 'fulfilled' && tRes.value.ok) {
           quakeTsunamiList = await tRes.value.json();
         }
@@ -11791,8 +11862,8 @@
       if (preferJma) {
         try {
           const [n1Res, n2Res] = await Promise.all([
-            fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json', { cache: 'no-store' }),
-            fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N2.json', { cache: 'no-store' }).catch(()=>null)
+            fetchT('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N1.json', { cache: 'no-store' }),
+            fetchT('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N2.json', { cache: 'no-store' }).catch(()=>null)
           ]);
           if (seq !== radarLoadSeq) return;
           if (!n1Res.ok) throw new Error(`JMA N1 HTTP ${n1Res.status}`);
@@ -11844,7 +11915,7 @@
       }
 
       try {
-        const res = await fetch('https://api.rainviewer.com/public/weather-maps.json', { cache: 'no-store' });
+        const res = await fetchT('https://api.rainviewer.com/public/weather-maps.json', { cache: 'no-store' });
         if (seq !== radarLoadSeq) return;
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
@@ -11898,7 +11969,7 @@
       if (!force && thunderTimes.length && (Date.now() - thunderLoadedAt) < 5 * 60000) return thunderTimes;
       if (thunderInFlight) return thunderInFlight;
       thunderInFlight = (async () => {
-        const res = await fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N3.json', { cache: 'no-store' });
+        const res = await fetchT('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_N3.json', { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const list = await res.json();
         thunderTimes = (Array.isArray(list) ? list : [])
@@ -12313,11 +12384,15 @@
       const observed=live?wxValue(am.temp):null;
       const temp=observed??wxValue(cur.temperature_2m);
       const wind=live?wxValue(am.wind,0):null;
-      const pop=wxValue(daily.precipitation_probability_max?.[1],0);
+      // 降水確率は気象庁の予報（今の時間帯から後の、いちばん高い値）。取れない地点だけモデルの値
+      const ck=freshData?wxClock(data,new Date(now)):null;
+      const slots=ck&&isInJapanBounds(city.lat,city.lon)?jmaDaysStore[jmaCityKey(city)]?.data?.days?.[ck.day]?.pops:null;
+      const jp=[0,6,12,18].filter(h=>slots&&h+6>ck.hour&&Number.isFinite(slots[h])).map(h=>slots[h]);
+      const pop=jp.length?Math.max(...jp):wxValue(daily.precipitation_probability_max?.[1],0);
       return {city,temp,observed:observed!==null,modelWind:wind===null,
         tempSource:observed!==null?'観測 '+am.timeStr:temp!==null?'モデル':'データなし',
         weather:decodeWeatherCode(cur.weather_code,cur.is_day),
-        max:wxValue(eff.max),min:wxValue(eff.min),pop:pop<=100?pop:null,
+        max:wxValue(eff.max),min:wxValue(eff.min),pop:pop<=100?pop:null,popModel:!jp.length,depthAt:live?am.snowTimeStr||am.timeStr:'',
         wind:wind??wxValue(cur.wind_speed_10m,0),
         depth:live?wxValue(am.snow,0):null,snow:wxValue(daily.snowfall_sum?.[1],0)};
     }
@@ -12364,7 +12439,7 @@
           <td data-best="${r.tempBest?'temp':''}">${r.temp===null?'—':r.temp.toFixed(1)}<small>${escapeHtml(r.tempSource)}</small></td>
           <td data-diff="${diff>0?'up':diff<0?'down':'flat'}">${compare}</td>`+
           fields.map(k=>{
-            const v=r[k],note=k==='wind'&&v!==null?(r.modelWind?'モデル':'観測'):'';
+            const v=r[k],note=v===null?'':k==='wind'?(r.modelWind?'モデル':'観測'):k==='pop'?(r.popModel?'モデル':''):k==='depth'?r.depthAt:'';
             const num=v===null?'—':k==='pop'||k==='depth'?String(Math.round(v)):k==='snow'?wxAmount(v):v.toFixed(1);
             return `<td data-metric="${k}" data-best="${k==='snow'&&r.snowBest?'snow':''}">${escapeHtml(num)}${note?'<small>'+note+'</small>':''}</td>`;
           }).join('');
@@ -12559,7 +12634,7 @@
       if (!force && wxmapList && (Date.now() - wxmapFetchedAt) < CACHE_TTL_MS) return wxmapList;
       if (wxmapInFlight) return wxmapInFlight;
       wxmapInFlight = (async () => {
-        const res = await fetch(`${WXMAP_BASE}list.json`, { cache: 'no-store' });
+        const res = await fetchT(`${WXMAP_BASE}list.json`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (!json || typeof json !== 'object') throw new Error('形式エラー');
@@ -12928,17 +13003,32 @@
       wxOverviewAiLoad(officeCode, seq).catch(() => {});
     }
     // v22.37：AI による3行要約（裏方が発表ごとに1回だけ作って使い回す）
+    // 「今日・明日」は発表した日から数えた言葉なので、いまの日付に直して日にちを添える（夜中は前日夕方の発表が続くため）
+    function wxOverviewDays(lines, report) {
+      const base = Date.parse(String(report || '').slice(0, 10) + 'T00:00:00Z');
+      if (!Number.isFinite(base)) return lines;
+      const diff0 = Math.round((base - Date.parse(jmaToday() + 'T00:00:00Z')) / 86400e3);
+      return lines.map((l) => {
+        const add = { 今日: 0, 今夜: 0, 明日: 1, あさって: 2 }[l.when];
+        if (add === undefined) return l;
+        const diff = diff0 + add, d = new Date(base + add * 86400e3).getUTCDate();
+        if (l.when === '今夜') return diff === 0 ? l : diff === -1 && new Date().getHours() < 6 ? { ...l, when: '明け方まで' } : null;
+        return diff < 0 ? null : { ...l, when: `${['今日', '明日', 'あさって'][diff] || ''} ${d}日`.trim() };
+      }).filter(Boolean);
+    }
     async function wxOverviewAiLoad(officeCode, seq) {
       const box = document.getElementById('wxOverviewAi');
       if (!box) return;
       let api = '';
       try { api = WB_API; if (wbxLoad().overview === false) api = ''; } catch (e) { api = ''; }
       if (!api) { box.hidden = true; return; }
-      const r = await fetch(`${api}/api/overview?office=${officeCode}`).then((x) => x.json()).catch(() => null);
+      const r = await fetchT(`${api}/api/overview?office=${officeCode}`, {}, 45000).then((x) => x.json()).catch(() => null);
       if (seq !== wxOverviewSeq) return;
       if (!r || !r.ok || !Array.isArray(r.lines) || !r.lines.length) { box.hidden = true; return; }
       const list = document.getElementById('wxOverviewAiList');
-      list.replaceChildren(...r.lines.map((l) => {
+      const lines = wxOverviewDays(r.lines, r.report);
+      if (!lines.length) { box.hidden = true; return; }
+      list.replaceChildren(...lines.map((l) => {
         const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('span');
         b.textContent = l.when; t.textContent = l.text;
         li.append(b, t);
@@ -13365,7 +13455,7 @@
       if (histExtraYearCache[key]) return histExtraYearCache[key];
       const dailyVars = 'temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,snowfall_sum,weather_code';
       const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=${year}-01-01&end_date=${year}-12-31&daily=${dailyVars}&timezone=auto`;
-      const res = await fetch(url);
+      const res = await fetchT(url, {}, 30000);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       const byDate = {};
@@ -14150,7 +14240,7 @@
       if (!listEl) return;
       const sites = cities.filter((c) => c.kind === 'site');
       if (sites.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 dark:text-slate-500">まだ現場は登録されていません。上の欄に現場名と座標を入れて登録してください。</p>';
+        listEl.innerHTML = '<p class="text-xs text-slate-400 dark:text-slate-500">まだ現場は登録されていません。下の「＋ 新しい現場を登録する」から、現場名と座標を入れて登録できます。</p>';
         return;
       }
       listEl.innerHTML = '';
@@ -14498,7 +14588,7 @@
         if (!amedasTableCache) await ensureAmedasTable();
         const ids = wxWbgtIds(city);
         if (!ids.length) return;
-        const r = await fetch(`${WB_API}/api/wbgt?ids=${ids.join(',')}`);
+        const r = await fetchT(`${WB_API}/api/wbgt?ids=${ids.join(',')}`);
         const j = r.ok ? await r.json() : null;
         if (j?.ok && wxWbgt.cityId === city.id) wxWbgt.data = { ...j, name: amedasTableCache?.[j.id]?.kjName || j.id };
       } catch (e) { /* noop */ }
@@ -14533,8 +14623,8 @@
       if (Date.now() - wxSiteQuake.at < 5 * 60e3) return wxSiteQuake.list;
       wxSiteQuake.at = Date.now(); // 失敗しても5分は読み直さない（描き直しの繰り返しを防ぐ）
       try {
-        const r = await fetch('https://api.p2pquake.net/v2/history?codes=551&limit=40');
-        if (r.ok) wxSiteQuake = { at: Date.now(), ok: true, list: mergeQuakeReports(await r.json()) };
+        const r = await fetchQuakeReports();
+        wxSiteQuake = { at: Date.now(), ok: r.full, list: r.list };
       } catch (e) { /* noop */ }
       return wxSiteQuake.list;
     }
@@ -14667,22 +14757,39 @@
         return Math.round((m + oMin + (oMax - oMin) * w) * 10) / 10;
       } };
     }
-    // 府県天気予報の文から雷を読む。「所により」は注意、そうでなければ中止検討。時間は、はっきり読み取れるときだけ絞り、あいまいなら1日とみなす
+    // 府県天気予報の文から雷を読む。「所により」は注意、そうでなければ中止検討。時間は雷のすぐ前の言葉から読み（天気のほうの時間と混ぜない）、あいまいなら1日とみなす
     const WX_JMA_HOURS = { 未明: [0, 3], 明け方: [3, 6], 朝晩: [0, 24], 朝: [6, 9], 昼前: [9, 12], 午前中: [0, 12], 昼過ぎ: [12, 15], 夕方: [15, 18], 夜のはじめ頃: [18, 21], 夜遅く: [21, 24], 日中: [9, 18], 夜: [18, 24] };
     function wxThunderText(text) {
       const t = String(text || '').replace(/\s+/g, '');
-      if (!/雷/.test(t)) return null;
-      const level = /所により.*雷/.test(t) ? 'caution' : 'stop';
-      const all = { level, from: 0, to: 24, when: '' };
-      const head = t.slice(0, t.search(/所により|で?雷/));
+      const at = t.indexOf('雷');
+      if (at < 0) return null;
+      const before = t.slice(0, at), sp = before.lastIndexOf('所により');
+      const all = { level: sp >= 0 ? 'caution' : 'stop', from: 0, to: 24, when: '' };
       const word = '(未明|明け方|朝晩|朝|昼前|午前中|昼過ぎ|夕方|夜のはじめ頃|夜遅く|日中|夜)';
-      const hits = head.match(new RegExp(word, 'g')) || [];
-      const wet = '(?:時々|一時)?(?:雪|雨|みぞれ|ふぶき)';
+      const count = (x) => (x.match(new RegExp(word, 'g')) || []).length;
+      const wet = '(?:時々|一時)?(?:雪か雨|雨か雪|雪|雨|みぞれ|ふぶき)';
+      // a から b まで（b がなければ終わりまで、a がなければ始めから）。前後1時間は余裕をみる
+      const span = (a, b, when) => ({ ...all, from: a ? Math.max(0, WX_JMA_HOURS[a][0] - 1) : 0, to: b ? Math.min(24, WX_JMA_HOURS[b][1] + 1) : 24, when });
+      // 雷のすぐ前にある時間の言葉（「所により 昼前まで 雷」「昼過ぎまで 雷を伴い」）が、いちばん確か
+      const near = (x, full) => {
+        const m = x.match(new RegExp((full ? '^' : '') + word + '(?:(から)(?:' + word + '(?:にかけて|まで)?)?|(まで))?は?(?:' + wet + '(?:で|や|が)?)?$'));
+        if (!m) return null;
+        const [, a, kara, b, made] = m;
+        if (count(x) !== (b ? 2 : 1)) return null;
+        return b ? span(a, b, a + 'から' + b) : kara ? span(a, '', a + 'から') : made ? span('', a, a + 'まで') : span(a, a, a);
+      };
+      if (sp >= 0) {
+        const tail = before.slice(sp + 4);
+        if (count(tail)) return near(tail, true) || all;
+      }
+      const head = sp >= 0 ? t.slice(0, t.indexOf('所により')) : before.replace(/で$/, '');
+      if (sp < 0 && new RegExp(word + '(?:から|まで|にかけて)?$').test(before)) return near(before, false) || all;
+      const hits = count(head);
       let m;
-      if (hits.length === 1 && (m = head.match(new RegExp(word + 'まで(?:は)?' + wet)))) return { ...all, to: Math.min(24, WX_JMA_HOURS[m[1]][1] + 1), when: m[1] + 'まで' };
-      if (hits.length === 1 && (m = head.match(new RegExp(word + 'から' + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), when: m[1] + 'から' };
-      if (hits.length === 2 && (m = head.match(new RegExp(word + 'から' + word + '(?:にかけて|まで)?' + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), to: Math.min(24, WX_JMA_HOURS[m[2]][1] + 1), when: m[1] + 'から' + m[2] };
-      if (hits.length === 1 && !/から|まで/.test(head) && (m = head.match(new RegExp('^(?:くもり|晴れ)' + word + wet)))) return { ...all, from: Math.max(0, WX_JMA_HOURS[m[1]][0] - 1), to: Math.min(24, WX_JMA_HOURS[m[1]][1] + 1), when: m[1] };
+      if (hits === 1 && (m = head.match(new RegExp(word + 'まで(?:は)?' + wet)))) return span('', m[1], m[1] + 'まで');
+      if (hits === 1 && (m = head.match(new RegExp(word + 'から' + wet)))) return span(m[1], '', m[1] + 'から');
+      if (hits === 2 && (m = head.match(new RegExp(word + 'から' + word + '(?:にかけて|まで)?' + wet)))) return span(m[1], m[2], m[1] + 'から' + m[2]);
+      if (hits === 1 && !/から|まで/.test(head) && (m = head.match(new RegExp('^(?:くもり|晴れ)' + word + wet)))) return span(m[1], m[1], m[1]);
       return all;
     }
     // これから15時間の、気象庁の予想気温の最低（3時間ごとの値と、明日の朝の最低）
@@ -16172,7 +16279,7 @@
       if (slogWx.key === key && Date.now() - slogWx.at < 10 * 60e3) return;
       slogWx = { key, at: Date.now(), days: slogWx.key === key ? slogWx.days : null, err: '' };
       try {
-        const r = await fetch(`${WB_API}/api/site-weather?id=${g.station.id}&from=${slogYmd(range[0])}&to=${slogYmd(range[range.length - 1])}`);
+        const r = await fetchT(`${WB_API}/api/site-weather?id=${g.station.id}&from=${slogYmd(range[0])}&to=${slogYmd(range[range.length - 1])}`);
         const j = r.ok ? await r.json() : null;
         if (!j?.ok) throw new Error(j?.error || `HTTP ${r.status}`);
         if (slogWx.key === key) slogWx = { key, at: Date.now(), days: Object.fromEntries(j.days.map((x) => [`${x.date.slice(0, 4)}-${x.date.slice(4, 6)}-${x.date.slice(6, 8)}`, x])), err: '', recording: j.recording };
@@ -19358,6 +19465,10 @@
       wxEl('cmpSort').value='default';
       renderCityCompareTable();
       openModal('cityCompareModal');
+      // 気象庁の予報（降水確率・最高最低）を、まだ読んでいない都市の分も読む
+      Promise.allSettled(cities.filter(c=>isInJapanBounds(c.lat,c.lon)).flatMap(c=>[loadJmaDays(c),loadJmaTemps(c)])).then(()=>{
+        if(!wxEl('cityCompareModal').classList.contains('hidden'))renderCityCompareTable();
+      });
     });
     document.getElementById('cityCompareClose').addEventListener('click', () => {
       closeModal('cityCompareModal');
@@ -19494,7 +19605,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.59';
+    const BOARD_VERSION = 'v22.60';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -19839,7 +19950,7 @@
             </div>
             <p class="mt-2 font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(it.name)} ${pin}</p>
             <p class="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(it.desc)}</p>
-            <p class="mt-2 text-xs font-semibold text-orange-600 dark:text-orange-400 group-hover:underline">サイトを開く ↗</p>
+            <p class="mt-2 links-open text-xs font-semibold dark:text-orange-400 group-hover:underline">サイトを開く ↗</p>
           </a>`;
         }).join('');
         return `<section>
@@ -20350,7 +20461,7 @@
     function wbnLoad() { try { return JSON.parse(localStorage.getItem(WBN_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function wbnSave(v) { try { localStorage.setItem(WBN_KEY, JSON.stringify(v)); } catch (e) {} }
     async function wbnApi(path, body) {
-      const r = await fetch(WB_API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+      const r = await fetchT(WB_API + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}, 60000);
       const j = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
       if (!r.ok && j.ok !== false) j.ok = false;
       return j;
@@ -20677,7 +20788,7 @@ wbnRelayNote();
       const key = office || '-';
       const hit = wbxBundles[key];
       if (hit && Date.now() - hit.ts < 5 * 60 * 1000) return hit.p;
-      const p = fetch(`${WB_API}/api/bundle?office=${encodeURIComponent(office || '')}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const p = fetchT(`${WB_API}/api/bundle?office=${encodeURIComponent(office || '')}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       wbxBundles[key] = { ts: Date.now(), p };
       return p;
     }
@@ -20715,7 +20826,7 @@ wbnRelayNote();
     const wbxHwKey = () => { try { return localStorage.getItem(WBX_HW_KEY) || ''; } catch (e) { return ''; } };
     async function wbxHighway() {
       if (wbxState.hw && Date.now() - wbxState.hwAt < 3 * 60 * 1000) return wbxState.hw;
-      const r = await fetch(`${WB_API}/api/highway`, { headers: { 'X-Board-Key': wbxHwKey() } }).then((x) => x.json()).catch(() => null);
+      const r = await fetchT(`${WB_API}/api/highway`, { headers: { 'X-Board-Key': wbxHwKey() } }, 30000).then((x) => x.json()).catch(() => null);
       if (r && r.ok) { wbxState.hw = r; wbxState.hwAt = Date.now(); }
       return r;
     }
@@ -20757,7 +20868,7 @@ wbnRelayNote();
     }
     async function wbxTraffic() {
       if (wbxState.traffic && Date.now() - wbxState.trafficAt < 3 * 60 * 1000) return wbxState.traffic;
-      const r = await fetch(`${WB_API}/api/traffic`).then((x) => x.json()).catch(() => null);
+      const r = await fetchT(`${WB_API}/api/traffic`).then((x) => x.json()).catch(() => null);
       if (r && r.ok) { wbxState.traffic = r; wbxState.trafficAt = Date.now(); }
       return r;
     }
@@ -20776,6 +20887,8 @@ wbnRelayNote();
       if (!box || !city) return;
       const inJp = isInJapanBounds(city.lat, city.lon);
       box.hidden = !inJp;
+      // 地点が変わったら、前の地点の文はすぐ消す（次の文が届くまで残さない）
+      if (wbxState.city !== city.id) { wbxState.city = city.id; hk.hidden = true; tr.querySelector('.wbx-alert')?.remove(); }
       if (!inJp) { hk.hidden = true; return; }
       // 交通（高速道路は常に表示）
       let place = null, warnNames = [];
@@ -20801,7 +20914,7 @@ wbnRelayNote();
       // 今日のひとこと
       if (!opt.hitokoto || !place) { hk.hidden = true; return; }
       const q = new URLSearchParams({ office: place.officeCode, area: place.areaCode, item: place.itemKey, c10: place.c10Code, amedas: place.amedas, name: city.name, label: place.areaLabel });
-      const r = await fetch(`${WB_API}/api/hitokoto?${q}`).then((x) => x.json()).catch(() => null);
+      const r = await fetchT(`${WB_API}/api/hitokoto?${q}`, {}, 45000).then((x) => x.json()).catch(() => null);
       if (seq !== wbxState.seq) return;
       const st = wxEl('wbxStatus');
       if (!r || !r.ok) {
