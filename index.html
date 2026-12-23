@@ -3986,7 +3986,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.60 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.61 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -9303,20 +9303,44 @@
       return minDist <= SNOW_STATION_MAX_DEG ? best : null;
     }
 
-    async function fetchLatestAmedasForCities(cityList) {
-      const fail=()=>{for(const c of cityList)amFailedCities.add(c.id);return {}};
+    // アメダスだけ失敗したとき：画面は待たせず、3秒後に裏で1回だけ取り直して差し替える
+    let amRetryTimer = 0;
+    function retryAmedasSoon(cityList) {
+      clearTimeout(amRetryTimer);
+      amRetryTimer = setTimeout(async () => {
+        if (wxOffline || navigator.onLine === false) return;
+        const got = await fetchLatestAmedasForCities(cityList, false);
+        if (!Object.keys(got).length) return;
+        amedasLatestByCity = { ...amedasLatestByCity, ...got };
+        runRenderStep('都市ボタン', () => renderCityButtons());
+        const city = getSelectedCity(), data = city && weatherDataByCity[city.id];
+        if (!data || !got[city.id]) return;
+        runRenderStep('現在の天気', () => renderCurrentCard(city, data, { skipJmaWarning: true }));
+        runRenderStep('天気の概要', () => renderSummaryCard(city, data));
+        ensureSelectedCityAmedasToday(city);
+      }, 3000);
+    }
+    async function fetchLatestAmedasForCities(cityList, again = true) {
+      const fail=()=>{for(const c of cityList)amFailedCities.add(c.id);if(again)retryAmedasSoon(cityList);return {}};
       try {
         const latestRes = await fetchT('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt');
         if (!latestRes.ok) return fail();
-        const latestDate = new Date((await latestRes.text()).trim());
+        let latestDate = new Date((await latestRes.text()).trim());
         if (isNaN(latestDate.getTime())) return fail();
-        const stamp = formatAmedasStamp(latestDate);
-        const timeStr = stamp.slice(8,10)+':'+stamp.slice(10,12);
+        let stamp = formatAmedasStamp(latestDate);
+        let timeStr = stamp.slice(8,10)+':'+stamp.slice(10,12);
 
-        const [mapRes] = await Promise.all([
+        let [mapRes] = await Promise.all([
           fetchT(`https://www.jma.go.jp/bosai/amedas/data/map/${stamp}.json`),
           findNearestAmedasStation(cityList[0].lat, cityList[0].lon, true)
         ]);
+        if (!mapRes.ok) {
+          // 最新の時刻だけ先に変わり、中身がまだ配信されていないことがある。10分前の分で代用する
+          latestDate = new Date(latestDate.getTime() - 10 * 60e3);
+          stamp = formatAmedasStamp(latestDate);
+          timeStr = stamp.slice(8,10)+':'+stamp.slice(10,12);
+          mapRes = await fetchT(`https://www.jma.go.jp/bosai/amedas/data/map/${stamp}.json`);
+        }
         if (!mapRes.ok) return fail();
         const mapJson = await mapRes.json();
         // 積雪深は毎正時の配信にだけ入っている。10分ごとの配信のときは、直前の正時の分も読む（夏は省く）
@@ -19605,7 +19629,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.60';
+    const BOARD_VERSION = 'v22.61';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
