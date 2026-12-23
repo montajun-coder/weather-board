@@ -3517,7 +3517,7 @@
             </h2>
             <p id="histCitySubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">選択中の都市で、去年・過去10年・平年（1991–2020）と比べられます（1940年〜）。</p>
           </div>
-          <button type="button" id="histRefreshBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition self-start">再取得</button>
+          <button type="button" id="histRefreshBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition self-start shrink-0 whitespace-nowrap">再取得</button>
         </div>
 
         <!-- 4モード切替 -->
@@ -3605,7 +3605,7 @@
         </div>
 
         <p id="histFootnote" class="text-[11px] text-slate-400 dark:text-slate-500">
-          平年は1991〜2020年の平均です。出典：気象庁「過去の気象データ検索」の日別値と平年値（加工して表示）。気象庁の値が取れない日・地点は Open-Meteo アーカイブ（ERA5再解析・1940年〜）。
+          平年は1991〜2020年の平均です。出典：気象庁「過去の気象データ検索」の日別値と平年値（加工して表示）。気象庁の値が取れない日・地点は Open-Meteo アーカイブ（ERA5再解析・1940年〜）の値を出し、平年との差は出しません。
         </p>
       </div>
     </section>
@@ -13308,7 +13308,7 @@
       if (!jn) return '平年は気象庁の平年値を取得できなかったため、Open-Meteo（再解析）の1991–2020年の値から計算しています。';
       const parts = [`平年は気象庁の平年値（${jn.station.name}${Number.isFinite(jn.station.distKm) ? `、約${jn.station.distKm < 10 ? jn.station.distKm.toFixed(1) : Math.round(jn.station.distKm)}km` : ''}）です。`];
       if (!histJmaHasSnow(byDate)) parts.push('この地点には降雪の平年値がないため、降雪の平年だけ Open-Meteo から計算しています。');
-      parts.push('比べる年の値も、同じ観測所の気象庁の日別値です（取れない日は Open-Meteo の値を出し、平年との差は出しません）。');
+      parts.push('比べる年も同じ観測所の観測値です。');
       return parts.join('');
     }
 
@@ -13857,7 +13857,7 @@
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3">
             <p class="text-[11px] text-slate-500 dark:text-slate-400">${lbl}</p>
             <p class="text-base font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">${val}日</p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">${obs ? `去年 ${cnt(f)}日` : s.src === 'jma' ? '&nbsp;' : `平年 ${nVal.toFixed(1)}日`}</p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">${obs ? `前年 ${cnt(f)}日` : s.src === 'jma' ? '&nbsp;' : `平年 ${nVal.toFixed(1)}日`}</p>
           </div>`;
         daysEl.innerHTML =
           dBox('真冬日（最高<0℃）', ice, norm.iceDays, (r) => r.max != null && r.max < 0)
@@ -14464,7 +14464,7 @@
         wxRule(s.temp,'気温','℃',null,th.coldCaution,true)];
       if (Number.isFinite(s.gust) && s.gust > WX_STORM_GUST) rules.push({level:'stop', text:`暴風（瞬間${s.gust.toFixed(1)}m/s）・後で足場や機材を点検`});
       if (wxThunder(s.code)) rules.push({level:'stop', text:'雷の予想（雷鳴が聞こえたら中止・退避）'});
-      else if (s.thunderJma) rules.push({level:s.thunderJma.level, text:`雷の予想（気象庁：${wxThunderWord(s.thunderJma)}。雷鳴が聞こえたら中止・退避）`});
+      else if (s.thunderJma) rules.push({level:s.thunderJma.level, text:`雷の予想（気象庁：${wxThunderWord(s.thunderJma)}）`});
       const hot = Number.isFinite(s.tempMax) ? s.tempMax : s.temp;
       if (Number.isFinite(hot) && Number.isFinite(th.heatCaution) && hot >= th.heatCaution) rules.push({level:'caution', text:`気温${hot.toFixed(1)}℃（熱中症対策の対象）`});
       if (Number.isFinite(s.wbgt)) {
@@ -15597,7 +15597,7 @@
       const text = timing || r.reasons[0] || `${r.fromHour}〜${wxActiveTh().workEnd}時の気象条件を確認`;
       wxEl('wxWorkPreview').innerHTML = `${wxDayNames[r.dayIdx]}の作業目安　${wxBadge(r.status)}<small>${escapeHtml(text)}${r.status!=='unknown' && r.reasons.some(x=>x.endsWith('欠測'))?'（一部欠測）':''}</small>`;
       wxEl('wxOpenSite').dataset.day = String(r.dayIdx);
-      if (activeTab !== 'site') wxLoadSiteJma().then((ok) => { const x = weatherDataByCity[selectedCityId]; if (ok && x) wxPreview(x); }).catch(() => {});
+      if (activeTab !== 'site') wxLoadSiteJma().then((ok) => { const x = weatherDataByCity[selectedCityId]; if (ok && x) runRenderStep('現在の天気', () => renderCurrentCard(getSelectedCity(), x, { skipJmaWarning: true })); }).catch(() => {});
     }
 
     // 天気カード用の風景。画面に出ている1都市だけ描き、画像の外部取得はしない。
@@ -16074,7 +16074,9 @@
         lines.push(`${md}は${ngR}に${why}のため、作業は${okR}に行います。`, '状況によっては中止することがあります。');
       } else if (r.status === 'caution') {
         lines.push(`${md}は予定どおり作業を行います。`);
-        if (words.length) lines.push(`${why}のため、${words.includes('暑さ') ? 'こまめな休憩と水分補給' : '足元や周囲の状況'}に注意してください。`);
+        const rest = words.filter((w) => w !== '雷');
+        if (words.includes('雷')) lines.push('雷の予想があります。雷鳴が聞こえたら作業を止め、車や建物に退避してください。');
+        if (rest.length) lines.push(`${rest.join('・')}の予想のため、${words.includes('暑さ') ? 'こまめな休憩と水分補給' : '足元や周囲の状況'}に注意してください。`);
       } else {
         lines.push(`${md}は予定どおり作業を行います。`);
       }
