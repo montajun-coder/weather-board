@@ -1140,6 +1140,7 @@ def test_point(page,width):
     expect(loc('#prSummary')).to_contain_text('07:35ごろから降水')
     expect(loc('#prStory')).to_contain_text('降る時間は約45分')  # v22.37：降り方の説明
     expect(loc('#prTrack button')).to_have_count(13)
+    expect(loc('#prJump')).to_have_text('07:35の雲を見る')  # v22.68：押すと出る雲の時刻
     loc('#prJump').click()
     expect(loc('#radarClock')).to_contain_text('予想07:35')
     expect(loc('#prDetail')).to_contain_text('1 mm/h未満')

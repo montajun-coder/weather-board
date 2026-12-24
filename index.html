@@ -2705,7 +2705,7 @@
           </div>
           <div class="pr-main">
             <strong id="prSummary" role="status">レーダーの時刻を確認中…</strong>
-            <button type="button" id="prJump" hidden>地図で見る</button>
+            <button type="button" id="prJump" hidden>雲を見る</button>
           </div>
           <p id="prStory" hidden></p>
           <div id="prChart" hidden>
@@ -4000,7 +4000,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.67 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.68 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -11602,6 +11602,9 @@
       prEl('prStory').hidden = !story;
       const jump = prEl('prJump');
       jump.hidden = info.jump < 0;
+      // 何の雲が出るのか、押す前にわかるように時刻を入れる（v22.68）
+      jump.textContent = info.jump > 0 ? `${fmtClock(slots[info.jump].time)}の雲を見る` : '今の雲を見る';
+      jump.title = '下のレーダー地図を、この時刻の雲に切り替えます（「初期表示」で最新に戻ります）';
       jump.onclick = () => {
         jumpToPointTime(info.jump);
         if (!radarDialog.open) prEl('radarMap').scrollIntoView({block:'center'});
@@ -19767,7 +19770,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.67';
+    const BOARD_VERSION = 'v22.68';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
