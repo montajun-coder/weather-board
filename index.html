@@ -2059,7 +2059,7 @@
         <label><input type="checkbox" id="wbnQuake" checked>地震：この地点で震度 <select id="wbnQuakeMin" aria-label="知らせる震度"><option value="3">3</option><option value="4">4</option><option value="5-">5弱</option></select> 以上（道府県内で5弱以上も）</label>
         <label>朝の天気 <select id="wbnMorning" aria-label="朝の天気を送る時刻"><option value="">送らない</option><option>05:30</option><option>06:00</option><option selected>06:30</option><option>07:00</option><option>07:30</option><option>08:00</option></select></label>
         <label>雪かき予報 <select id="wbnSnow" aria-label="雪かき予報を送る時刻"><option value="">送らない</option><option>19:00</option><option selected>20:00</option><option>21:00</option><option>22:00</option></select> に、明朝までの予想降雪量が <select id="wbnSnowMin" aria-label="知らせる降雪量"><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option></select> cm 以上なら知らせる</label>
-        <label><input type="checkbox" id="wbnHw"><span>よく通る高速道路の通行止め<small class="wbn-sub">通行止め・IC閉鎖・チェーン規制の発生と解除。路線は下の「🧭 表示」の「よく通る路線」（選ばなければ iHighway に載る全路線）。<b>函館新道・函館江差道など、iHighway に載らない道路は知らせません。</b>高速道路の鍵を入れた端末だけ</small></span></label>
+        <label><input type="checkbox" id="wbnHw"><span>よく通る高速道路の通行止め<small class="wbn-sub">通行止め・IC閉鎖・チェーン規制の発生と解除。路線は下の「🧭 表示」の「よく通る路線」（選ばなければ全路線）。函館新道・旭川紋別道などは JARTIC の通行止めだけを知らせます。<b>転送先は自分だけが見る場所にしてください。</b>高速道路の鍵を入れた端末だけ</small></span></label>
         <label>明日の現場 <select id="wbnSite" aria-label="明日の現場の目安を送る時刻"><option value="" selected>送らない</option><option>16:00</option><option>17:00</option><option>18:00</option><option>19:00</option><option>20:00</option></select> に、現場タブの基準で明日の作業目安を知らせる</label>
         <label><input type="checkbox" id="wbnRelay"><span>この端末に届く通知を、メール・Slack・Google Chat にも送る<small class="wbn-sub" id="wbnRelayNote">送り先の設定を確認中…</small></span></label>
         <div class="wbn-relay-urls">
@@ -2075,9 +2075,9 @@
         <label><input type="checkbox" id="wbxHitokoto" checked>今日のひとこと（AI が気象庁の発表から一言にまとめる）</label>
         <label><input type="checkbox" id="wbxOverview" checked>天気概況の3行要約（天気図の「天気概況」の上に、AI が今日・今夜・明日の要点を表示）</label>
         <label><input type="checkbox" checked disabled>高速道路（公式サイトをすぐ開けるボタン。大雪・暴風雪の警報中は注意を表示）</label>
-        <label class="wbx-hwkey">高速道路の詳しい情報（鍵を入れた自分の端末だけに、iHighway に載る北海道の通行止め・規制の一覧を表示。函館新道・函館江差道などは載らない）
+        <label class="wbx-hwkey">高速道路の詳しい情報（鍵を入れた自分の端末だけに、北海道の通行止め・規制の一覧を表示。iHighway と JARTIC から）
           <span class="wbn-row"><input type="password" id="wbxHwKey" autocomplete="off" placeholder="鍵を貼り付け" aria-label="高速道路の鍵"><button type="button" id="wbxHwSave">保存</button></span><span id="wbxHwMsg" class="wbn-note" role="status"></span></label>
-        <div class="wbx-hwroads" id="wbxHwRoads" aria-label="よく通る路線"><span>よく通る路線（★を付けて先に表示。iHighway に載ったときだけ出ます）</span></div>
+        <div class="wbx-hwroads" id="wbxHwRoads" aria-label="よく通る路線"><span>よく通る路線（★を付けて先に表示）</span></div>
         <label><input type="checkbox" id="wbxJr">JR北海道の運行状況（地域ごとの遅れ・運休の有無）</label>
         <label><input type="checkbox" id="wbxAir">空港（新千歳・丘珠のフライト情報を開くボタン）</label>
         <label><input type="checkbox" id="wbxFast" checked>表示を速くする（気象庁のデータを裏方からまとめて受け取る）</label>
@@ -4000,7 +4000,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.66 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.67 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -19767,7 +19767,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.66';
+    const BOARD_VERSION = 'v22.67';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -20942,7 +20942,7 @@ wbnRelayNote();
 
     /* ===== 今日のひとこと・交通・表示を速く（v22.35）=====
        ・今日のひとこと：裏方が気象庁の予報・警報・アメダスから AI で一言にまとめる（地域ごとに30分使い回し）
-       ・交通：高速道路は公式サイトを開くボタン（データは各サイトの規約により取り込まない）。JR北海道は地域ごとの状態だけ。空港はボタン
+       ・交通：高速道路は公式サイトを開くボタン。一覧は鍵を入れた本人の端末だけ（iHighway。載らない道路の通行止めは JARTIC）。JR北海道は地域ごとの状態だけ。空港はボタン
        ・速く：地域表・府県予報・警報を裏方から1回で受け取り、ボードの取得処理の控えに入れる（失敗したら今までどおり気象庁から） */
     const WBX_KEY = 'wb_display_v1';
     function wbxLoad() { try { return Object.assign({ hitokoto: true, overview: true, jr: false, air: false, fast: true }, JSON.parse(localStorage.getItem(WBX_KEY) || '{}') || {}); } catch (e) { return { hitokoto: true, overview: true, jr: false, air: false, fast: true }; } }
@@ -20997,7 +20997,7 @@ wbnRelayNote();
     }
     // よく通る路線（この端末だけに保存）
     const WBX_HW_ROADS = 'wb_hw_roads_v1';
-    const WBX_HW_ROAD_LIST = ['道央道', '札樽道', '道東道', '後志道', '深川留萌道', '日高道', '旭川紋別道'];
+    const WBX_HW_ROAD_LIST = ['道央道', '札樽道', '道東道', '後志道', '深川留萌道', '函館新道', '函館江差道', '日高道', '旭川紋別道', '十勝オホーツク道', '帯広広尾道', '黒松内新道', '名寄美深道路', '音中道路', '豊富バイパス', '幌富バイパス'];
     const wbxHwRoads = () => { try { return JSON.parse(localStorage.getItem(WBX_HW_ROADS) || '[]'); } catch (e) { return []; } };
     // 同じ区間の上り・下り（A→B と B→A）で、種類と理由が同じものは1行にまとめる
     function wbxHwMerge(items) {
@@ -21015,7 +21015,12 @@ wbnRelayNote();
       if (!r) return '<p class="wbx-note">高速道路の情報を取得できませんでした</p>';
       if (!r.ok) return `<p class="wbx-note">${escapeHtml(r.error || '取得できませんでした')}</p>`;
       const at = new Date(r.at);
-      if (!r.items.length) return `<p class="wbx-hw-ok">iHighway に載る路線（道央道・札樽道・道東道など）では、通行止め・規制の情報はありません（${fmtClock(at)} 時点）</p>`;
+      // iHighway に載らない道路は JARTIC の通行止めで補う。読めなかったときに「なし」と読めないようにする（v22.67）
+      const jt = r.jartic, jAt = jt && jt.ok ? `${fmtClock(new Date(jt.at))} 時点` : '';
+      const jNote = jt && jt.ok
+        ? `<p class="wbx-note">函館新道・旭川紋別道など iHighway に載らない道路は、JARTIC の通行止めだけを出します（${jAt}${r.items.some((x) => x.src === 'JARTIC') ? '' : '・通行止めなし'}）。速度規制などは出ません。</p>`
+        : `<p class="wbx-hw-out"><b>函館新道・函館江差道など、iHighway に載らない道路の通行止めは${jt ? '確認できませんでした' : '出ません'}。</b>「なし」と出ていても、上の JARTIC か道路情報提供システムでご確認ください。</p>`;
+      if (!r.items.length) return `<p class="wbx-hw-ok">iHighway に載る路線（道央道・札樽道・道東道など）では、通行止め・規制の情報はありません（${fmtClock(at)} 時点）</p>${jNote}`;
       const fav = new Set(wbxHwRoads());
       const groups = new Map();
       r.items.forEach((it) => { if (!groups.has(it.label)) groups.set(it.label, { lv: it.lv, list: [] }); groups.get(it.label).list.push(it); });
@@ -21023,13 +21028,13 @@ wbnRelayNote();
         const list = wbxHwMerge(g.list).map((it, i) => ({ ...it, fav: fav.has(it.road), i }))
           .sort((x, y) => (y.fav - x.fav) || (x.i - y.i));
         const nFav = list.filter((x) => x.fav).length;
-        const items = list.slice(0, 8).map((it) => `<li${it.fav ? ' class="is-fav"' : ''}>${it.fav ? '★ ' : ''}<b>${escapeHtml(it.road)}</b> ${escapeHtml(it.title)}${it.dir ? `（${escapeHtml(it.dir)}）` : ''}${it.reason ? ` <span>${escapeHtml(it.reason)}</span>` : ''}</li>`).join('');
+        const items = list.slice(0, 8).map((it) => `<li${it.fav ? ' class="is-fav"' : ''}>${it.fav ? '★ ' : ''}<b>${escapeHtml(it.road)}</b> ${escapeHtml(it.title)}${it.dir ? `（${escapeHtml(it.dir)}）` : ''}${it.reason ? ` <span>${escapeHtml(it.reason)}</span>` : ''}${it.src ? ` <small>${escapeHtml(it.src)}</small>` : ''}</li>`).join('');
         const more = list.length > 8 ? `<li class="wbx-note">ほか${list.length - 8}件</li>` : '';
         const open = g.lv >= 3 || nFav > 0;
         return `<details class="wbx-hw lv${g.lv}"${open ? ' open' : ''}><summary>${escapeHtml(label)} ${list.length}件${nFav ? `（★よく通る路線 ${nFav}件）` : ''}</summary><ul>${items}${more}</ul></details>`;
       }).join('');
       const favNote = fav.size ? `★はよく通る路線（${[...fav].join('・')}）` : 'よく通る路線は「通知・観測の記録」の表示の欄で選べます';
-      return `<p class="wbx-note">iHighway に載る北海道の路線（${fmtClock(at)} 時点）・同じ区間の上り下りは1行にまとめています。${escapeHtml(favNote)}</p>${rows}`;
+      return `<p class="wbx-note">iHighway に載る北海道の路線（${fmtClock(at)} 時点）・同じ区間の上り下りは1行にまとめています。${escapeHtml(favNote)}</p>${rows}${jNote}`;
     }
     async function wbxTraffic() {
       if (wbxState.traffic && Date.now() - wbxState.trafficAt < 3 * 60 * 1000) return wbxState.traffic;
@@ -21069,11 +21074,10 @@ wbnRelayNote();
       let html = `<div><p class="wbx-cap">🛣 高速道路の規制</p>` +
         (roadRisk.length ? `<p class="wbx-alert">⚠ ${escapeHtml(roadRisk.join('・'))}が発表中です。高速道路・峠は通行止めや規制の可能性があります</p>` : '') +
         `<div class="wbx-row"><a href="https://www.jartic.or.jp/" target="_blank" rel="noopener">日本道路交通情報センター（JARTIC）↗</a><a href="https://www.drivetraffic.jp/?area=01" target="_blank" rel="noopener">ドラとら 北海道 ↗</a>` +
-        // iHighway に載らない道路（函館新道など）が止まっていても「なし」と読めないようにする（v22.66）
+        // 国道・開発局の自動車道の公式の入口（v22.66）
         `<a href="https://www.road-info-prvs.mlit.go.jp/roadinfo/" target="_blank" rel="noopener">道路情報提供システム（国交省・開発局）↗</a></div>` +
         `<div id="wbxHwBody"></div>` +
-        (wbxHwKey() ? `<p class="wbx-hw-out"><b>函館新道・函館江差道など、iHighway に載らない道路の通行止めは出ません。</b>「なし」と出ていても、上の JARTIC か道路情報提供システムでご確認ください。</p>` : '') +
-        `<p class="wbx-note">${wbxHwKey() ? '一覧は iHighway（NEXCO西日本）の公開情報から。この端末だけに表示しています。' : '各サイトの規約により内容は取り込まず、公式サイトを開きます。'}</p></div>`;
+        `<p class="wbx-note">${wbxHwKey() ? '一覧は iHighway（NEXCO西日本）と JARTIC（道路交通情報Now!!）から。この端末だけに表示しています。JARTIC の情報は、ほかの人に見せたり転送したりしないでください。' : '各サイトの規約により内容は取り込まず、公式サイトを開きます。'}</p></div>`;
       if (opt.jr) html += `<div><p class="wbx-cap">🚆 JR北海道</p><div id="wbxJrBody"><p class="wbx-note">確認中…</p></div><div class="wbx-row"><a href="https://www3.jrhokkaido.co.jp/webunkou/" target="_blank" rel="noopener">JR北海道 列車運行情報 ↗</a></div></div>`;
       if (opt.air) html += `<div><p class="wbx-cap">✈ 空港</p><div class="wbx-row"><a href="https://www.hokkaido-airports.com/ja/new-chitose/airport/fis/?initial" target="_blank" rel="noopener">新千歳空港 本日のフライト ↗</a><a href="https://okadama-airport.co.jp/flight/" target="_blank" rel="noopener">丘珠空港 フライト情報 ↗</a></div></div>`;
       tr.innerHTML = html;
@@ -21131,7 +21135,7 @@ wbnRelayNote();
         else {
           st.textContent = '鍵を確かめています…';
           const r = await wbxHighway();
-          st.textContent = r && r.ok ? `鍵を保存しました。この端末に iHighway の北海道の一覧を表示します（現在${r.count}件）。` : `鍵を保存しましたが、確認できませんでした：${(r && r.error) || '通信できません'}`;
+          st.textContent = r && r.ok ? `鍵を保存しました。この端末に北海道の高速道路の一覧を表示します（現在${r.count}件）。` : `鍵を保存しましたが、確認できませんでした：${(r && r.error) || '通信できません'}`;
         }
         try { wbxRender(getSelectedCity()); } catch (e) { /* noop */ }
       });

@@ -172,9 +172,9 @@ function cleanPrefs(p) {
     site: /^\d{2}:00$/.test(p.site || "") ? p.site : "",
     // この端末の通知をメール・Slack・Google Chat にも転送する（送り先は Cloudflare のシークレット）
     relay: !!p.relay,
-    // よく通る高速道路の通行止め（鍵を確かめた端末だけ。路線が空なら北海道の全路線）
+    // よく通る高速道路の通行止め（鍵を確かめた端末だけ。路線が空なら全路線）
     hw: !!p.hw,
-    hwRoads: (Array.isArray(p.hwRoads) ? p.hwRoads : []).map(String).filter((x) => HW_ROADS.includes(x)).slice(0, 10),
+    hwRoads: (Array.isArray(p.hwRoads) ? p.hwRoads : []).map(String).filter((x) => HW_ROADS.includes(x)).slice(0, HW_ROADS.length),
     th: cleanThresholds(p.th), rules: cleanRules(p.rules),
   };
 }
@@ -854,8 +854,43 @@ async function traffic() {
 // 送ってきた端末にだけ返す（ボードでは鍵を入れた自分の端末だけに表示）。5分ごとに更新される情報なので5分使い回す。
 const HW_CATS = { closed: ["通行止め", 3], ramp: ["IC閉鎖", 3], chain: ["チェーン規制", 3], snowTires: ["冬用タイヤ規制", 2], speed: ["速度規制", 2],
   accident: ["事故", 2], jam: ["渋滞", 1], laneRestriction: ["車線規制", 1], snowPlow: ["除雪作業", 1], antifreeze: ["凍結防止剤散布", 1], broken: ["故障車", 1], underRegulation: ["規制中", 1] };
-const HW_ROADS = ["道央道", "札樽道", "道東道", "後志道", "深川留萌道", "日高道", "旭川紋別道"];
+const HW_ROADS = ["道央道", "札樽道", "道東道", "後志道", "深川留萌道", "函館新道", "函館江差道", "日高道", "旭川紋別道", "十勝オホーツク道", "帯広広尾道", "黒松内新道", "名寄美深道路", "音中道路", "豊富バイパス", "幌富バイパス"];
 const IHW_URL = "https://www.ihighway.jp/datas/json/traffic.json";
+// JARTIC（道路交通情報Now!!）：iHighway に載らない道路（函館新道・旭川紋別道など）の通行止めだけを補う（v22.67）。
+// 規約により第三者へは見せない。鍵を確かめた本人の端末への表示と通知だけに使い、取得は5分に1回まで。
+const JARTIC = "https://www.jartic.or.jp/d/traffic_info/r1";
+const IHW_ROADS = new Set(["道央道", "札樽道", "道東道", "後志道", "深川留萌道"]); // iHighway で確認できている路線
+function jarticParse(j) {
+  const n = (x) => String(x || "").normalize("NFKC").replace(/[~〜～]/g, "↔").trim();
+  const all = [];
+  for (const f of (Array.isArray(j?.features) ? j.features : [])) {
+    const p = f?.properties || {};
+    if (!/通行止/.test(p.rd || "")) continue;
+    const r = n(p.r), road = r.split(/[ →↔]/)[0].replace(/[・･]/g, "").replace(/自動車道$/, "道");
+    const toward = (r.match(/(\S+方面)$/) || [])[1] || "";
+    const sec = n(p.i), span = /[→↔]/.test(sec);
+    if (road) all.push({ road, title: span || !toward ? sec : `${sec} ${toward}`, ends: sec.split(/[→↔]/).map((x) => x.trim()), span, dir: n(p.d).replace(/^上下$/, "上下線"), reason: n(p.c) });
+  }
+  const out = new Map();
+  for (const e of all) {
+    // 区間の通行止めがあれば、その端の IC だけの行は省く
+    if (!e.span && all.some((x) => x.span && x.road === e.road && x.dir === e.dir && x.ends.includes(e.ends[0]))) continue;
+    out.set([e.road, e.title, e.dir].join("#"), { road: e.road, title: e.title, dir: e.dir, reason: e.reason });
+  }
+  return [...out.values()];
+}
+async function jarticClosures() {
+  try {
+    const { target } = await cachedJson(`${JARTIC}/target.json`, 300);
+    const m = String(target || "").match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+    if (!m) throw new Error("時刻の形が違います");
+    const at = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 9, +m[5]);
+    if (Date.now() - at > 40 * 60e3) throw new Error("情報が古い");
+    const j = await cachedJson(`${JARTIC}/${target}/d/301/A01.json`, 300);
+    if (!Array.isArray(j?.features)) throw new Error("形が変わっています");
+    return { ok: true, at, items: jarticParse(j) };
+  } catch (e) { return { ok: false, error: String(e?.message || e).replace(/https?:\S+/g, "").trim().slice(0, 60), items: [] }; }
+}
 async function sha256hex(t) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t || "")));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -879,6 +914,18 @@ async function hwEvents() {
       }
     }
   }
+  // iHighway に載らない道路は JARTIC から（同じ道路を両方から出すと二重に知らせるので、載る路線は使わない）
+  const jt = await jarticClosures();
+  for (const it of jt.items) {
+    if (IHW_ROADS.has(it.road)) continue;
+    const ends = it.title.split("→").map((x) => x.trim());
+    const k = ["closed", it.road, ends.length === 2 ? [...ends].sort().join("|") : it.title, "J"].join("#");
+    const prev = out.get(k);
+    if (prev) { if (prev.title !== it.title || prev.dir !== it.dir) { if (ends.length === 2) prev.title = `${ends[1]}↔${ends[0]}`; prev.dir = "上下線"; } continue; }
+    out.set(k, { label: "通行止め", road: it.road, title: it.title, dir: it.dir, reason: it.reason });
+  }
+  out.jarticOk = jt.ok;
+  out.jartic = jt;
   return out;
 }
 const hwLine = (e) => `${e.road} ${e.title}${e.dir ? `（${e.dir}）` : ""}${e.reason ? ` ${e.reason}` : ""}`.slice(0, 80);
@@ -888,6 +935,8 @@ async function checkHighway(st, subs, env) {
   const want = await sha256hex(env.HIGHWAY_KEY);
   let ev;
   try { ev = await hwEvents(); } catch (e) { return; }
+  // 読めているかだけを残す（内容は残さない）
+  await st.put("jarticStat", { t: Date.now(), ok: ev.jartic.ok, at: ev.jartic.at || 0, n: ev.jartic.items.length, error: ev.jartic.error || "" });
   for (const [key, rec] of targets) {
     if (rec.hwKeyHash !== want) continue; // 鍵を変えたら、登録し直した端末だけに送る
     const roads = rec.prefs.hwRoads || [];
@@ -904,6 +953,7 @@ async function checkHighway(st, subs, env) {
     const cleared = [];
     for (const k of seen) {
       if (cur.has(k)) { delete miss[k]; continue; }
+      if (k.endsWith("#J") && !ev.jarticOk) continue; // JARTIC が読めないときは「解除」とみなさない
       miss[k] = (miss[k] || 0) + 1;
       if (miss[k] >= 2) { cleared.push(k); delete miss[k]; } // 一瞬消えただけで「解除」と言わないよう、2回続けて無いときだけ
     }
@@ -947,8 +997,14 @@ async function highway(env, request) {
         }
       }
     }
+    const jt = await jarticClosures();
+    const shut = new Set(items.filter((x) => x.cat === "closed").map((x) => x.road));
+    for (const it of jt.items) {
+      if (shut.has(it.road)) continue; // iHighway に同じ道路の通行止めがあれば、そちらに任せる
+      items.push({ cat: "closed", label: HW_CATS.closed[0], lv: 3, road: it.road, title: it.title, dir: it.dir, reason: it.reason, detail: "", src: "JARTIC" });
+    }
     items.sort((x, y) => y.lv - x.lv);
-    return { ok: true, at: Date.now(), area: "北海道", source: "iHighway（NEXCO西日本）", count: items.length, items: items.slice(0, 60) };
+    return { ok: true, at: Date.now(), area: "北海道", source: "iHighway（NEXCO西日本）・JARTIC", jartic: { ok: jt.ok, at: jt.at || 0 }, count: items.length, items: items.slice(0, 60) };
   } catch (e) {
     return { ok: false, error: "高速道路の情報を取得できませんでした" };
   }
@@ -1393,7 +1449,10 @@ async function handle(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const st = store(env);
   const p = url.pathname;
-  if (p === "/" || p === "/api") return json({ ok: true, app: "weather-board-api", what: "天気ボードの通知と観測の記録" });
+  if (p === "/" || p === "/api") {
+    const j = await st.get("jarticStat"); // 読めているかと時刻だけ（内容は出さない）
+    return json({ ok: true, app: "weather-board-api", what: "天気ボードの通知と観測の記録", jartic: j ? { checked: j.t, ok: j.ok, error: j.error } : null }, 200, { "Cache-Control": "no-store" });
+  }
   if (p === "/api/push/key") return json({ ok: true, key: (await vapidKeys(st)).pub });
   if (p === "/api/bundle") return json(await bundle(String(url.searchParams.get("office") || "")), 200, { "Cache-Control": "public, max-age=60" });
   if (p === "/api/traffic") return json(await traffic(), 200, { "Cache-Control": "public, max-age=120" });
