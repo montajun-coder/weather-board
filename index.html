@@ -1799,7 +1799,7 @@
     /* 選択中の地点は、赤い印の代わりに少し大きい赤い点（v22.64） */
     .radar-pin.is-selected .radar-dot::before {width:11px;height:11px;background:#d51b33}
     #radarMap[data-seldot="on"] .r-location {visibility:hidden}
-    .radar-pin.is-here:not(.is-selected) .radar-dot::before {width:12px;height:12px;border-width:2.5px;box-shadow:0 0 0 1px #0f172a99,0 0 0 6px #ffffff8c,0 0 0 8px #1d6fe880}
+    .radar-pin.is-here:not(.is-selected) .radar-dot::before {width:12px;height:12px;border-width:2.5px}
     .radar-pin.is-dot .radar-dot {display:grid}
     .radar-pin.is-dot .radar-temp-pin {visibility:hidden;pointer-events:none}
     #radarMap .radar-pin.is-dot .radar-temp-pin {transform:translate(-50%,calc(-100% - 11px))}
@@ -4008,7 +4008,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.64 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.65 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -11834,7 +11834,7 @@
       if (!showRadarCityPins) {
         if (radarUseGsi && radarStyle === 'blank' && radarLabels) {
           cities.forEach(c => {
-            if (c.id===selectedCityId || c.id==='current_location') return;
+            if (c.id==='current_location' && c.id!==selectedCityId) return;
             const icon = L.divIcon({className:'r-place', html:escapeHtml(c.name), iconSize:null, iconAnchor:[-8,9]});
             L.marker([c.lat,c.lon], {icon, pane:'overlayPane', interactive:false, keyboard:false,
               opacity:radarLabelOpacity()}).addTo(radarPlaceLayer);
@@ -11843,8 +11843,8 @@
       }
 
       const isDark = document.documentElement.classList.contains('dark');
-      // 現在地だけは、気温の表示が「なし」でも青い点で出す（v22.64）
-      cities.filter((c) => showRadarCityPins || (c.id === 'current_location' && c.id !== selectedCityId)).forEach((c) => {
+      // 気温の表示が「なし」でも、現在地は青い点、選択中の地点は赤い点で出す（v22.65。押す・なぞると気温）
+      cities.filter((c) => showRadarCityPins || c.id === 'current_location' || c.id === selectedCityId).forEach((c) => {
         const isHere = c.id === 'current_location';
         const d = weatherDataByCity[c.id];
         const am = amedasLatestByCity[c.id];
@@ -19775,7 +19775,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.64';
+    const BOARD_VERSION = 'v22.65';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

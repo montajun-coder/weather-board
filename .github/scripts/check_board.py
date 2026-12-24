@@ -1405,7 +1405,10 @@ def test_radar(page, width, assets):
         getComputedStyle(radarMap.getPane('radarPrecip')).filter==='none' &&
         getComputedStyle(radarMap.getPane('radarPrecip')).mixBlendMode==='normal'"""),'gray background only')
     expect(loc('#radarMap .r-location span')).to_have_text('札幌')
-    expect(loc('#radarMap .r-location span')).to_be_visible()
+    # 気温の表示が「なし」でも、選択中の地点は赤い点で出し、雲を隠す名前の札は出さない（v22.65）
+    check(page.evaluate("radarPinMode==='off'"),'radar temperatures off')
+    expect(loc('#radarMap .r-location span')).to_be_hidden()
+    expect(loc('#radarMap .radar-pin.is-selected.is-dot .radar-dot')).to_be_visible()
     expect(loc('#radarCard .r-words')).to_contain_text('猛烈')
     expect(loc('[data-radar-preset="gray"]')).to_have_attribute('aria-pressed','true')
     if width==390:
