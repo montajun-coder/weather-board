@@ -1791,6 +1791,21 @@
       font:700 12px/20px system-ui,sans-serif;color:#172339;background:#fffffff0;padding:0 6px;border-radius:5px;box-shadow:0 1px 3px #0003}
     #radarMap[data-labels="off"] .r-location span,#radarMap[data-pins="on"] .r-location span {display:none}
     #radarMap .radar-temp-pin.is-selected {transform:translate(-50%,5px);box-shadow:0 0 0 1px #fff,0 2px 5px #0004}
+    /* 気温ピン：雲に重なるときは点にし、なぞると気温を出す（v22.63） */
+    .radar-pin {position:absolute}
+    .radar-pin .radar-temp-pin {position:absolute;left:0;top:0;width:max-content}
+    .radar-dot {position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);display:none;place-items:center;cursor:pointer}
+    .radar-dot::before {content:'';width:9px;height:9px;border-radius:50%;background:var(--pin);border:2px solid #fff;box-shadow:0 0 0 1px #0f172a99}
+    .radar-pin.is-selected .radar-dot {height:42px;transform:translate(-50%,-75%)}
+    .radar-pin.is-selected .radar-dot::before {display:none}
+    .radar-pin.is-dot .radar-dot {display:grid}
+    .radar-pin.is-dot .radar-temp-pin {visibility:hidden;pointer-events:none}
+    #radarMap .radar-pin.is-dot:not(.is-selected) .radar-temp-pin {transform:translate(-50%,calc(-100% - 11px))}
+    #radarMap .radar-pin.is-dot.is-top:not(.is-selected) .radar-temp-pin {transform:translate(-50%,11px)}
+    .radar-pin-time {display:none;font-weight:500}
+    .radar-pin.is-dot .radar-pin-time {display:inline}
+    .leaflet-marker-icon:focus-visible .radar-pin.is-dot .radar-temp-pin {visibility:visible}
+    @media (hover:hover) { .radar-pin.is-dot:hover .radar-temp-pin {visibility:visible} .radar-pin.is-dot:not(.is-selected):hover .radar-dot::before {transform:scale(1.35)} }
     #radarCard .r-key span:first-child::before {box-shadow:inset 0 0 0 1px #64748b55}
     .r-words {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:start;text-align:center;font-size:11px;line-height:1.2;margin-top:3px;font-weight:650}
     .r-words span:nth-child(2) {grid-column:4}
@@ -2741,7 +2756,7 @@
             <span class="text-slate-500 dark:text-slate-400 font-semibold">表示範囲:</span>
             <button type="button" id="radarViewCityBtn" class="px-2 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900/50 text-sky-800 dark:text-sky-200 font-semibold hover:bg-sky-200 dark:hover:bg-sky-800/60 transition">選択都市</button>
             <button type="button" id="radarViewHokkaidoBtn" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">北海道全体</button>
-            <button type="button" id="radarPinsToggleBtn" aria-pressed="true" class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-semibold hover:bg-emerald-200 dark:hover:bg-emerald-800/60 transition">📍 気温ピン: ON</button>
+            <button type="button" id="radarPinsToggleBtn" class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-semibold hover:bg-emerald-200 dark:hover:bg-emerald-800/60 transition">📍 気温: 自動</button>
             <button type="button" id="radarThunderToggleBtn" aria-pressed="false" title="気象庁 雷ナウキャスト（活動度1〜4）を重ねて表示" class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">⚡ 雷: OFF</button>
           </div>
           <div class="flex items-center gap-2.5 flex-wrap">
@@ -3991,7 +4006,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.62 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.63 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -4443,7 +4458,11 @@
     let radarCityPinsLayer = null;
     let radarPlaceLayer = null;
     let radarRingLayer = null;
-    let showRadarCityPins = initialUiState.showRadarCityPins === true;
+    // 気温ピンの出し方：auto=雲に重なったら点 / dot=点だけ / tag=いつも札 / off=なし（v22.63。前の版の ON は auto として引き継ぐ）
+    const RADAR_PIN_MODES = { auto: '自動', dot: '点だけ', tag: 'いつも札', off: 'なし' };
+    const radarPinModeOf = (o) => Object.hasOwn(RADAR_PIN_MODES, String(o.radarPinMode)) ? o.radarPinMode : o.showRadarCityPins === true ? 'auto' : 'off';
+    let radarPinMode = radarPinModeOf(initialUiState);
+    let showRadarCityPins = radarPinMode !== 'off';
     let radarFrames = [];
     let radarHost = '';
     let {radarStyle, radarLevels, radarOpacity, radarLabels, radarInk, radarOutline, radarRings} = radarPreferences(initialUiState);
@@ -4766,7 +4785,7 @@
           radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, periodView, tenTrendOpen, sceneMotion, boardPrefs,
           radarSpeedMs,
           autoRefreshEnabled,
-          showRadarCityPins,
+          showRadarCityPins, radarPinMode,
           simpleMode
         }));
       } catch (e) {}
@@ -4997,14 +5016,11 @@
     function syncRadarPinsToggleBtn() {
       const btn = document.getElementById('radarPinsToggleBtn');
       if (!btn) return;
-      btn.setAttribute('aria-pressed', showRadarCityPins ? 'true' : 'false');
-      if (showRadarCityPins) {
-        btn.textContent = '📍 気温ピン: ON';
-        btn.className = 'px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-semibold hover:bg-emerald-200 dark:hover:bg-emerald-800/60 transition';
-      } else {
-        btn.textContent = '📍 気温ピン: OFF';
-        btn.className = 'px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition';
-      }
+      btn.textContent = `📍 気温: ${RADAR_PIN_MODES[radarPinMode]}`;
+      btn.title = '押すたびに 自動 → 点だけ → いつも札 → なし。自動は、雨雲・雪雲に重なった札だけを点にします（点をなぞる・押すと気温が出ます）';
+      btn.className = showRadarCityPins
+        ? 'px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 font-semibold hover:bg-emerald-200 dark:hover:bg-emerald-800/60 transition'
+        : 'px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition';
     }
 
     function syncRadarSpeedButtons() {
@@ -11765,6 +11781,7 @@
         ringPane.style.pointerEvents = 'none';
         radarRingLayer = L.layerGroup().addTo(radarMap);
         radarMap.on('zoomend',renderRadarRings);
+        radarMap.on('zoomend moveend resize', queueRadarPins);
         radarMap.createPane('radarCityPins');
         radarMap.getPane('radarCityPins').style.zIndex = 620;
         radarPlaceLayer = L.layerGroup().addTo(radarMap);
@@ -11809,6 +11826,7 @@
       if (!radarMap || !radarCityPinsLayer) return;
       radarMap.getContainer().dataset.pins = showRadarCityPins?'on':'off';
       radarCityPinsLayer.clearLayers();
+      radarPinItems = [];
       radarPlaceLayer.clearLayers();
       if (!showRadarCityPins) {
         if (radarUseGsi && radarStyle === 'blank' && radarLabels) {
@@ -11846,9 +11864,12 @@
 
         const shortName = c.name.replace(/(都|道|府|県|市|町|村)$/, '') || c.name;
         const tempTxt = tempVal !== null ? `${tempVal.toFixed(1)}℃` : '--';
+        // 気温は観測の値で、表示中の雲の時刻とは別。なぞったときと吹き出しには、いつの値かを添える
+        const when = tempVal === null ? '' : am && am.temp != null ? `${escapeHtml(am.timeStr || '')} 観測` : 'モデル';
+        const dot = bg.startsWith('rgba') ? (isDark ? '#0f172a' : '#475569') : bg;
         const icon = L.divIcon({
           className: '',
-          html: `<div class="radar-temp-pin ${isSel ? 'is-selected' : ''}" style="background:${bg};color:${fg};"><span>${escapeHtml(shortName)}</span><span>${tempTxt}</span></div>`,
+          html: `<div class="radar-pin ${isSel ? 'is-selected' : ''}" style="--pin:${dot}"><i class="radar-dot"></i><div class="radar-temp-pin ${isSel ? 'is-selected' : ''}" style="background:${bg};color:${fg};"><span>${escapeHtml(shortName)}</span><span>${tempTxt}</span><span class="radar-pin-time">${when}</span></div></div>`,
           iconSize: [0, 0],
           iconAnchor: [0, 0]
         });
@@ -11857,7 +11878,8 @@
         popupDiv.className = 'text-xs space-y-1.5 min-w-[140px]';
         popupDiv.innerHTML = `
           <div class="font-bold text-slate-900">${escapeHtml(c.name)} ${weatherSymbol(wInfo,23)}</div>
-          <div class="text-slate-600">現在：<strong>${tempTxt}</strong>（${escapeHtml(wInfo.label)}）</div>
+          <div class="text-slate-600">気温：<strong>${tempTxt}</strong>${when ? `（${when}）` : ''}</div>
+          <div class="text-slate-600">天気：${escapeHtml(wInfo.label)}</div>
           ${windVal !== null ? `<div class="text-slate-500">風速：${windVal.toFixed(1)} m/s</div>` : ''}
         `;
         if (!isSel) {
@@ -11874,12 +11896,72 @@
           popupDiv.appendChild(swBtn);
         }
 
-        L.marker([c.lat, c.lon], {
+        const marker = L.marker([c.lat, c.lon], {
           pane: 'radarCityPins',
           icon,
+          riseOnHover: true,
           zIndexOffset: isSel ? 500 : 100
         }).bindPopup(popupDiv).addTo(radarCityPinsLayer);
+        const el = marker.getElement();
+        if (el) {
+          el.setAttribute('aria-label', `${c.name} 気温 ${tempTxt}`);
+          radarPinItems.push({ el: el.querySelector('.radar-pin'), tag: el.querySelector('.radar-temp-pin'), at: [c.lat, c.lon], isSel });
+        }
       });
+      layoutRadarPins();
+    }
+
+    // 表示中の雨雲の画像で、枠の中に降水のある割合。画像を読めないとき（海外など）は null
+    function radarWetShare(box, tiles) {
+      let wet = 0, all = 0;
+      for (const { canvas, r } of tiles) {
+        const x0 = Math.max(box.l, r.left), x1 = Math.min(box.r, r.right), y0 = Math.max(box.t, r.top), y1 = Math.min(box.b, r.bottom);
+        if (x1 <= x0 || y1 <= y0 || !r.width || !r.height) continue;
+        const kx = canvas.width / r.width, ky = canvas.height / r.height;
+        const sx = Math.min(canvas.width - 1, Math.floor((x0 - r.left) * kx)), sy = Math.min(canvas.height - 1, Math.floor((y0 - r.top) * ky));
+        const w = Math.max(1, Math.min(canvas.width - sx, Math.ceil((x1 - x0) * kx))), h = Math.max(1, Math.min(canvas.height - sy, Math.ceil((y1 - y0) * ky)));
+        let p;
+        try { p = canvas.getContext('2d', { willReadFrequently: true }).getImageData(sx, sy, w, h).data; } catch (e) { return null; }
+        let n = 0;
+        for (let i = 3; i < p.length; i += 4) if (p[i]) n++;
+        // 面積（画面の大きさ）で重みをつけて、画像の継ぎ目でも割合が合うようにする
+        const area = (x1 - x0) * (y1 - y0);
+        wet += area * n / (w * h); all += area;
+      }
+      return all ? wet / all : 0;
+    }
+
+    // 気温の札と点の切り替え。札は選択中の地点から順に置き、雲・ほかの札・距離円の数字・地図の上のボタンに重なる分を点にする
+    let radarPinItems = [], radarPinFrame = 0;
+    function layoutRadarPins() {
+      if (!radarMap || !radarPinItems.length) return;
+      const home = radarMap.getContainer().getBoundingClientRect();
+      if (!home.width) return;
+      const auto = radarPinMode === 'auto';
+      const tiles = auto && radarOverlayLayer && radarOpacity > 0
+        ? [...(radarOverlayLayer.getContainer()?.querySelectorAll('canvas') || [])].filter((c) => radarSources.has(c)).map((canvas) => ({ canvas, r: canvas.getBoundingClientRect() })) : [];
+      const taken = auto ? [...document.querySelectorAll('#radarMap .r-km span,#radarClock,#radarRingsBtn,#radarResetBtn,#radarMap .leaflet-control-zoom')].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }) : [];
+      const km = taken.length;
+      for (const it of [...radarPinItems].sort((a, b) => b.isSel - a.isSel)) {
+        const p = radarMap.latLngToContainerPoint(it.at), was = it.el.classList.contains('is-dot');
+        it.el.classList.toggle('is-top', p.y < 42);
+        let dot = radarPinMode === 'dot';
+        if (auto) {
+          it.el.classList.remove('is-dot');
+          const w = it.tag.offsetWidth, h = it.tag.offsetHeight, x = home.left + p.x, y = home.top + p.y + (it.isSel ? 5 + h / 2 : 0);
+          const box = { l: x - w / 2 - 2, r: x + w / 2 + 2, t: y - h / 2 - 2, b: y + h / 2 + 2 };
+          const share = tiles.length ? radarWetShare(box, tiles) : 0;
+          // 境目で札と点がちらつかないよう、点になる割合と札に戻る割合を分ける
+          dot = share !== null && share >= (was ? 0.02 : 0.06);
+          if (!dot) dot = taken.some((q, i) => (i >= km || !it.isSel) && box.l < q.r && box.r > q.l && box.t < q.b && box.b > q.t);
+          if (!dot) taken.push(box);
+        }
+        it.el.classList.toggle('is-dot', dot);
+      }
+    }
+    function queueRadarPins() {
+      if (radarPinFrame) return;
+      radarPinFrame = requestAnimationFrame(() => { radarPinFrame = 0; layoutRadarPins(); });
     }
 
     function updateRadarBaseLayer() {
@@ -12196,6 +12278,7 @@
           attribution: 'Radar &copy; RainViewer'
         });
       }
+      layer.on('load', () => { if (layer === radarOverlayLayer) queueRadarPins(); });
       layer.addTo(radarMap);
       radarFrameLayers[idx] = layer;
       return layer;
@@ -12212,6 +12295,7 @@
       if (layer) layer.setOpacity(radarOpacity);
       radarOverlayLayer = layer;
       syncRadarInk();
+      queueRadarPins();
 
       // 高解像度画像と描画用キャンバスを全時刻分保持しない。
       if (isJma) {
@@ -12291,7 +12375,7 @@
         radarOpacity, radarStyle, radarLevels, radarLabels, radarInk, radarOutline, radarRings, metPrefs, snowLimit, hourList, periodView, tenTrendOpen, sceneMotion, boardPrefs,
         radarSpeedMs,
         autoRefreshEnabled,
-        showRadarCityPins,
+        showRadarCityPins, radarPinMode,
         simpleMode,
         cities,
         roadLiveCameras,
@@ -12406,7 +12490,8 @@
           setAutoRefresh(parsed.autoRefreshEnabled, false);
         }
         if (typeof parsed.showRadarCityPins === 'boolean') {
-          showRadarCityPins = parsed.showRadarCityPins;
+          radarPinMode = radarPinModeOf(parsed);
+          showRadarCityPins = radarPinMode !== 'off';
           syncRadarPinsToggleBtn();
           if (radarMap) renderRadarCityPins();
         }
@@ -19683,7 +19768,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.62';
+    const BOARD_VERSION = 'v22.63';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -19700,7 +19785,9 @@
     document.getElementById('radarThunderToggleBtn').addEventListener('click', () => setRadarThunder(!radarThunderOn));
     updateThunderToggleUI();
     document.getElementById('radarPinsToggleBtn').addEventListener('click', () => {
-      showRadarCityPins = !showRadarCityPins;
+      const modes = Object.keys(RADAR_PIN_MODES);
+      radarPinMode = modes[(modes.indexOf(radarPinMode) + 1) % modes.length];
+      showRadarCityPins = radarPinMode !== 'off';
       saveUiState();
       syncRadarPinsToggleBtn();
       renderRadarCityPins();
@@ -19832,6 +19919,7 @@
     document.getElementById('radarRingsBtn').addEventListener('click', () => {
       radarRings = !radarRings;
       renderRadarRings();
+      queueRadarPins();
       saveUiState();
     });
     document.getElementById('radarOutline').addEventListener('change', e => {
@@ -19864,6 +19952,7 @@
         } else {
           radarOpacity = value;
           if (radarOverlayLayer) radarOverlayLayer.setOpacity(value);
+          queueRadarPins();
         }
         syncRadarDisplay();
       });

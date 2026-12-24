@@ -1534,6 +1534,13 @@ def test_radar(page, width, assets):
     }""")
     check(got=={'first':True,'fast':11,'overStop':True,'over':10,'plainStop':False,'plain':10},f'radar wheel {got}')
     check(page.locator('#radarResetBtn').count()==1,'radar reset button')
+    # 気温ピン：札の枠に重なる雨雲の割合（画像の左半分だけ降水）と、前の版の ON/OFF の引き継ぎ（v22.63）
+    got=page.evaluate("""() => {
+      const canvas=document.createElement('canvas'); canvas.width=canvas.height=256; const g=canvas.getContext('2d'); g.fillStyle='#a0d2ff'; g.fillRect(0,0,128,256);
+      const r={left:100,right:356,top:0,bottom:256,width:256,height:256}, f=(l,rr)=>Math.round(radarWetShare({l,r:rr,t:10,b:30},[{canvas,r}])*100);
+      return [f(120,200),f(188,268),f(260,340),f(0,90),radarPinModeOf({showRadarCityPins:true}),radarPinModeOf({}),radarPinModeOf({showRadarCityPins:true,radarPinMode:'tag'}),radarPinModeOf({radarPinMode:'toString'})];
+    }""")
+    check(got==[100,50,0,0,'auto','off','tag','off'],f'radar temperature pins {got}')
     print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
 
 
