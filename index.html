@@ -1796,16 +1796,18 @@
     .radar-pin .radar-temp-pin {position:absolute;left:0;top:0;width:max-content}
     .radar-dot {position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);display:none;place-items:center;cursor:pointer}
     .radar-dot::before {content:'';width:9px;height:9px;border-radius:50%;background:var(--pin);border:2px solid #fff;box-shadow:0 0 0 1px #0f172a99}
-    .radar-pin.is-selected .radar-dot {height:42px;transform:translate(-50%,-75%)}
-    .radar-pin.is-selected .radar-dot::before {display:none}
+    /* 選択中の地点は、赤い印の代わりに少し大きい赤い点（v22.64） */
+    .radar-pin.is-selected .radar-dot::before {width:11px;height:11px;background:#d51b33}
+    #radarMap[data-seldot="on"] .r-location {visibility:hidden}
+    .radar-pin.is-here:not(.is-selected) .radar-dot::before {width:12px;height:12px;border-width:2.5px;box-shadow:0 0 0 1px #0f172a99,0 0 0 6px #ffffff8c,0 0 0 8px #1d6fe880}
     .radar-pin.is-dot .radar-dot {display:grid}
     .radar-pin.is-dot .radar-temp-pin {visibility:hidden;pointer-events:none}
-    #radarMap .radar-pin.is-dot:not(.is-selected) .radar-temp-pin {transform:translate(-50%,calc(-100% - 11px))}
-    #radarMap .radar-pin.is-dot.is-top:not(.is-selected) .radar-temp-pin {transform:translate(-50%,11px)}
+    #radarMap .radar-pin.is-dot .radar-temp-pin {transform:translate(-50%,calc(-100% - 11px))}
+    #radarMap .radar-pin.is-dot.is-top .radar-temp-pin {transform:translate(-50%,11px)}
     .radar-pin-time {display:none;font-weight:500}
     .radar-pin.is-dot .radar-pin-time {display:inline}
     .leaflet-marker-icon:focus-visible .radar-pin.is-dot .radar-temp-pin {visibility:visible}
-    @media (hover:hover) { .radar-pin.is-dot:hover .radar-temp-pin {visibility:visible} .radar-pin.is-dot:not(.is-selected):hover .radar-dot::before {transform:scale(1.35)} }
+    @media (hover:hover) { .radar-pin.is-dot:hover .radar-temp-pin {visibility:visible} .radar-pin.is-dot:hover .radar-dot::before {transform:scale(1.35)} }
     #radarCard .r-key span:first-child::before {box-shadow:inset 0 0 0 1px #64748b55}
     .r-words {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:start;text-align:center;font-size:11px;line-height:1.2;margin-top:3px;font-weight:650}
     .r-words span:nth-child(2) {grid-column:4}
@@ -4006,7 +4008,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.63 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.64 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -11825,23 +11827,25 @@
     function renderRadarCityPins() {
       if (!radarMap || !radarCityPinsLayer) return;
       radarMap.getContainer().dataset.pins = showRadarCityPins?'on':'off';
+      radarMap.getContainer().dataset.seldot = 'off';
       radarCityPinsLayer.clearLayers();
       radarPinItems = [];
       radarPlaceLayer.clearLayers();
       if (!showRadarCityPins) {
         if (radarUseGsi && radarStyle === 'blank' && radarLabels) {
           cities.forEach(c => {
-            if (c.id===selectedCityId) return;
+            if (c.id===selectedCityId || c.id==='current_location') return;
             const icon = L.divIcon({className:'r-place', html:escapeHtml(c.name), iconSize:null, iconAnchor:[-8,9]});
             L.marker([c.lat,c.lon], {icon, pane:'overlayPane', interactive:false, keyboard:false,
               opacity:radarLabelOpacity()}).addTo(radarPlaceLayer);
           });
         }
-        return;
       }
 
       const isDark = document.documentElement.classList.contains('dark');
-      cities.forEach((c) => {
+      // 現在地だけは、気温の表示が「なし」でも青い点で出す（v22.64）
+      cities.filter((c) => showRadarCityPins || (c.id === 'current_location' && c.id !== selectedCityId)).forEach((c) => {
+        const isHere = c.id === 'current_location';
         const d = weatherDataByCity[c.id];
         const am = amedasLatestByCity[c.id];
         const tempVal = (am && am.temp != null) ? Number(am.temp) : (d?.current?.temperature_2m != null ? Number(d.current.temperature_2m) : null);
@@ -11862,14 +11866,14 @@
           fg = '#ffffff';
         }
 
-        const shortName = c.name.replace(/(都|道|府|県|市|町|村)$/, '') || c.name;
+        const shortName = isHere ? `📍${c.areaShort || c.name}` : c.name.replace(/(都|道|府|県|市|町|村)$/, '') || c.name;
         const tempTxt = tempVal !== null ? `${tempVal.toFixed(1)}℃` : '--';
         // 気温は観測の値で、表示中の雲の時刻とは別。なぞったときと吹き出しには、いつの値かを添える
         const when = tempVal === null ? '' : am && am.temp != null ? `${escapeHtml(am.timeStr || '')} 観測` : 'モデル';
-        const dot = bg.startsWith('rgba') ? (isDark ? '#0f172a' : '#475569') : bg;
+        const dot = isHere ? '#1d6fe8' : bg.startsWith('rgba') ? (isDark ? '#0f172a' : '#475569') : bg;
         const icon = L.divIcon({
           className: '',
-          html: `<div class="radar-pin ${isSel ? 'is-selected' : ''}" style="--pin:${dot}"><i class="radar-dot"></i><div class="radar-temp-pin ${isSel ? 'is-selected' : ''}" style="background:${bg};color:${fg};"><span>${escapeHtml(shortName)}</span><span>${tempTxt}</span><span class="radar-pin-time">${when}</span></div></div>`,
+          html: `<div class="radar-pin ${isSel ? 'is-selected' : ''} ${isHere ? 'is-here' : ''}" style="--pin:${dot}"><i class="radar-dot"></i><div class="radar-temp-pin ${isSel ? 'is-selected' : ''}" style="background:${bg};color:${fg};"><span>${escapeHtml(shortName)}</span><span>${tempTxt}</span><span class="radar-pin-time">${when}</span></div></div>`,
           iconSize: [0, 0],
           iconAnchor: [0, 0]
         });
@@ -11877,10 +11881,11 @@
         const popupDiv = document.createElement('div');
         popupDiv.className = 'text-xs space-y-1.5 min-w-[140px]';
         popupDiv.innerHTML = `
-          <div class="font-bold text-slate-900">${escapeHtml(c.name)} ${weatherSymbol(wInfo,23)}</div>
+          <div class="font-bold text-slate-900">${escapeHtml(isHere && c.areaName ? `現在地（${c.areaName}）` : c.name)} ${weatherSymbol(wInfo,23)}</div>
           <div class="text-slate-600">気温：<strong>${tempTxt}</strong>${when ? `（${when}）` : ''}</div>
           <div class="text-slate-600">天気：${escapeHtml(wInfo.label)}</div>
           ${windVal !== null ? `<div class="text-slate-500">風速：${windVal.toFixed(1)} m/s</div>` : ''}
+          ${isHere && Number.isFinite(c.fixedAt) ? `<div class="text-slate-500">位置の取得：${new Date(c.fixedAt).getMonth() + 1}/${new Date(c.fixedAt).getDate()} ${fmtClock(new Date(c.fixedAt))}</div>` : ''}
         `;
         if (!isSel) {
           const swBtn = document.createElement('button');
@@ -11900,7 +11905,7 @@
           pane: 'radarCityPins',
           icon,
           riseOnHover: true,
-          zIndexOffset: isSel ? 500 : 100
+          zIndexOffset: isHere && !isSel ? 900 : isSel ? 500 : 100
         }).bindPopup(popupDiv).addTo(radarCityPinsLayer);
         const el = marker.getElement();
         if (el) {
@@ -11945,11 +11950,12 @@
       for (const it of [...radarPinItems].sort((a, b) => b.isSel - a.isSel)) {
         const p = radarMap.latLngToContainerPoint(it.at), was = it.el.classList.contains('is-dot');
         it.el.classList.toggle('is-top', p.y < 42);
-        let dot = radarPinMode === 'dot';
+        let dot = radarPinMode === 'dot' || radarPinMode === 'off';
         if (auto) {
           it.el.classList.remove('is-dot');
           const w = it.tag.offsetWidth, h = it.tag.offsetHeight, x = home.left + p.x, y = home.top + p.y + (it.isSel ? 5 + h / 2 : 0);
-          const box = { l: x - w / 2 - 2, r: x + w / 2 + 2, t: y - h / 2 - 2, b: y + h / 2 + 2 };
+          // 選択中の地点は、札の上に立つ赤い印の分も含める
+          const box = { l: x - w / 2 - 2, r: x + w / 2 + 2, t: it.isSel ? home.top + p.y - 26 : y - h / 2 - 2, b: y + h / 2 + 2 };
           const share = tiles.length ? radarWetShare(box, tiles) : 0;
           // 境目で札と点がちらつかないよう、点になる割合と札に戻る割合を分ける
           dot = share !== null && share >= (was ? 0.02 : 0.06);
@@ -11957,6 +11963,7 @@
           if (!dot) taken.push(box);
         }
         it.el.classList.toggle('is-dot', dot);
+        if (it.isSel) radarMap.getContainer().dataset.seldot = dot ? 'on' : 'off';
       }
     }
     function queueRadarPins() {
@@ -19768,7 +19775,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.63';
+    const BOARD_VERSION = 'v22.64';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
