@@ -1538,6 +1538,12 @@ def test_radar(page, width, assets):
     }""")
     check(got=={'first':True,'fast':11,'overStop':True,'over':10,'plainStop':False,'plain':10},f'radar wheel {got}')
     check(page.locator('#radarResetBtn').count()==1,'radar reset button')
+    # 気温の判定：使った値を先に、比べる値を「別の予想」として後に書く（v22.69）
+    got=page.evaluate("""() => {
+      const th=loadWorkThresholds(), f=(...a)=>wxCheckTemp('気温',...a).margin;
+      return [f(-5,-3,th,'気象庁「札幌」の予想',[-9,-4]),f(-5,-3,th,'気象庁「札幌」の予想',[-5,-3]),f(-5,-3,th,'',[-5,-3]),f(-5,-3,th,'気象庁の気温の予想地点「帯広」が約45km離れているため、モデルの気温で判定',[-5,-3])];
+    }""")
+    check(got==['判定は気象庁「札幌」の予想・別の予想：モデルは -9.0〜-4.0℃','判定は気象庁「札幌」の予想','判定はモデルの気温','判定はモデルの気温（気象庁の気温の予想地点「帯広」が約45km離れているため）'],f'temperature source wording {got}')
     # 気温ピン：札の枠に重なる雨雲の割合（画像の左半分だけ降水）と、前の版の ON/OFF の引き継ぎ（v22.63）
     got=page.evaluate("""() => {
       const canvas=document.createElement('canvas'); canvas.width=canvas.height=256; const g=canvas.getContext('2d'); g.fillStyle='#a0d2ff'; g.fillRect(0,0,128,256);

@@ -4000,7 +4000,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.68 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.69 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -7104,8 +7104,8 @@
       if (curIdx < 0) curIdx = Math.min(24, Math.max(0, times.length - 1));
 
       const whenTxt = (t) => (curIso && String(t).slice(0, 10) > curIso.slice(0, 10) ? '明日' : '') + fmtTimeOnly(t);
-      // 判定はモデルの気温（安全側）。気象庁の予想の最低も並べて、どちらの値か分かるようにする
-      const srcNote = Number.isFinite(jmaLow) ? `（モデル。気象庁の予想は最低${jmaLow}℃）` : '（モデル）';
+      // 判定に使った値を先に、比べる値を「別の予想」として後に書く（v22.69。現場タブと同じ書き方）
+      const srcNote = Number.isFinite(jmaLow) ? `（判定はモデルの気温。別の予想：気象庁は最低${jmaLow}℃）` : '（判定はモデルの気温）';
 
       // 1. ブラックアイスバーン（再凍結）判定
       let pastMaxTemp = -Infinity;
@@ -7178,7 +7178,7 @@
           level: 'low',
           badge: '低（乾燥傾向）',
           badgeCls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200',
-          text: `今後 ${futureMinTemp.toFixed(1)}℃まで冷えますが、直近の降水・融雪は少なめ。日陰や吹き溜まりの残氷のみ注意。`
+          text: `今後 ${futureMinTemp.toFixed(1)}℃まで冷えますが${srcNote}、直近の降水・融雪は少なめ。日陰や吹き溜まりの残氷のみ注意。`
         };
       } else {
         ice = {
@@ -7186,7 +7186,7 @@
           badge: '低',
           badgeCls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200',
           text: Number.isFinite(futureMinTemp)
-            ? `今後15時間の最低気温は ${futureMinTemp.toFixed(1)}℃予想で、再凍結リスクは低めです。`
+            ? `今後15時間の最低気温は ${futureMinTemp.toFixed(1)}℃の予想${srcNote}で、再凍結リスクは低めです。`
             : '再凍結リスクは低めです。'
         };
       }
@@ -15126,8 +15126,10 @@
       const value = Number.isFinite(lo) && Number.isFinite(hi) && lo !== hi ? `${wxFmt(lo, '')}〜${wxFmt(hi, '℃')}` : wxFmt(Number.isFinite(lo) ? lo : hi, '℃');
       // モデルの値と3℃以上違うときは、参考として並べて出す
       const far = model && [[lo, model[0]], [hi, model[1]]].some(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) >= 3);
-      const mTxt = far ? `参考：モデルは ${model[0] === model[1] ? '' : wxFmt(model[0], '') + '〜'}${wxFmt(model[1], '℃')}` : '';
-      const margin = [cold ? '寒さ：防寒・凍結に注意' : hot ? '暑さ：熱中症対策の対象（休憩・水分）' : '', note, mTxt].filter(Boolean).join('・');
+      const mTxt = far ? `別の予想：モデルは ${model[0] === model[1] ? '' : wxFmt(model[0], '') + '〜'}${wxFmt(model[1], '℃')}` : '';
+      // どちらの気温で判定したかを先に書く（v22.69）
+      const src = !note ? '判定はモデルの気温' : /モデルの気温で判定$/.test(note) ? `判定はモデルの気温（${note.replace(/、?モデルの気温で判定$/, '')}）` : `判定は${note}`;
+      const margin = [cold ? '寒さ：防寒・凍結に注意' : hot ? '暑さ：熱中症対策の対象（休憩・水分）' : '', src, mTxt].filter(Boolean).join('・');
       return { label, value, parts, level: cold || hot ? 'caution' : 'ok', margin };
     }
     function wxCheckWbgt(label, v, th, src) {
@@ -19770,7 +19772,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.68';
+    const BOARD_VERSION = 'v22.69';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
