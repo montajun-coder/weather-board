@@ -1538,6 +1538,14 @@ def test_radar(page, width, assets):
     }""")
     check(got=={'first':True,'fast':11,'overStop':True,'over':10,'plainStop':False,'plain':10},f'radar wheel {got}')
     check(page.locator('#radarResetBtn').count()==1,'radar reset button')
+    # 路面凍結：モデルと気象庁の低いほうで判定する（v22.70）
+    got=page.evaluate("""() => {
+      const f=(low,jl,wet=0.5)=>{const t=[],T=[],P=[],Z=[],Q=[];for(let i=0;i<72;i++){t.push(new Date(Date.UTC(2026,11,24,i)).toISOString().slice(0,16));T.push(i<=40?3:low);P.push(i>30&&i<38?wet:0);Z.push(0);Q.push(1010)}
+        const r=evaluateWinterAndPressureConditions({current:{time:t[40]},hourly:{time:t,temperature_2m:T,precipitation:P,snowfall:Z,snow_depth:Z,pressure_msl:Q}},3,0,null,jl).ice;return r.level+'/'+r.src+'/'+/判定は気象庁/.test(r.text)};
+      const j=(v)=>({v,when:'明日の朝'});
+      return [f(2.5,j(-1)),f(0.8,j(-3)),f(-2,j(1)),f(2.5,null),f(2.5,j(4)),f(2.5,j(-1),0)];
+    }""")
+    check(got==['high/気象庁＋実測/true','high/気象庁＋実測/true','high/モデル＋実測/false','low/モデル＋実測/false','low/モデル＋実測/false','low/気象庁＋実測/true'],f'ice by the lower forecast {got}')
     # 気温の判定：使った値を先に、比べる値を「別の予想」として後に書く（v22.69）
     got=page.evaluate("""() => {
       const th=loadWorkThresholds(), f=(...a)=>wxCheckTemp('気温',...a).margin;

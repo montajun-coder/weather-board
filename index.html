@@ -4000,7 +4000,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.69 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.70 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -7104,8 +7104,6 @@
       if (curIdx < 0) curIdx = Math.min(24, Math.max(0, times.length - 1));
 
       const whenTxt = (t) => (curIso && String(t).slice(0, 10) > curIso.slice(0, 10) ? '明日' : '') + fmtTimeOnly(t);
-      // 判定に使った値を先に、比べる値を「別の予想」として後に書く（v22.69。現場タブと同じ書き方）
-      const srcNote = Number.isFinite(jmaLow) ? `（判定はモデルの気温。別の予想：気象庁は最低${jmaLow}℃）` : '（判定はモデルの気温）';
 
       // 1. ブラックアイスバーン（再凍結）判定
       let pastMaxTemp = -Infinity;
@@ -7138,6 +7136,14 @@
         if (Number.isFinite(p)) futurePrecipSum += p;
       }
 
+      // 凍結はモデルと気象庁の、低いほうの予想で判定する（v22.70。片方だけだと、もう一方の氷点下を見落とすため）。
+      // 判定に使った値を先に、比べる値を「別の予想」として後に書く
+      const jl = jmaLow && Number.isFinite(jmaLow.v) ? jmaLow : null, modelMin = futureMinTemp;
+      const byJma = !!jl && jl.v < modelMin;
+      if (byJma) { futureMinTemp = jl.v; futureMinTime = jl.when; } else if (futureMinTime) futureMinTime += '頃';
+      const srcNote = byJma ? `（判定は気象庁の予想${Number.isFinite(modelMin) ? `。別の予想：モデルは最低${modelMin.toFixed(1)}℃` : ''}）`
+        : jl ? `（判定はモデルの気温。別の予想：気象庁は最低${jl.v.toFixed(1)}℃）` : '（判定はモデルの気温）';
+
       // 過去側はアメダス実測が直近6時間以上あれば実測で置き換え（積雪深の減少＝融雪の指標として加味）
       let pastSrcLabel = '直近12h';
       let obsMelt = false;
@@ -7162,7 +7168,7 @@
           level: 'high',
           badge: '警戒（再凍結）',
           badgeCls: 'bg-rose-600 text-white',
-          text: `${pastSrcLabel}最高 ${pastMaxTemp.toFixed(1)}℃・湿潤/融雪あり${meltNote} → ${futureMinTime}頃に ${futureMinTemp.toFixed(1)}℃の予想${srcNote}。橋・日陰のブラックアイスバーンに厳重注意。`
+          text: `${pastSrcLabel}最高 ${pastMaxTemp.toFixed(1)}℃・湿潤/融雪あり${meltNote} → ${futureMinTime}に ${futureMinTemp.toFixed(1)}℃の予想${srcNote}。橋・日陰のブラックアイスバーンに厳重注意。`
         };
       } else if ((hasThawOrWet && futureMinTemp <= 1.5) || isCurrentlyFreezingWet) {
         ice = {
@@ -7170,7 +7176,7 @@
           badge: '注意',
           badgeCls: 'bg-amber-400 text-slate-900',
           text: Number.isFinite(futureMinTemp)
-            ? `${pastSrcLabel}最高 ${Number.isFinite(pastMaxTemp) ? pastMaxTemp.toFixed(1) : '--'}℃${meltNote}。路面が濡れやすく、${futureMinTime}頃に ${futureMinTemp.toFixed(1)}℃まで冷える見込み${srcNote}。夜間・早朝の凍結に注意。`
+            ? `${pastSrcLabel}最高 ${Number.isFinite(pastMaxTemp) ? pastMaxTemp.toFixed(1) : '--'}℃${meltNote}。路面が濡れやすく、${futureMinTime}に ${futureMinTemp.toFixed(1)}℃まで冷える見込み${srcNote}。夜間・早朝の凍結に注意。`
             : '気温が0℃前後で路面が濡れているため凍結に注意してください。'
         };
       } else if (futureMinTemp <= 0.0) {
@@ -7190,6 +7196,8 @@
             : '再凍結リスクは低めです。'
         };
       }
+
+      ice.src = `${byJma ? '気象庁' : 'モデル'}＋実測`;
 
       // 2. 今夜〜明朝の降雪量判定（21時〜翌朝7時：10時間積算）
       const curHour = curIso ? Number(curIso.slice(11, 13)) : 12;
@@ -7912,13 +7920,13 @@
       if (!box) return;
       const items = [];
       const add = (rank, lv, ico, title, text, src) => items.push({ rank, lv, ico, title, text, src });
-      if (assess?.ice?.level === 'high') add(10, 'high', '🧊', 'ブラックアイスバーン（再凍結）に警戒', assess.ice.text, 'モデル＋実測');
+      if (assess?.ice?.level === 'high') add(10, 'high', '🧊', 'ブラックアイスバーン（再凍結）に警戒', assess.ice.text, assess.ice.src);
       if (assess?.pressure?.level === 'high') add(20, 'high', '🌀', '気圧が急に下がります', assess.pressure.text, 'モデル');
       const ns = assess?.nightSnow;
       if (ns && (ns.level === 'high' || ns.level === 'mid' || ns.cm >= 5)) add(30, ns.level === 'high' ? 'high' : 'mid', '🌨️', `今夜〜明朝の降雪 ${fmtNum(ns.cm, 1)}cm`, ns.text, 'モデル');
       else if (Number.isFinite(todaySnow) && todaySnow >= 5) add(31, 'mid', '☃️', `今日の降雪 ${fmtNum(todaySnow, 1)}cm`, '', 'モデル');
       if (Number.isFinite(wind) && wind >= 10) add(40, wind >= 15 ? 'high' : 'mid', '💨', `強い風 ${fmtNum(wind, 1)}m/s`, '外での作業や運転に注意', 'アメダス');
-      if (assess?.ice?.level === 'mid') add(50, 'mid', '❄️', '路面凍結に注意', assess.ice.text, 'モデル＋実測');
+      if (assess?.ice?.level === 'mid') add(50, 'mid', '❄️', '路面凍結に注意', assess.ice.text, assess.ice.src);
       if (assess?.pressure?.level === 'mid') add(60, 'mid', '🌀', '気圧が下がります', assess.pressure.text, 'モデル');
       items.sort((a, b) => a.rank - b.rank);
       const row = (it) => `<div class="ta-item" data-lv="${it.lv}" tabindex="0" title="${escapeHtml(it.text || '')}"><span class="ta-ico" aria-hidden="true">${it.ico}</span><div><div class="ta-title">${escapeHtml(it.title)}${it.src ? `<span class="ta-src">（${escapeHtml(it.src)}）</span>` : ''}</div>${it.text ? `<div class="ta-text">${escapeHtml(it.text)}</div>` : ''}</div></div>`;
@@ -14951,20 +14959,25 @@
       if (hits === 1 && !/から|まで/.test(head) && (m = head.match(new RegExp('^(?:くもり|晴れ)' + word + wet)))) return span(m[1], m[1], m[1]);
       return all;
     }
-    // これから15時間の、気象庁の予想気温の最低（3時間ごとの値と、明日の朝の最低）
+    // これから15時間の、気象庁の予想気温の最低（3時間ごとの値と、朝の最低）。{ v, when }。
+    // 予想地点が30kmより遠いときは使わず、標高差が50m以上なら直す（現場タブと同じ決まり）
     function wxJmaNextLow(city, data) {
-      const pk = wxJmaPack(city);
+      const pk = wxJmaPack(city), near = pk?.near?.code ? wxJmaPoint(city, data, pk.near.code) : null;
+      if (!near || near.km > WX_JMA_KM) return null;
       const { day, hour } = wxClock(data, new Date()), tom = wxTime(day, 24).slice(0, 10);
       const vals = [];
       const pt = [].concat(pk?.vp?.pointTimeSeries || []).find((x) => x.pointNameJP === pk?.near?.name);
       const from = wxTime(day, hour), to = wxTime(day, hour + 15);
       (pt?.timeDefines || []).forEach((t, i) => {
         const iso = String(typeof t === 'string' ? t : t?.dateTime).slice(0, 16), v = pt.temperature?.[i];
-        if (iso >= from && iso <= to && v !== '' && v != null && Number.isFinite(Number(v))) vals.push(Number(v));
+        if (iso >= from && iso <= to && v !== '' && v != null && Number.isFinite(Number(v))) vals.push({ v: Number(v), when: `${iso.slice(0, 10) > day ? '明日' : ''}${iso.slice(11, 16)}頃` });
       });
-      const lo = hour < 9 ? pk?.near?.min?.[day] : hour >= 18 || vals.length ? pk?.near?.min?.[tom] : null;
-      if (Number.isFinite(lo) && (hour < 9 || hour >= 15)) vals.push(lo);
-      return vals.length ? Math.min(...vals) : null;
+      // 朝の最低：7時を過ぎたら今朝の分は済んだものとして、3時間ごとの値がないときだけ使う
+      const lo = hour < 9 ? (hour < 7 || !vals.length ? pk?.near?.min?.[day] : null) : hour >= 18 || vals.length ? pk?.near?.min?.[tom] : null;
+      if (Number.isFinite(lo) && (hour < 9 || hour >= 15)) vals.push({ v: lo, when: hour < 9 ? '今朝' : '明日の朝' });
+      if (!vals.length) return null;
+      const m = vals.reduce((a, b) => (b.v < a.v ? b : a));
+      return { v: Math.round((m.v + near.adj) * 10) / 10, when: m.when };
     }
     const wxJmaThunder = (city, dateStr) => wxThunderText(wxJmaPack(city)?.days?.days?.[dateStr]?.text);
     const wxThunderWord = (j) => `${j.level === 'caution' ? '所により雷' : '雷'}${j.when ? `・${j.when}` : ''}`;
@@ -19772,7 +19785,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.69';
+    const BOARD_VERSION = 'v22.70';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
