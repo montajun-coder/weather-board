@@ -1516,6 +1516,24 @@ def test_radar(page, width, assets):
     loc('#radarSettings summary').click()
     loc('#radarDefault').click()
     check(page.evaluate('radarStyle==="gray" && radarLevels.gray===1 && radarOpacity===1 && radarLabels && !radarRings && !radarOutline && radarInk==="mist"'),'reset radar preferences')
+    # Ctrl＋ホイール：速く続けても1目盛り1段階、地図の上のボタンでも効き、ページ全体は拡大させない（v22.62）
+    # ここには地図の部品がないので、「動いている間の指示を無視する」地図の代役で確かめる
+    got=page.evaluate("""async () => {
+      const wait=ms=>new Promise(r=>setTimeout(r,ms)), on={}, area=document.createElement('div'), box=document.createElement('div'), over=document.createElement('button');
+      area.className='r-viewport'; area.append(box,over); document.body.append(area);
+      let zoom=8, moving=false;
+      const map={getContainer:()=>box,getZoom:()=>zoom,getMinZoom:()=>5,getMaxZoom:()=>13,scrollWheelZoom:{disable(){}},
+        on:(k,f)=>{on[k]=f},mouseEventToContainerPoint:()=>[0,0],
+        setZoomAround:(p,z)=>{if(moving)return;moving=true;setTimeout(()=>{moving=false;zoom=z;on.zoomend()},250)}};
+      mapWheel(map);
+      const turn=(el,dy,ctrlKey=true)=>{const e=new WheelEvent('wheel',{deltaY:dy/devicePixelRatio,ctrlKey,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented};
+      const out={first:turn(box,-100)}; await wait(60); turn(box,-100); await wait(60); turn(box,-100); await wait(900); out.fast=zoom;
+      out.overStop=turn(over,100); await wait(500); out.over=zoom;
+      out.plainStop=turn(box,100,false); await wait(400); out.plain=zoom;
+      area.remove(); return out;
+    }""")
+    check(got=={'first':True,'fast':11,'overStop':True,'over':10,'plainStop':False,'plain':10},f'radar wheel {got}')
+    check(page.locator('#radarResetBtn').count()==1,'radar reset button')
     print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
 
 
