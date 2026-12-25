@@ -2694,13 +2694,19 @@
               <span>更新</span>
             </button>
             <a href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener noreferrer"
+              title="気象庁のナウキャスト（雨雲の動き）を開きます" aria-label="気象庁 ナウキャストを開く"
               class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-50 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-200 border border-cyan-200/70 dark:border-cyan-700/60 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 transition">
-              気象庁 ナウキャスト ↗
+              気象庁 ↗
             </a>
             <a id="radarPostsLink" href="https://weather.yahoo.co.jp/weather/reports" target="_blank" rel="noopener noreferrer"
               title="近くにいる人の投稿（いまの天気）を、Yahoo!天気のページで見ます"
               class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
               みんなの投稿（Yahoo!）↗
+            </a>
+            <a id="radarWindyLink" href="https://www.windy.com/" target="_blank" rel="noopener noreferrer"
+              title="風の流れを、選択地点を中心にWindyの地図で見ます" aria-label="風 Windy（風の地図）を開く"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              風 Windy ↗
             </a>
           </div>
         </div>
@@ -4007,7 +4013,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.71 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.72 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6781,7 +6787,11 @@
       return /^\d{5}$/.test(code) && !DESIGNATED_CITY.test(code) ? `${POSTS_TOP}?jis=${code}` : POSTS_TOP;
     }
 
+    const windyUrl = (c) => (c && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? `https://www.windy.com/?${(+c.lat).toFixed(3)},${(+c.lon).toFixed(3)},8` : 'https://www.windy.com/');
+
     function setJmaWarningLinks(target) {
+      const windy = document.getElementById('radarWindyLink');
+      if (windy) windy.href = windyUrl(getSelectedCity());
       const posts = document.getElementById('radarPostsLink');
       if (posts) {
         posts.href = postsUrl(getSelectedCity(), target);
@@ -12130,7 +12140,7 @@
         if (seq !== radarLoadSeq) return;
         prFailed = true;
         syncRadarNowBtn();
-        statusEl.textContent = 'レーダー画像の取得に失敗しました（「気象庁 ナウキャスト ↗」をご利用ください）。';
+        statusEl.textContent = 'レーダー画像の取得に失敗しました（「気象庁 ↗」をご利用ください）。';
       }
       } finally {
         if (seq === radarLoadSeq) {
@@ -19808,7 +19818,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.71';
+    const BOARD_VERSION = 'v22.72';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -20080,7 +20090,7 @@
     ];
     // url は文字列、または都市の緯度経度から作る関数（📍印）
     const LINK_ITEMS = [
-      { cat: 'live', name: 'Windy', url: (c) => `https://www.windy.com/?${c.lat.toFixed(3)},${c.lon.toFixed(3)},8`, desc: '風・雨・雪・気温の予報をアニメーションで', kw: 'ウィンディ 風 雪 予報 モデル' },
+      { cat: 'live', name: 'Windy', url: (c) => windyUrl(c), desc: '風・雨・雪・気温の予報をアニメーションで', kw: 'ウィンディ 風 雪 予報 モデル' },
       { cat: 'live', name: 'Zoom Earth', url: (c) => `https://zoom.earth/maps/satellite/#view=${c.lat.toFixed(2)},${c.lon.toFixed(2)},7z`, desc: '衛星画像で低気圧・台風・雲の動きを見る', kw: 'ズームアース 衛星 台風 低気圧' },
       { cat: 'live', name: '気象庁 雨雲の動き', url: 'https://www.jma.go.jp/bosai/nowc/', desc: '雨雲・雷・竜巻の実況と1時間先まで', kw: 'ナウキャスト レーダー 雷 竜巻' },
       { cat: 'live', name: '気象庁 今後の雨', url: 'https://www.jma.go.jp/bosai/kaikotan/', desc: '15時間先までの1時間雨量の予想', kw: '降水短時間予報 雨量' },
