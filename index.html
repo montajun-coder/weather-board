@@ -107,6 +107,8 @@
     .r-extra label { display:flex; align-items:center; gap:6px; min-height:32px; }
     .r-extra input { width:16px; height:16px; accent-color:#0284c7; }
     .r-extra small { font-size:11px; flex:1 1 140px; }
+    /* 右の細い列では、見出しとボタンを横に並べると見出しが折れるので上下に並べる */
+    @media(min-width:1280px) { #radarCard .r-header { flex-direction:column; align-items:flex-start; } }
     #radarCard .r-viewport { position:relative; isolation:isolate; height:23.5rem; margin-top:4px; }
     @media(min-width:640px) { #radarCard .r-viewport { height:26rem; } }
     @media(min-width:1280px) { #radarCard .r-viewport { height:34rem; } }
@@ -2695,6 +2697,11 @@
               class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-50 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-200 border border-cyan-200/70 dark:border-cyan-700/60 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 transition">
               気象庁 ナウキャスト ↗
             </a>
+            <a id="radarPostsLink" href="https://weather.yahoo.co.jp/weather/reports" target="_blank" rel="noopener noreferrer"
+              title="近くにいる人の投稿（いまの天気）を、Yahoo!天気のページで見ます"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              みんなの投稿（Yahoo!）↗
+            </a>
           </div>
         </div>
 
@@ -4000,7 +4007,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.70 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.71 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6763,7 +6770,23 @@
     const JMA_WARNING_TOP = 'https://www.jma.go.jp/bosai/warning/';
     const JMA_RISK_TOP = 'https://www.jma.go.jp/bosai/risk/';
 
+    // Yahoo!天気「みんなの投稿」へのリンク（投稿は取り込まず、相手のページを開くだけ）。
+    // 市区町村コードが分かれば ?jis= を付ける。政令市は区のコードが要るので、市役所のある札幌市中央区だけ決め打ちにする
+    const POSTS_TOP = 'https://weather.yahoo.co.jp/weather/reports';
+    const DESIGNATED_CITY = /^(01100|04100|11100|12100|14100|14130|14150|15100|22100|22130|23100|26100|27100|27140|28100|33100|34100|40100|40130|43100)$/;
+    function postsUrl(city, target) {
+      let code = city && city.muniCd ? String(city.muniCd).replace(/\D/g, '').padStart(5, '0').slice(0, 5) : '';
+      if (!code && target && target.status === 'ok' && target.itemKey === 'class20Items' && /^\d{7}$/.test(String(target.areaCode))) code = String(target.areaCode).slice(0, 5);
+      if (code === '01100') code = '01101';
+      return /^\d{5}$/.test(code) && !DESIGNATED_CITY.test(code) ? `${POSTS_TOP}?jis=${code}` : POSTS_TOP;
+    }
+
     function setJmaWarningLinks(target) {
+      const posts = document.getElementById('radarPostsLink');
+      if (posts) {
+        posts.href = postsUrl(getSelectedCity(), target);
+        posts.hidden = !!(target && target.status === 'overseas');
+      }
       let url = JMA_WARNING_TOP;
       let label = '全国';
       if (target && target.status === 'ok') {
@@ -19785,7 +19808,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.70';
+    const BOARD_VERSION = 'v22.71';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -20062,6 +20085,7 @@
       { cat: 'live', name: '気象庁 雨雲の動き', url: 'https://www.jma.go.jp/bosai/nowc/', desc: '雨雲・雷・竜巻の実況と1時間先まで', kw: 'ナウキャスト レーダー 雷 竜巻' },
       { cat: 'live', name: '気象庁 今後の雨', url: 'https://www.jma.go.jp/bosai/kaikotan/', desc: '15時間先までの1時間雨量の予想', kw: '降水短時間予報 雨量' },
       { cat: 'live', name: '気象庁 今後の雪', url: 'https://www.jma.go.jp/bosai/snow/', desc: '降雪量・積雪の深さの実況と予想', kw: '降雪 積雪 大雪 雪' },
+      { cat: 'live', name: 'みんなの投稿（Yahoo!天気）', url: 'https://weather.yahoo.co.jp/weather/reports', desc: '近くにいる人が書いた、いまの天気と写真', kw: 'ヤフー 投稿 口コミ 実況 吹雪 積雪 現地' },
       { cat: 'live', name: '気象庁 ひまわり', url: 'https://www.jma.go.jp/bosai/map.html#contents=himawari', desc: '気象衛星ひまわりの雲画像（赤外・可視・水蒸気）', kw: '衛星 雲 ひまわり' },
       { cat: 'live', name: 'Lightning Maps', url: 'https://www.lightningmaps.org/', desc: '世界の落雷をリアルタイムで表示', kw: 'ライトニングマップ 雷 落雷' },
       { cat: 'live', name: '気象庁 2週間気温予報', url: 'https://www.data.jma.go.jp/cpd/twoweek/', desc: '寒波・暖気のめど。現場の段取りに', kw: '気温 寒波 長期' },
@@ -20213,21 +20237,24 @@
         statusEl.textContent = '取得しています…';
         try {
           if (location.protocol === 'file:') throw new Error('file');
-          const url = new URL('index.html', location.href);
-          url.search = `?dl=${Date.now()}`;
+          // 置き場所によって index.html が別の画面のことがあるので、いま開いているページ自身を保存する
+          const url = new URL(location.href);
+          url.hash = '';
+          url.search = `?v=${Date.now()}`; // v= は Service Worker が保存版を返さない
           const res = await fetch(url.toString(), { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const text = await res.text();
-          if (!text.includes('<html')) throw new Error('not html');
+          if (!text.includes('const BOARD_VERSION =')) throw new Error('not board');
           const blobUrl = URL.createObjectURL(new Blob([text], { type: 'text/html;charset=utf-8' }));
           const a = document.createElement('a');
           a.href = blobUrl;
-          a.download = fileName;
+          const saved = `weather_info_board-${(text.match(/const BOARD_VERSION = '([\w.-]+)'/) || [])[1] || ver}.html`;
+          a.download = saved;
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-          statusEl.textContent = `✅ ${fileName} を保存しました（ダウンロードフォルダを確認してください）`;
+          statusEl.textContent = `✅ ${saved} を保存しました（ダウンロードフォルダを確認してください）`;
         } catch (e) {
           // ファイルを直接開いている場合など：GitHub の公開ページから取得
           statusEl.innerHTML = 'この画面からは保存できませんでした。<a class="text-sky-600 dark:text-sky-400 underline" href="https://montajun-coder.github.io/weather-board/" target="_blank" rel="noopener noreferrer">公開ページ</a>を開いてから保存するか、zip を使ってください。';
