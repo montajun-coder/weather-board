@@ -785,6 +785,9 @@
     .slog-today {margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:6px}
     .slog-quick {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
     .slog-fc {font-size:12px;font-weight:700}
+    .slog-acc summary {min-height:32px;cursor:pointer;line-height:1.7}
+    .slog-fclist {margin:4px 0;padding:0;list-style:none;font-size:12.5px;line-height:1.7}
+    .slog-fclist li {padding:4px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
     .slog-fc[data-level=ok] {color:#047857} .slog-fc[data-level=caution] {color:#b45309} .slog-fc[data-level=stop] {color:#be123c}
     .dark .slog-fc[data-level=ok] {color:#6ee7b7} .dark .slog-fc[data-level=caution] {color:#fbbf24} .dark .slog-fc[data-level=stop] {color:#fda4af}
     .slog-sum {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
@@ -4177,7 +4180,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.79 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.80 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -14586,7 +14589,7 @@
         Object.entries(g.days || {}).slice(-800).forEach(([d, v]) => {
           if (!slogDate(d) || !v) return;
           days[d] = { act: SLOG_ACTS[v.act] ? v.act : '', reason: SLOG_REASONS.includes(v.reason) ? v.reason : '', memo: String(v.memo || '').slice(0, 80),
-            fc: ['ok', 'caution', 'stop', 'unknown'].includes(v.fc) ? v.fc : '', fcWhy: String(v.fcWhy || '').slice(0, 80) };
+            fc: ['ok', 'caution', 'stop', 'unknown'].includes(v.fc) ? v.fc : '', fcWhy: String(v.fcWhy || '').slice(0, 80), ...(Number.isInteger(v.fcH) && v.fcH >= 0 && v.fcH < 24 ? { fcH: v.fcH } : {}) };
         });
         out[id] = { start: slogDate(g.start), end: slogDate(g.end), station: /^\d{5}$/.test(g.station?.id || '') ? { id: g.station.id, name: String(g.station.name || '').slice(0, 20) } : null, days };
       });
@@ -17130,11 +17133,11 @@
     async function slogLoadWeather(g) {
       const range = slogRange(g);
       if (!g.station || !range.length) return;
-      const key = `${g.station.id}|${range[0]}|${range[range.length - 1]}`;
+      const th = wxActiveTh(), key = `${g.station.id}|${range[0]}|${range[range.length - 1]}|${th.workStart}-${th.workEnd}`;
       if (slogWx.key === key && Date.now() - slogWx.at < 10 * 60e3) return;
       slogWx = { key, at: Date.now(), days: slogWx.key === key ? slogWx.days : null, err: '' };
       try {
-        const r = await fetchT(`${WB_API}/api/site-weather?id=${g.station.id}&from=${slogYmd(range[0])}&to=${slogYmd(range[range.length - 1])}`);
+        const r = await fetchT(`${WB_API}/api/site-weather?id=${g.station.id}&from=${slogYmd(range[0])}&to=${slogYmd(range[range.length - 1])}&ws=${th.workStart}&we=${th.workEnd}`);
         const j = r.ok ? await r.json() : null;
         if (!j?.ok) throw new Error(j?.error || `HTTP ${r.status}`);
         if (slogWx.key === key) slogWx = { key, at: Date.now(), days: Object.fromEntries(j.days.map((x) => [`${x.date.slice(0, 4)}-${x.date.slice(4, 6)}-${x.date.slice(6, 8)}`, x])), err: '', recording: j.recording };
@@ -17150,6 +17153,34 @@
       if (done[g.station.id] === today) return;
       fetch(`${WB_API}/api/stations`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [g.station.id] }) })
         .then((r) => { if (r.ok) { done[g.station.id] = today; try { localStorage.setItem(k, JSON.stringify(done)); } catch (e) { /* noop */ } } }).catch(() => {});
+    }
+    // ---- 予報の当たり具合（v22.80）：朝の判定と、作業時間のアメダスを比べる ----
+    // 比べられるのは、アメダスで測っている平均風速・雨・気温だけ。瞬間風速・雷・雪・警報などで△×にした日は「比べられない」に分ける
+    function slogFcCheck(rec, wx, th) {
+      const w = wx?.w, f = { ok: 0, caution: 1, stop: 2 }[rec?.fc];
+      if (f === undefined || !w || w.n < (th.workEnd - th.workStart) * 0.7) return null;
+      if (rec.fcH > th.workStart) return null; // 作業が始まってから初めて開いた日は、残り時間だけの判定なので比べない
+      const why = [];
+      let a = 0;
+      const up = (lv, t) => { a = Math.max(a, lv); why.push(t); };
+      if (w.wind >= th.windCaution || w.wind >= th.windStop) up(w.wind >= th.windStop ? 2 : 1, `風速${w.wind}m/s`);
+      if (w.rainH >= th.rainHourCaution || w.rainH >= th.rainHourStop) up(w.rainH >= th.rainHourStop ? 2 : 1, `1時間${w.rainH}mm`);
+      if (wx.rain >= th.rainDayStop) up(2, `日降水量${wx.rain}mm`);
+      if (Number.isFinite(w.tmin) && w.tmin <= th.coldCaution) up(1, `気温${w.tmin}℃`);
+      if (Number.isFinite(w.tmax) && w.tmax >= th.heatCaution) up(1, `気温${w.tmax}℃`);
+      const other = /瞬間|雷|雪|警報|注意報|震度|日没|暗|暑さ指数|熱中症/.test(rec.fcWhy || '');
+      const kind = f && !a ? (other ? 'na' : 'over') : !f && a ? 'miss' : 'hit';
+      return { kind, f, a, why: why.join('・') || `風速${w.wind ?? '—'}m/s・1時間${w.rainH}mm` };
+    }
+    function slogFcBox(g, range, th, md) {
+      const list = range.filter((d) => d < slogToday()).map((d) => ({ d, rec: g.days[d], x: slogFcCheck(g.days[d], slogWx.days?.[d], th) })).filter((y) => y.x);
+      const n = (k) => list.filter((y) => y.x.kind === k).length, comp = list.length - n('na'), mark = ['○', '△', '×'];
+      const bad = list.filter((y) => y.x.kind === 'miss' || y.x.kind === 'over' || (y.x.kind === 'hit' && y.x.a > y.x.f)).reverse().slice(0, 10);
+      const jma = list.filter((y) => y.x.kind === 'over' && /気象庁/.test(y.rec.fcWhy || '')).length;
+      return `<details class="slog-today slog-acc"${comp ? ' open' : ''}><summary><b>予報の当たり具合</b>${comp ? `　${comp}日のうち ${n('hit')}日が合っていました` : '　まだ比べられる日がありません'}</summary>
+        ${comp ? `<div class="slog-sum"><div><span>合っていた</span><b>${n('hit')}日</b></div><div><span>見落とし</span><b>${n('miss')}日</b><small>予報○で、実際は基準を超えた</small></div><div><span>空振り</span><b>${n('over')}日</b><small>予報△×で、実際は基準内${jma ? `（うち気象庁の区域の風 ${jma}日）` : ''}</small></div><div><span>比べられない</span><b>${n('na')}日</b><small>雷・突風・雪・警報などの日</small></div></div>` : ''}
+        ${bad.length ? `<ul class="slog-fclist">${bad.map((y) => `<li><b>${md(y.d)} ${y.x.kind === 'miss' ? '見落とし' : y.x.kind === 'over' ? '空振り' : '弱めの予報'}</b>　予報 ${mark[y.x.f]}${y.rec.fcWhy ? ` ${escapeHtml(y.rec.fcWhy)}` : ''} → 実際 ${mark[y.x.a]} ${escapeHtml(y.x.why)}</li>`).join('')}</ul>` : ''}
+        <p class="slog-help">${comp && comp < 10 ? `傾向を見るには、あと${10 - comp}日ほど必要です。` : ''}比べるのは、作業が始まる${th.workStart}時台までに現場タブを開いた日だけです。直近35日の作業時間（${th.workStart}〜${th.workEnd}時）の、アメダスの平均風速・雨・気温を、今の基準で見ています。アメダスと現場の風は違うことがあります。見落としが続く項目は、現場だけの基準を厳しくしてください。空振りが多くても、法令や会社・発注者の基準より緩めないでください。</p></details>`;
     }
     function slogStats(g, range) {
       const days = range.map((d) => ({ d, rec: g.days[d] || {}, wx: slogWx.days?.[d] || null }));
@@ -17311,7 +17342,7 @@
         const th = wxActiveTh(), r = evaluateWorkDay(data, 1, th, new Date());
         const rec = g.days[today] || (g.days[today] = { act: '', reason: '', memo: '', fc: '', fcWhy: '' });
         const hourNow = wxClock(data, new Date()).hour;
-        if (!r.ended && r.status !== 'unknown' && (!rec.fc || hourNow < th.workStart)) { rec.fc = r.status; rec.fcWhy = r.reasons.slice(0, 2).join('・'); saveSiteLog(); }
+        if (!r.ended && r.status !== 'unknown' && (!rec.fc || hourNow < th.workStart)) { rec.fc = r.status; rec.fcWhy = r.reasons.slice(0, 2).join('・'); rec.fcH = hourNow; saveSiteLog(); }
       }
       const range = slogRange(g);
       slogLoadWeather(g);
@@ -17339,6 +17370,7 @@
           <div><span>最大積雪</span><b>${st.snow ? `${st.snow.wx.snowMax}cm` : '—'}</b><small>${st.snow ? md(st.snow.d) : '積雪計のない地点は—'}</small></div>
         </div>
         ${slogWx.err ? `<p class="slog-help slog-err">${escapeHtml(slogWx.err)}</p>` : ''}${st.short ? `<p class="slog-help">観測が24時間そろっていない日が${st.short}日あります（記録を始める前の日・通信の欠けなど）。その日の値は参考にしてください。</p>` : ''}
+        ${slogFcBox(g, range, wxActiveTh(), md)}
         <div class="slog-scroll"><table class="slog-table"><thead><tr><th>日付</th><th>予報</th><th>作業</th><th>理由・メモ</th><th>降水</th><th>最高/最低</th><th>風速</th><th>積雪</th></tr></thead><tbody>
         ${range.slice().reverse().map((d) => { const r = g.days[d] || {}, w = slogWx.days?.[d]; const dt = new Date(`${d}T00:00`); const wd = dt.getDay();
           return `<tr class="${d === today ? 'is-today' : ''}"><th class="${wd === 0 ? 'is-sun' : wd === 6 ? 'is-sat' : ''}">${md(d)}<small>${'日月火水木金土'[wd]}</small></th>
@@ -21052,7 +21084,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.79';
+    const BOARD_VERSION = 'v22.80';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

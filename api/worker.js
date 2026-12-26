@@ -431,14 +431,49 @@ function wxThunderText(text) {
   return all;
 }
 const wxThunderWord = (j) => `${j.level === "caution" ? "所により雷" : "雷"}${j.when ? `・${j.when}` : ""}`;
-async function siteJma(place, day, elev) {
-  const out = { thunder: null, at: () => null };
+// 気象庁の「区域」の予報（ボードの wxJmaArea と同じ決まり・v22.80）：風の段階（3時間ごと）と、警報級の可能性（高・中）。
+// 現場の地点ではなく区域全体の値なので、基準内を「注意」に上げるだけに使う。早期注意情報は 2026年5月末から /r8/ にある。
+const earlyKind = (t) => (/^風/.test(t) ? "暴風・暴風雪" : /^大?雨/.test(t) ? "大雨" : /^土砂/.test(t) ? "土砂災害" : /^雪/.test(t) ? "大雪" : "");
+function areaWinds(vp, day) {
+  const ats = [].concat(vp?.areaTimeSeries || [])[0], t0 = Date.parse(`${day}T00:00:00+09:00`), out = [];
+  (ats?.timeDefines || []).forEach((t, i) => {
+    const a = Date.parse(typeof t === "string" ? t : t?.dateTime), n = String(ats.wind?.[i]?.range ?? "").match(/\d+/g);
+    if (Number.isFinite(a) && n) out.push({ from: (a - t0) / 3600e3, to: (a - t0) / 3600e3 + 3, lo: +n[0], text: n[1] === undefined ? `${+n[0]}m/s以上` : `${+n[0]}〜${+n[1]}m/s` });
+  });
+  return out;
+}
+function areaEarly(early, c10, day, workEnd) {
+  const t0 = Date.parse(`${day}T00:00:00+09:00`), end = t0 + workEnd * 3600e3, begin = Math.max(t0, Date.now() - 3600e3), rank = { 高: 2, 中: 1 };
+  for (const ts of (Array.isArray(early) ? early : []).flatMap((x) => (Array.isArray(x?.timeSeries) ? x.timeSeries : []))) {
+    const areas = ts.areas || [], z = areas.find((x) => x.code === c10) || areas.find((x) => x.code === `${c10.slice(0, 3)}000`) || (areas.length === 1 ? areas[0] : null);
+    if (!z) continue;
+    const cells = (ts.timeDefines || []).map((t, i) => {
+      const a = Date.parse(t), d = /^P(?:(\d+)D)?(?:T(\d+)H)?$/.exec(ts.timeDefineArray?.[i]?.duration || ""), next = Date.parse(ts.timeDefines[i + 1]);
+      return [i, a, a + (d ? (+(d[1] || 0) * 24 + +(d[2] || 0)) * 3600e3 : Number.isFinite(next) ? next - a : 6 * 3600e3)];
+    }).filter(([, a, b]) => Number.isFinite(a) && a < end && b > begin);
+    if (!cells.length) continue;
+    const got = {};
+    (z.properties || []).forEach((pr) => {
+      const kind = earlyKind(String(pr.type || ""));
+      if (kind) cells.forEach(([i]) => { const v = String(pr.probabilities?.[i] || ""); if (rank[v] && !(rank[got[kind]] >= rank[v])) got[kind] = v; });
+    });
+    return Object.entries(got).map(([kind, lv]) => ({ kind, lv })).sort((a, b) => rank[b.lv] - rank[a.lv]);
+  }
+  return [];
+}
+async function siteJma(place, day, elev, workEnd = 17) {
+  const out = { thunder: null, at: () => null, winds: [], early: [] };
   if (!place.officeCode) return out;
   const ts = (await jmaFcJson("forecast", place.officeCode))?.[0]?.timeSeries || [];
   const c10 = place.c10Code || (place.itemKey === "class10Items" ? place.areaCode : "");
   const area = (ts[0]?.areas || []).find((a) => a.area?.code === c10);
   const di = (ts[0]?.timeDefines || []).findIndex((t) => String(t).slice(0, 10) === day);
   if (area && di >= 0) out.thunder = wxThunderText(area.weathers?.[di]);
+  if (!c10) return out;
+  const vpJob = cachedJson(`${JMA}/jmatile/data/wdist/VPFD/${c10}.json`, 600).catch(() => null);
+  const office = FC_OFFICE_ALIAS[place.officeCode] || place.officeCode;
+  const early = await cachedJson(`${JMA}/probability/data/probability/r8/${office}.json`, 600).catch(() => null), v = await vpJob;
+  try { out.winds = areaWinds(v, day); out.early = areaEarly(early, c10, day, workEnd); } catch (e) {}
   try {
     amedasTable = amedasTable || await cachedJson(`${JMA}/amedas/const/amedastable.json`, 86400);
     let near = null;
@@ -449,8 +484,7 @@ async function siteJma(place, day, elev) {
       const km = 111 * Math.hypot(la - place.lat, (lo - place.lon) * Math.cos((la + place.lat) / 2 * Math.PI / 180));
       if (!near || km < near.km) near = { km, name: a.area.name, alt: s.alt };
     }
-    if (!near || near.km > 30 || !c10) return out;
-    const v = await cachedJson(`${JMA}/jmatile/data/wdist/VPFD/${c10}.json`, 600);
+    if (!near || near.km > 30) return out;
     const pt = [].concat(v?.pointTimeSeries || []).find((x) => x.pointNameJP === near.name);
     const diff = Number(elev) - Number(near.alt), adj = Number.isFinite(diff) && Math.abs(diff) >= 50 ? Math.round(-diff * 0.06) / 10 : 0;
     const an = [];
@@ -480,7 +514,7 @@ async function sitePlan(lat, lon, th, wbgt = null, rules = [], place = null) {
   const day = jstParts(Date.now() + 86400e3).day;
   const at = (hh) => idx.get(`${day}T${String(hh).padStart(2, "0")}:00`);
   const val = (arr, i) => { const v = Number(arr?.[i]); return i === undefined || !Number.isFinite(v) ? null : v; };
-  const jma = place ? await siteJma(place, day, j.elevation).catch(() => null) : null;
+  const jma = place ? await siteJma(place, day, j.elevation, th.workEnd).catch(() => null) : null;
   const slots = [];
   for (let hh = th.workStart; hh < th.workEnd; hh++) {
     const i = at(hh), e = at(hh + 1) ?? idx.get(`${jstParts(Date.now() + 2 * 86400e3).day}T00:00`);
@@ -501,6 +535,14 @@ async function sitePlan(lat, lon, th, wbgt = null, rules = [], place = null) {
     else if (jma?.thunder && hh < jma.thunder.to && hh + 1 > jma.thunder.from) up(jma.thunder.level === "stop" ? 2 : 1, `雷の予想（気象庁：${wxThunderWord(jma.thunder)}）`);
     if (s.temp !== null) { if (s.temp <= th.coldCaution) up(1, `低温（${Math.round(s.temp)}℃）`); if (s.temp >= th.heatCaution) up(1, `暑さ（${Math.round(s.temp)}℃）`); }
     slots.push({ ...s, level, why });
+  }
+  // 気象庁の区域の風：モデルの風がどの時間も注意の基準に届かない日だけ使う（ボードと同じ。注意まで）
+  const wMax = Math.max(...slots.map((x) => x.wind).filter(Number.isFinite));
+  if (!(wMax >= Math.min(th.windCaution, th.windStop))) {
+    for (const x of slots) {
+      const w = (jma?.winds || []).find((y) => x.hh < y.to && x.hh + 1 > y.from);
+      if (w && w.lo >= th.windCaution) { x.level = Math.max(x.level, 1); x.why.push({ lv: 1, text: `区域の風が強い（気象庁：${w.text}）` }); }
+    }
   }
   // 暑さ指数（夏の期間だけ）：環境省の予測値を優先し、なければ推定
   const tMaxDay = Math.max(...slots.map((x) => x.temp).filter(Number.isFinite));
@@ -535,6 +577,7 @@ async function sitePlan(lat, lon, th, wbgt = null, rules = [], place = null) {
     if (ruleHit(r, v)) dayWhy.push({ lv: r.level === "stop" ? 2 : 1, text: `${RULE_ITEMS[r.item][0]}（${Math.round(v)}${RULE_ITEMS[r.item][1]}・現場の基準）` });
   }
   if (daySnow !== null) { if (daySnow >= th.snowStop) dayWhy.push({ lv: 2, text: `大雪（日${Math.round(daySnow)}cm）` }); else if (daySnow >= th.snowCaution) dayWhy.push({ lv: 1, text: `雪（日${Math.round(daySnow)}cm）` }); }
+  if (jma?.early?.length) dayWhy.push({ lv: 1, text: `警報級の可能性（気象庁：${jma.early.map((e) => `${e.kind}〔${e.lv}〕`).join("・")}）` });
   return { day, slots, dayWhy, dayRain, daySnow };
 }
 function siteMessage(rec, p, warns) {
@@ -711,20 +754,34 @@ async function recordDaily(st, ids, ymd) {
     await st.put(key, log);
   }
 }
+// 作業時間（ws〜we時）だけの観測値：予報の判定と比べるために使う（v22.80）。風と気温は各時の始まり、雨は終わりの時刻の値。
+// 気温が1℃以下の時間の降水は雪とみなし、雨量には入れない
+function workSummary(h, ws, we) {
+  const w = [], t = [], r = [];
+  for (let x = ws; x < we; x++) {
+    const a = h?.[String(x).padStart(2, "0")], b = h?.[String(x + 1).padStart(2, "0")];
+    if (Number.isFinite(a?.[3])) w.push(a[3]);
+    if (Number.isFinite(a?.[0])) t.push(a[0]);
+    if (Number.isFinite(b?.[1]) && !(b[0] !== null && b[0] <= 1)) r.push(b[1]);
+  }
+  return { n: w.length, wind: w.length ? Math.max(...w) : null, rainH: r.length ? Math.max(...r) : 0, tmin: t.length ? Math.min(...t) : null, tmax: t.length ? Math.max(...t) : null };
+}
 // 期間の日ごとの観測値：日まとめがあればそれを、なければ（直近70日の）毎時の記録から計算する
-async function siteWeather(st, id, from, to) {
+async function siteWeather(st, id, from, to, hours = null) {
   const ymds = [];
   for (let t = Date.parse(`${from.slice(0, 4)}-${from.slice(4, 6)}-${from.slice(6, 8)}T00:00:00Z`), end = Date.parse(`${to.slice(0, 4)}-${to.slice(4, 6)}-${to.slice(6, 8)}T00:00:00Z`); t <= end && ymds.length < 400; t += 86400e3) {
     ymds.push(new Date(t).toISOString().slice(0, 10).replace(/-/g, ""));
   }
   const log = (await st.get("ad:" + id)) || {};
   const cut70 = jstParts(Date.now() - 69 * 86400e3).ymd;
-  const need = ymds.filter((y) => !log[y] && y >= cut70);
+  const cut35 = jstParts(Date.now() - 35 * 86400e3).ymd; // 作業時間だけの値は、直近35日まで
+  const need = ymds.filter((y) => (!log[y] && y >= cut70) || (hours && y >= cut35));
   const got = need.length ? await st.getMany(need.map((y) => "am:" + y)) : {};
   return ymds.map((ymd) => {
-    if (log[ymd]) return { date: ymd, ...Object.fromEntries(AD_KEYS.map((k, i) => [k, log[ymd][i]])) };
-    const sum = daySummary(got["am:" + ymd]?.[id]);
-    return sum ? { date: ymd, ...sum } : { date: ymd, hours: 0 };
+    const hr = got["am:" + ymd]?.[id], w = hours && hr && ymd >= cut35 ? { w: workSummary(hr, hours[0], hours[1]) } : {};
+    if (log[ymd]) return { date: ymd, ...Object.fromEntries(AD_KEYS.map((k, i) => [k, log[ymd][i]])), ...w };
+    const sum = daySummary(hr);
+    return sum ? { date: ymd, ...sum, ...w } : { date: ymd, hours: 0 };
   });
 }
 async function amedasHistory(st, id, days) {
@@ -1512,8 +1569,10 @@ async function handle(request, env) {
   if (p === "/api/site-weather") {
     const id = String(url.searchParams.get("id") || ""), from = String(url.searchParams.get("from") || ""), to = String(url.searchParams.get("to") || "");
     if (!/^\d{5}$/.test(id) || !/^\d{8}$/.test(from) || !/^\d{8}$/.test(to) || from > to) return json({ ok: false, error: "地点番号か期間が正しくありません" }, 400);
+    const ws = Math.round(Number(url.searchParams.get("ws") || NaN)), we = Math.round(Number(url.searchParams.get("we") || NaN));
+    const hours = ws >= 0 && we <= 24 && ws < we ? [ws, we] : null;
     const stations = (await st.get("stations")) || {};
-    return json({ ok: true, id, recording: !!stations[id], since: (await st.get("since")) || null, days: await siteWeather(st, id, from, to) }, 200, { "Cache-Control": "public, max-age=600" });
+    return json({ ok: true, id, recording: !!stations[id], since: (await st.get("since")) || null, days: await siteWeather(st, id, from, to, hours) }, 200, { "Cache-Control": "public, max-age=600" });
   }
   if (p === "/api/amedas-history") {
     const id = String(url.searchParams.get("id") || "");
