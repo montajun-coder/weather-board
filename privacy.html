@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>プライバシーポリシー｜天気・防災・現場ボード</title>
+<meta name="description" content="天気・防災・現場ボードが扱う情報と、Googleドライブの利用について">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8fb;color:#1b2733;font:16px/1.85 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-wrap:anywhere}
+main{max-width:760px;margin:0 auto;padding:28px 20px 48px}h1{font-size:1.5rem;line-height:1.45;margin:0 0 6px}h2{font-size:1.12rem;margin:32px 0 8px;padding-top:14px;border-top:1px solid #cfd8e3}
+p,ul{margin:8px 0}ul{padding-left:1.3em}li{margin:5px 0}a{color:#0b5c93}.sub{color:#51606f;font-size:.92rem}nav{display:flex;flex-wrap:wrap;gap:4px 18px;margin:14px 0 4px}nav a{padding:6px 0}
+.btn{display:inline-block;margin:10px 0;padding:10px 20px;border-radius:10px;background:#0b5c93;color:#fff;text-decoration:none;font-weight:700}
+@media (prefers-color-scheme:dark){body{background:#0f1b2a;color:#e6edf5}h2{border-color:#2f4257}a{color:#8cc8f2}.sub{color:#a9b8c8}.btn{background:#1b75b3;color:#fff}}
+</style>
+</head>
+<body>
+<main>
+<h1>プライバシーポリシー</h1>
+<p class="sub">天気・防災・現場ボード（以下「ボード」）　作成者：montajun-coder（個人）　2026年12月26日 制定</p>
+<nav aria-label="案内"><a href="about.html">ボードについて</a><a href="privacy.html">プライバシーポリシー</a><a href="terms.html">利用規約</a><a href="./">ボードを開く</a></nav>
+<p>ボードに会員登録はありません。広告やアクセス解析も入れていません。登録した現場や設定は、お使いのブラウザの中に保存されます。</p>
+<h2>1. Googleアカウントの情報の扱い</h2>
+<p>「自分のGoogleドライブで同期」を使った場合だけ、次の情報を扱います。使わなければ、Googleアカウントの情報は一切扱いません。</p>
+<ul>
+<li><strong>受け取るもの</strong>：選んだアカウントのメールアドレスと、ボードがドライブに作ったファイル（天気ボード_現場データ.json）の中身。ほかのファイルには触れません。</li>
+<li><strong>使いみち</strong>：メールアドレスは、前回と同じアカウントかを確かめ、画面に表示するために使います。ファイルは、端末どうしで現場の情報をそろえるために使います。</li>
+<li><strong>ファイルに入るもの</strong>：現場の名前・座標・業務番号、作業の基準、選んだ作業、作業と中止の記録とメモ。</li>
+<li><strong>保存する場所</strong>：ファイルは本人のGoogleドライブに、メールアドレスと同期した内容はお使いのブラウザに保存します。Googleから受け取る一時的な許可証は保存せず、画面を閉じると消えます。</li>
+<li><strong>作成者から見えるか</strong>：見えません。同期の通信は、お使いのブラウザとGoogleの間で直接行います。作成者のサーバーは通りません。</li>
+</ul>
+<p>Googleから受け取った情報を、広告に使うこと、売ること、第三者に渡すことはありません。ただし、同期した現場をボードで表示すると、次の2と3に書いた範囲で、その現場の座標などが天気や地図の提供元に送られます。</p>
+<h2>2. 天気や地図を表示するために送る情報</h2>
+<p>表示に必要なデータを取るため、お使いのブラウザから次の提供元へ直接つなぎます。このとき、一般のウェブサイトを見るのと同じように、IPアドレスなどが相手に伝わります。</p>
+<ul>
+<li><strong>Open-Meteo</strong>（天気予報・大気・過去の気象）：都市や現場の座標、検索した地名</li>
+<li><strong>国土地理院</strong>（市町村の判定・住所検索・地図）：座標、検索した住所、表示している地図の範囲</li>
+<li><strong>気象庁、環境省、道路・地震・雨雲などの情報の提供元</strong>：見ている地域や地図の範囲</li>
+<li><strong>Google Fonts、cdn.jsdelivr.net、unpkg.com</strong>：文字や部品の読み込み</li>
+<li><strong>YouTube</strong>：道路カメラの映像を開いたとき</li>
+</ul>
+<h2>3. ボードのサーバーに送る情報</h2>
+<p>一部の機能は、作成者がCloudflareに置いたサーバー（weather-board-api）を使います。</p>
+<ul>
+<li><strong>天気の表示・観測の記録</strong>：地域と観測所の番号</li>
+<li><strong>AIの「今日のひとこと」</strong>：選んでいる地点の名前、地域の名前と番号。AIの文章作りにはGoogleのGeminiを使い、地域の名前と気象庁の情報を渡します。地域の名前が分からないときは、代わりに地点の名前を渡します。「設定」でオフにできます。</li>
+<li><strong>AIによる調査期間の文章・KYの提案</strong>：ボタンを押したときだけ、期間、天気の集計、作業や中止の日数・理由、選んだ作業を送り、Geminiに渡します。現場の名前・座標・メモは送りません。</li>
+<li><strong>お知らせ（プッシュ通知）</strong>：オンにしたときだけ、通知の宛先、選んだ地点の名前・座標・地域、通知の条件と作業の基準、転送先のURL（入力した場合）をサーバーに保存します。通知を送るためだけに使い、オフにすると、宛先と設定を消します。</li>
+</ul>
+<h2>4. 現在地</h2>
+<p>現在地のボタンを押し、ブラウザで許可したときだけ使います。取得した座標は、近くの天気や地図を表示するために、2の提供元へ送られることがあります。</p>
+<h2>5. 情報の消し方</h2>
+<ul>
+<li><strong>同期をやめる</strong>：ボードの「この端末の同期をやめる」を押します。ドライブのファイルと端末の現場は残ります。</li>
+<li><strong>ドライブのファイルを消す</strong>：Googleドライブで「天気ボード_現場データ.json」を削除します。</li>
+<li><strong>許可を取り消す</strong>：<a href="https://myaccount.google.com/connections">Googleアカウントの「サードパーティ製のアプリとサービス」</a>から、いつでも取り消せます。</li>
+<li><strong>端末の情報を消す</strong>：ブラウザの設定で、このサイトのデータを削除します。</li>
+</ul>
+<h2>6. 変更と問い合わせ</h2>
+<p>扱う情報や使いみちを変えるときは、このページを先に書きかえます。Googleアカウントの情報の使いみちを変えるときは、ボードの画面でもお知らせし、あらためて同意をいただきます。</p>
+<p>問い合わせは<a href="https://github.com/montajun-coder/weather-board/issues">GitHubの問い合わせページ</a>へお寄せください。誰でも読めるページなので、個人情報や現場の情報は書かないでください。</p>
+<nav aria-label="案内"><a href="about.html">ボードについて</a><a href="privacy.html">プライバシーポリシー</a><a href="terms.html">利用規約</a><a href="./">ボードを開く</a></nav>
+</main>
+</body>
+</html>
