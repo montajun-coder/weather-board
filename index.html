@@ -2023,13 +2023,18 @@
     .site-dlg button {min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:11px;font-weight:650;cursor:pointer}
     .site-dlg-head button {min-width:44px;border:0}
     .site-dlg button.main {background:#0369a1;border-color:#0369a1;color:#fff}
-    .site-dlg > label {display:block;margin-top:6px;font-weight:600}
+    .site-dlg > label,.site-dlg form > label {display:block;margin-top:6px;font-weight:600}
     .site-dlg input[type=text] {width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:16px}
     .site-dlg > .site-dlg-check {display:flex;align-items:center;gap:10px;min-height:44px}
     .site-dlg-check input {width:20px;height:20px;flex:none}
     .site-dlg p {margin:6px 0}
     .site-dlg ul {margin:4px 0;padding-left:1.3em;list-style:disc;font-size:13px}
     .site-dlg summary {min-height:32px;cursor:pointer}
+    #editMsg[data-bad=true] {color:#e11d48}
+    html.dark #editMsg[data-bad=true] {color:#fda4af}
+    #editCheck {display:inline-flex;align-items:center;min-height:36px}
+    #editCheck[hidden] {display:none}
+    @media(max-width:639px){.site-acts {flex:1 0 100%;justify-content:flex-end}.site-acts > * {min-height:36px;display:inline-flex;align-items:center;padding-left:12px!important;padding-right:12px!important}}
     .site-dlg-btns {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
     .site-dlg-btns button {flex:1 1 auto}
     .site-dlg-name {font-size:18px;font-weight:700}
@@ -2138,6 +2143,19 @@
     <p class="ms-cap">設定</p><div class="ms-grid" id="moreSettings"></div>
   </dialog>
   <div id="navHint" hidden role="status"><span>過去・月報、リンク集、設定、都市比較は、下の「その他」に移りました。</span><button type="button" id="navHintClose" aria-label="閉じる">✕</button></div>
+  <dialog id="siteEditDlg" class="site-dlg" aria-labelledby="siteEditTitle">
+    <div class="site-dlg-head"><h2 id="siteEditTitle">現場の情報を直す</h2><button type="button" data-close aria-label="閉じる">✕</button></div>
+    <form id="editForm" autocomplete="off">
+      <label for="editName">現場名</label><input id="editName" type="text" maxlength="60">
+      <label for="editJob">業務番号（任意）</label><input id="editJob" type="text" maxlength="30">
+      <label for="editCoord">位置（座標 または Googleマップのリンク）</label><input id="editCoord" type="text" inputmode="text">
+      <a id="editCheck" href="#" target="_blank" rel="noopener noreferrer" hidden>地図で確かめる↗</a>
+      <p id="editMsg" role="status"></p>
+      <div class="site-dlg-btns"><button type="submit" id="editOk" class="main">保存する</button><button type="button" data-close>やめる</button></div>
+      <p class="site-dlg-note">現場の基準、選んだ作業、作業と中止の記録は、そのまま残ります。位置を変えると、予報と市町村を読み直します。</p>
+    </form>
+    <div id="editStation" hidden><p id="editStationText"></p><div class="site-dlg-btns"><button type="button" id="editStationOk" class="main"></button><button type="button" data-close>今のままにする</button></div></div>
+  </dialog>
   <dialog id="siteSendDlg" class="site-dlg" aria-labelledby="siteSendTitle">
     <div class="site-dlg-head"><h2 id="siteSendTitle">現場を送る</h2><button type="button" data-close aria-label="閉じる">✕</button></div>
     <label for="shareName">相手に送る名前</label><input id="shareName" type="text" maxlength="60" autocomplete="off">
@@ -4159,7 +4177,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.77 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.78 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -14633,8 +14651,8 @@
     }
     let gmapSeq = 0;
     // 座標の欄にリンクが入ったら、座標に置きかえる。戻り: 置きかえられたか、リンクでなければ true
-    async function gmapFill() {
-      const box = document.getElementById('siteCoordInput'), nameBox = document.getElementById('siteNameInput'), check = document.getElementById('siteCoordCheck');
+    async function gmapFill(ids = ['siteCoordInput', 'siteNameInput', 'siteCoordCheck'], showSiteMsg = showRegMsg, press = '現場を登録') {
+      const [box, nameBox, check] = ids.map((x) => document.getElementById(x));
       const seq = ++gmapSeq, text = box.value, first = gmapParse(text);
       check.hidden = true;
       if (!first) return true;
@@ -14646,7 +14664,7 @@
       if (g.name && !nameBox.value.trim()) nameBox.value = g.name;
       check.href = `https://maps.gsi.go.jp/#17/${g.lat}/${g.lon}/`;
       check.hidden = false;
-      showSiteMsg(g.kind === 'pin' ? 'Googleマップのピンの座標を読み取りました。地図で位置を確かめて「現場を登録」を押してください。' : '⚠ ピンのないリンクなので、画面の中心の座標を入れました。地図で位置を必ず確かめてください。', g.kind !== 'pin');
+      showSiteMsg(g.kind === 'pin' ? 'Googleマップのピンの座標を読み取りました。地図で位置を確かめて「' + press + '」を押してください。' : '⚠ ピンのないリンクなので、画面の中心の座標を入れました。地図で位置を必ず確かめてください。', g.kind !== 'pin');
       return true;
     }
 
@@ -14654,6 +14672,7 @@
       return ['現場', site.jobNo, site.muniName].filter(Boolean).join('・');
     }
 
+    const showRegMsg = (text, isError) => showSiteMsg(text, isError);
     function showSiteMsg(text, isError = false) {
       const el = document.getElementById('siteFormMsg');
       if (!el) return;
@@ -14687,7 +14706,25 @@
       saveUiState();
       renderSiteList();
       showSiteMsg('登録しました。気象データと市町村を取得しています...');
+      const wData = await loadSiteData(site);
+      showSiteMsg(wData
+        ? `「${name}」を表示しています${site.muniName ? `（${site.muniName}）` : '（市町村は未判定）'}。`
+        : `「${name}」を登録しましたが、気象データを取得できませんでした（「更新」をお試しください）。`, !wData);
+    }
 
+    // 位置が変わった現場の、前の位置で読んだ値をすべて捨てる（端末に保存した予報からも消す）
+    function forgetSiteData(id) {
+      [weatherDataByCity, airQualityByCity, amedasLatestByCity, snowStationByCity, minutely15Cache, siteBoard].forEach((o) => { delete o[id]; });
+      [amedas10mCache, amedas10mEmpty, frostCache].forEach((o) => Object.keys(o).filter((k) => k.startsWith(`${id}_`)).forEach((k) => { delete o[k]; }));
+      jmaWarningCache = {};
+      try {
+        const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+        if (c?.data?.[id]) { delete c.data[id]; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); }
+      } catch (e) { /* noop */ }
+    }
+
+    // 1つの現場の予報・観測・市町村を読む
+    async function loadSiteData(site) {
       const [wData, aqMap, amMap] = await Promise.all([
         fetchCityWeather(site).catch(() => null),
         fetchAllAirQualityBatch([site]),
@@ -14702,9 +14739,73 @@
       if (amMap[site.id]) amedasLatestByCity[site.id] = amMap[site.id];
       document.getElementById('citySelectorSection').classList.remove('hidden');
       renderAll();
-      showSiteMsg(wData
-        ? `「${name}」を表示しています${site.muniName ? `（${site.muniName}）` : '（市町村は未判定）'}。`
-        : `「${name}」を登録しましたが、気象データを取得できませんでした（「更新」をお試しください）。`, !wData);
+      return wData;
+    }
+
+    // ---- 登録した現場を直す（v22.78） ----
+    // 現場のid は変えないので、基準・作業の選択・中止の記録・★・並び順はそのまま残る
+    let editId = null;
+    const showEditMsg = (text, isError = false) => { const el = document.getElementById('editMsg'); el.textContent = text; el.dataset.bad = String(!!isError); };
+    function openSiteEdit(id) {
+      const c = cities.find((x) => x.id === id && x.kind === 'site');
+      if (!c) return;
+      editId = id;
+      document.getElementById('editName').value = c.name;
+      document.getElementById('editJob').value = c.jobNo || '';
+      document.getElementById('editCoord').value = `${c.lat}, ${c.lon}`;
+      document.getElementById('editCheck').href = `https://maps.gsi.go.jp/#17/${c.lat}/${c.lon}/`;
+      document.getElementById('editCheck').hidden = false;
+      document.getElementById('editForm').hidden = false;
+      document.getElementById('editStation').hidden = true;
+      document.getElementById('editOk').disabled = false;
+      showEditMsg('');
+      document.getElementById('siteEditDlg').showModal();
+    }
+    async function saveSiteEdit() {
+      const box = document.getElementById('editCoord'), dlg = document.getElementById('siteEditDlg'), ok = document.getElementById('editOk');
+      if (gmapParse(box.value)) { await gmapFill(['editCoord', 'editName', 'editCheck'], showEditMsg, '保存する'); return; }
+      const c = cities.find((x) => x.id === editId), name = document.getElementById('editName').value.trim().slice(0, 60), jobNo = document.getElementById('editJob').value.trim().slice(0, 30), pos = parseLatLon(box.value);
+      if (!c) { dlg.close(); showSiteMsg('この現場は、すでに削除されています。', true); return; }
+      if (!name) { showEditMsg('現場名を入力してください。', true); return; }
+      if (!pos) { showEditMsg('座標を読み取れませんでした（例：43.0621, 141.3544）。', true); return; }
+      const moved = pos.lat !== c.lat || pos.lon !== c.lon, renamed = name !== c.name;
+      if (!moved && !renamed && jobNo === (c.jobNo || '')) { dlg.close(); return; }
+      ok.disabled = true;
+      c.name = name;
+      if (jobNo) c.jobNo = jobNo; else delete c.jobNo;
+      if (moved) { c.lat = pos.lat; c.lon = pos.lon; delete c.muniCd; delete c.muniName; forgetSiteData(c.id); }
+      c.region = buildSiteRegion(c);
+      saveStoredCities();
+      let note = '';
+      if (moved) {
+        showEditMsg('保存しました。新しい位置の予報と市町村を読んでいます…');
+        if (!await loadSiteData(c).catch(() => null)) note = '予報を取得できませんでした。通信を確かめて「更新」を押してください。';
+      } else renderAll();
+      renderRegisteredCityList();
+      renderSiteSection();
+      syncTouch();
+      // お知らせは裏方に位置を預けているので、この現場で登録中なら登録し直す
+      if (moved || renamed) {
+        const w = wbnLoad();
+        if (w.on && w.cityId === c.id) {
+          try { await wbnRefreshPush(); await wbnSubscribe(); wbnRefreshPush(); } catch (e) { note += 'お知らせは前の位置のままです。「通知・記録」でオフにして、もう一度オンにしてください。'; }
+        }
+      }
+      showSiteMsg(`「${c.name}」を直しました。${note}`, !!note);
+      // 記録の観測地点は、期間の途中で勝手に変えない
+      const g = moved ? siteLog[c.id] : null;
+      const near = g?.station ? await findNearestAmedasStation(c.lat, c.lon, true, c).catch(() => null) : null;
+      if (near && near.id !== g.station.id && dlg.open) {
+        document.getElementById('editForm').hidden = true;
+        document.getElementById('editStation').hidden = false;
+        document.getElementById('editStationText').textContent = `位置を保存しました。作業と中止の記録は、これまでアメダス「${g.station.name}」の値を使っています。新しい位置の近くは「${near.name}」です。「${near.name}」に変えると、過去の日も含めて、気温・降水量・風速が「${near.name}」の値になります。作業や中止の記録とメモは変わりません。`;
+        const yes = document.getElementById('editStationOk');
+        yes.textContent = `「${near.name}」に変える`;
+        yes.onclick = () => { if (siteLog[c.id]) { siteLog[c.id].station = { id: near.id, name: near.name }; saveSiteLog(); slogWx.key = ''; renderSiteSection(); syncTouch(); } dlg.close(); };
+        return;
+      }
+      if (dlg.open) dlg.close();
+      if (note) document.getElementById('siteReg').open = true;
     }
 
     function selectSite(siteId) {
@@ -14750,14 +14851,16 @@
             <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">🏗️ ${escapeHtml(site.name)}${site.jobNo ? ` <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">（${escapeHtml(site.jobNo)}）</span>` : ''}${isSel ? ' <span class="text-[10px] font-bold text-sky-600 dark:text-sky-300">表示中</span>' : ''}</p>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">${lat.toFixed(5)}, ${lon.toFixed(5)}${site.muniName ? ` ・ ${escapeHtml(site.muniName)}` : ' ・ 市町村未判定'}</p>
           </button>
-          <div class="flex items-center gap-1 shrink-0">
+          <div class="site-acts flex items-center gap-1 shrink-0">
             ${site.muniName ? '' : '<button type="button" class="site-geo-btn px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">再判定</button>'}
             <a class="px-2 py-1 rounded-lg text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 transition" href="https://maps.gsi.go.jp/#16/${lat}/${lon}/" target="_blank" rel="noopener noreferrer">地図↗</a>
+            <button type="button" class="site-edit-btn px-2 py-1 rounded-lg text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 transition" aria-label="${escapeHtml(site.name)}の名前や位置を直す">編集</button>
             <button type="button" class="site-send-btn px-2 py-1 rounded-lg text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 transition" aria-label="${escapeHtml(site.name)}をほかの人に送る">送る</button>
             <button type="button" class="site-del-btn px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition">削除</button>
           </div>
         `;
         row.querySelector('.site-pick-btn').addEventListener('click', () => selectSite(site.id));
+        row.querySelector('.site-edit-btn').addEventListener('click', () => openSiteEdit(site.id));
         row.querySelector('.site-send-btn').addEventListener('click', () => openSiteSend(site.id));
         const geoBtn = row.querySelector('.site-geo-btn');
         if (geoBtn) {
@@ -17815,7 +17918,7 @@
           site.region = buildSiteRegion(site);
           if (i < 0) { cities.push(site); done.add++; }
           else {
-            if (cities[i].lat !== site.lat || cities[i].lon !== site.lon) { delete weatherDataByCity[id]; delete siteBoard[id]; }
+            if (cities[i].lat !== site.lat || cities[i].lon !== site.lon) forgetSiteData(id);
             cities[i] = site; done.edit++;
           }
           touched.add(id);
@@ -20859,7 +20962,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.77';
+    const BOARD_VERSION = 'v22.78';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -21466,6 +21569,9 @@
 
     // 現場タブ
     document.getElementById('siteCoordInput').addEventListener('input', () => { gmapFill(); });
+    document.getElementById('editCoord').addEventListener('input', () => { showEditMsg(''); gmapFill(['editCoord', 'editName', 'editCheck'], showEditMsg, '保存する'); });
+    document.getElementById('editForm').addEventListener('submit', (e) => { e.preventDefault(); saveSiteEdit(); });
+    document.getElementById('siteEditDlg').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) document.getElementById('siteEditDlg').close(); });
     document.getElementById('siteForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       // リンクが座標に変わったときは、いったん止めて位置を見てもらう（もう一度押すと登録）
