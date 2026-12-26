@@ -2020,7 +2020,7 @@
     .site-sync {padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.6;color:var(--ink)}
     .site-dlg {width:min(94vw,460px);max-height:92vh;overflow:auto;padding:14px 18px 18px;border:1px solid var(--line);border-radius:20px;background:var(--wb-card);color:var(--ink);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
     .site-dlg::backdrop {background:#031026bc}
-    .site-dlg [hidden] {display:none}
+    .site-dlg [hidden] {display:none!important}
     .site-dlg-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
     .site-dlg-head h2 {font-size:17px;font-weight:700}
     .site-dlg button {min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:11px;font-weight:650;cursor:pointer}
@@ -2070,6 +2070,9 @@
     #siteSyncOrigin {overflow-wrap:anywhere;user-select:all;color:var(--ink)}
     .site-sync summary {min-height:32px;padding:6px 0 0;cursor:pointer;font-weight:600}
     .site-sync details p {margin:4px 0;overflow-wrap:anywhere}
+    .site-sync-auto {display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-weight:600}
+    .site-sync-auto input {width:20px;height:20px;flex:none}
+    .site-sync-auto small {display:block;font-weight:400;color:var(--mute)}
     .site-sync-sub {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
     .site-reg > summary {display:flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:650;cursor:pointer;list-style:none}
     .site-reg > summary::-webkit-details-marker {display:none}
@@ -3825,6 +3828,7 @@
             <p>同期するもの：現場名・座標・業務番号、現場だけの基準、標準の基準、選んだ作業、作業と中止の記録。都市の一覧や表示の設定は、端末ごとのままです。</p>
             <p>保存先は、自分のアカウントのマイドライブです。ほかの人とは共有されません。ボードが触れるのは、ボードが作ったファイルだけです。</p>
             <p id="siteSyncWho"></p>
+            <label class="site-sync-auto" id="siteSyncAutoRow" hidden><input type="checkbox" id="siteSyncAuto" checked><span>現場タブを開いたときに、自動で同期する<small>Googleの小さな画面が一瞬開くことがあります</small></span></label>
             <div class="site-sync-sub"><button type="button" id="siteSyncUndo" hidden>同期する前に戻す</button><button type="button" id="siteSyncSwitch" hidden>アカウントを変える</button><button type="button" id="siteSyncStop" hidden>この端末の同期をやめる</button></div>
           </details>
         </div>
@@ -4180,7 +4184,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.80 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.81 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6152,6 +6156,7 @@
       const tabBefore = activeTab;
       activeTab = tabName;
       stripTab(tabName, tabBefore);
+      if (tabName === 'site' && tabBefore !== 'site') syncOnOpen();
       if (tabName !== 'forecast') {
         stopRadarPlay();
       }
@@ -18187,6 +18192,18 @@
         renderSync();
       }
     }
+    // 現場タブを開いたとき（押した操作をきっかけに）自動で同期する（v22.81）。許可の取り直しは本人の操作の中でしかできないため、起動だけでは動かさない。
+    // 続けて何度も画面を出さないよう、10分以内に同期していれば何もせず、失敗したら次に開き直すまで自動では試さない
+    let syncAutoOff = false;
+    async function syncOnOpen() {
+      if (!syncClientId || !syncState?.last || syncState.auto === false || syncAutoOff || syncBusy || navigator.onLine === false) return;
+      const age = Date.now() - syncState.last;
+      if (syncTokenOk()) { if (age > 60e3) syncRun(); return; }
+      if (age < 10 * 60e3 && age >= 0 && !syncPending()) return;
+      if (!navigator.userActivation?.isActive || !window.google?.accounts?.oauth2) return;
+      await syncRun({ button: true });
+      if (syncNote?.bad) syncAutoOff = true;
+    }
     function syncClashText({ key, mineWins }) {
       const side = mineWins ? 'この端末' : 'もう一方の端末';
       if (key === SYNC_STD) return `標準の基準：${side}の値を残しました`;
@@ -18214,7 +18231,8 @@
       let back = null;
       try { back = JSON.parse(localStorage.getItem(SYNC_BACKUP_KEY) || 'null'); } catch (e) { /* noop */ }
       wxEl('siteSyncUndo').hidden = !back;
-      wxEl('siteSyncSwitch').hidden = wxEl('siteSyncStop').hidden = !syncState;
+      wxEl('siteSyncSwitch').hidden = wxEl('siteSyncStop').hidden = wxEl('siteSyncAutoRow').hidden = !syncState;
+      wxEl('siteSyncAuto').checked = syncState?.auto !== false;
     }
     function syncUndo() {
       try {
@@ -18274,6 +18292,8 @@
       wxEl('siteSyncBtn').addEventListener('click', () => syncRun({ button: true }));
       wxEl('siteSyncSwitch').addEventListener('click', () => syncRun({ button: true, choose: true }));
       wxEl('siteSyncUndo').addEventListener('click', syncUndo);
+      wxEl('siteSyncAuto').addEventListener('change', (e) => { if (syncState) { syncState.auto = e.target.checked; saveSyncState(); } });
+      if (syncClientId && syncState?.last && syncState.auto !== false) setTimeout(() => syncLoadScript().catch(() => {}), 3000); // 現場タブを押した瞬間に始められるよう、先に読んでおく
       wxEl('siteSyncStop').addEventListener('click', () => {
         if (syncToken && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(syncToken.v, () => {});
         syncToken = null; syncState = null; saveSyncState();
@@ -21084,7 +21104,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.80';
+    const BOARD_VERSION = 'v22.81';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
