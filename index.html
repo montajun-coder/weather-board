@@ -1989,6 +1989,23 @@
       border-radius: 9999px;
     }
     /* ===== 見やすさ・押しやすさ（v22.60） ===== */
+    .site-sync {padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.6;color:var(--ink)}
+    .site-sync[hidden],.site-sync [hidden] {display:none}
+    .site-sync-row {display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .site-sync-row b {display:block;font-size:13.5px}
+    .site-sync-row span,.site-sync details p {color:var(--mute);font-size:12px}
+    .site-sync button {min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-weight:650;white-space:nowrap}
+    #siteSyncBtn {background:#0369a1;border-color:#0369a1;color:#fff}
+    #siteSyncBtn:disabled {opacity:.6}
+    #siteSyncNote {margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--soft);overflow-wrap:anywhere}
+    #siteSyncNote[data-bad=true] {background:#ffe4e6;color:#9f1239}
+    .site-sync-id {display:flex;flex-wrap:wrap;gap:6px 8px;margin:6px 0}
+    .site-sync-id label {flex:1 0 100%;font-weight:600}
+    .site-sync-id input {flex:1 1 200px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:16px}
+    #siteSyncOrigin {overflow-wrap:anywhere;user-select:all;color:var(--ink)}
+    .site-sync summary {min-height:32px;padding:6px 0 0;cursor:pointer;font-weight:600}
+    .site-sync details p {margin:4px 0;overflow-wrap:anywhere}
+    .site-sync-sub {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
     .site-reg > summary {display:flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:650;cursor:pointer;list-style:none}
     .site-reg > summary::-webkit-details-marker {display:none}
     .site-reg > summary::after {content:'';width:7px;height:7px;margin-left:auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px)}
@@ -3694,6 +3711,22 @@
           <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現場の登録・切替</span></h2>
         </div>
         <div id="siteList" class="space-y-2"></div>
+        <div id="siteSync" class="site-sync" hidden>
+          <div class="site-sync-row"><div><b>☁ 自分のGoogleドライブで同期</b><span id="siteSyncState"></span></div><button type="button" id="siteSyncBtn">はじめる</button></div>
+          <p id="siteSyncNote" role="status" hidden></p>
+          <details id="siteSyncIdBox"><summary>クライアントIDを入力する</summary>
+            <form id="siteSyncIdForm" class="site-sync-id" autocomplete="off"><label for="siteSyncId">クライアントID</label><input id="siteSyncId" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="….apps.googleusercontent.com"><button type="submit">保存</button></form>
+            <p>Google Cloudで自分用に作った番号です。Googleアカウントやパスワード、「シークレット」は入れないでください。IDはこの端末にだけ保存します。PCとスマホの両方で、同じIDを1回ずつ入力してください。</p>
+            <p>Google Cloudの「承認済みのJavaScript生成元」に入れる文字：<b id="siteSyncOrigin"></b></p>
+            <div class="site-sync-sub"><button type="button" id="siteSyncIdDel" hidden>IDをこの端末から消す</button></div>
+          </details>
+          <details><summary>同期の内容と設定</summary>
+            <p>同期するもの：現場名・座標・業務番号、現場だけの基準、標準の基準、選んだ作業、作業と中止の記録。都市の一覧や表示の設定は、端末ごとのままです。</p>
+            <p>保存先は、自分のアカウントのマイドライブです。ほかの人とは共有されません。ボードが触れるのは、ボードが作ったファイルだけです。</p>
+            <p id="siteSyncWho"></p>
+            <div class="site-sync-sub"><button type="button" id="siteSyncUndo" hidden>同期する前に戻す</button><button type="button" id="siteSyncSwitch" hidden>アカウントを変える</button><button type="button" id="siteSyncStop" hidden>この端末の同期をやめる</button></div>
+          </details>
+        </div>
         <details id="siteReg" class="site-reg"><summary>＋ 新しい現場を登録する</summary>
         <div class="space-y-3 pt-3">
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">調査地点の緯度経度を「現場」として登録すると、天気予報・アメダス・警報がその地点で表示されます（このブラウザに保存・設定の引継ぎにも含まれます）。</p>
@@ -4043,7 +4076,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.73 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.74 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -17375,9 +17408,428 @@
         defaultIndex:labels.length-1,prefix:'最新',title:city.name+'　積算寒度と日平均気温'});
     }
 
+    // ==== 現場の情報を、本人のGoogleドライブで同期する ====
+    // ・クライアントIDは、使う人が自分で画面に入力する（この端末にだけ保存）。空のあいだは、Googleに一切つながない。
+    // ・権限は drive.file だけ（このボードが作ったファイルにしか触れない）。許可証（トークン）は画面を閉じると消える。
+    // ・「丸ごと上書き」はしない。現場・基準・作業・記録（1日ごと）を1項目ずつ、前回の同期から変わったほうだけ反映する。
+    // ・両方で変わっていたら、あとから直したほうを残す。削除は「消した」という印で伝え、項目が無いだけでは消さない。
+    const SYNC_ID_KEY = 'wb_sync_client_v1', SYNC_ID_RE = /^\d{6,20}-[a-z0-9]{10,60}\.apps\.googleusercontent\.com$/;
+    let syncClientId = (() => { try { const v = localStorage.getItem(SYNC_ID_KEY) || ''; return SYNC_ID_RE.test(v) ? v : ''; } catch (e) { return ''; } })();
+    const SYNC_KEY = 'wb_sync_v1', SYNC_BACKUP_KEY = 'wb_sync_backup_v1';
+    const SYNC_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    const SYNC_FILE = '天気ボード_現場データ.json';
+    const SYNC_PART = /^(site_[\w-]{1,50})\|(site|crit|works|log|day:\d{4}-\d{2}-\d{2})$/;
+    const SYNC_STD = '_all|std'; // 標準の基準（全地点共通）
+    const syncCanon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((y) => [y, x[y]])) : x));
+    // 市町村は座標から自動で決まる値なので、変わっても「直した」とは見なさない
+    const syncHash = (key, v) => {
+      if (v == null) return null;
+      const t = syncCanon(key.endsWith('|site') ? { name: v.name, jobNo: v.jobNo || '', lat: v.lat, lon: v.lon } : v);
+      let h = 5381, g = 52711;
+      for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = (h * 33) ^ c; g = (g * 31) ^ c; }
+      return `${(h >>> 0).toString(36)}${(g >>> 0).toString(36)}${t.length.toString(36)}`;
+    };
+    // 受け取った値の検査。形のおかしいものは undefined（取り込まない）、消した印は null
+    function syncClean(key, v) {
+      if (v === null) return null;
+      if (!v || typeof v !== 'object') return undefined;
+      if (key === SYNC_STD) return sanitizeWorkThresholds(v);
+      const m = SYNC_PART.exec(key);
+      if (!m) return undefined;
+      const id = m[1], part = m[2];
+      if (part === 'site') {
+        const lat = Number(v.lat), lon = Number(v.lon), name = String(v.name || '').slice(0, 60);
+        if (!name || v.lat == null || v.lon == null || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return undefined;
+        const o = { name, lat, lon };
+        if (v.jobNo) o.jobNo = String(v.jobNo).slice(0, 30);
+        if (v.muniCd && /^\d{4,6}$/.test(String(v.muniCd))) o.muniCd = String(v.muniCd);
+        if (v.muniName) o.muniName = String(v.muniName).slice(0, 40);
+        return o;
+      }
+      if (part === 'crit') return sanitizeSiteCriteria({ [id]: v })[id];
+      if (part === 'works') return Array.isArray(v.list) ? { list: Object.keys(KY_WORKS).filter((k) => v.list.includes(k)) } : undefined;
+      if (part === 'log') { const g = sanitizeSiteLog({ [id]: { ...v, days: {} } })[id]; return g ? { start: g.start, end: g.end, station: g.station } : undefined; }
+      const d = part.slice(4);
+      return sanitizeSiteLog({ [id]: { start: d, days: { [d]: v } } })[id]?.days[d];
+    }
+    // この端末の今の値を、項目ごとに並べる
+    function syncLocalParts() {
+      const p = {};
+      const put = (key, v) => { const c = syncClean(key, v); if (c) p[key] = c; };
+      cities.filter((c) => c.kind === 'site' && /^site_[\w-]{1,50}$/.test(c.id)).forEach((c) => {
+        put(`${c.id}|site`, c);
+        if (siteCriteria[c.id]) put(`${c.id}|crit`, siteCriteria[c.id]);
+        if (Object.hasOwn(siteWorks, c.id)) put(`${c.id}|works`, { list: siteWorks[c.id] });
+        const g = siteLog[c.id];
+        if (g) { put(`${c.id}|log`, g); Object.entries(g.days).forEach(([d, v]) => put(`${c.id}|day:${d}`, v)); }
+      });
+      p[SYNC_STD] = sanitizeWorkThresholds(workThresholds);
+      return p;
+    }
+    // { on, email, fileId, last, rec: { 項目: { base: 前回同期した値の印, bt: その時刻, cur: 今の値の印, t: 直した時刻 } } }
+    let syncState = (() => { try { const s = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); return s && s.rec && typeof s.rec === 'object' ? s : null; } catch (e) { return null; } })();
+    let syncToken = null, syncClient = null, syncBusy = false, syncTimer = null, syncScript = null, syncNote = null;
+    const saveSyncState = () => { try { if (syncState) localStorage.setItem(SYNC_KEY, JSON.stringify(syncState)); else localStorage.removeItem(SYNC_KEY); return true; } catch (e) { return false; } };
+    const syncStdDefault = () => syncHash(SYNC_STD, sanitizeWorkThresholds({}));
+    // 前に見たときから変わった項目に、直した時刻を付ける。first は同期を始める前からあった値（時刻が分からないので「古い」とする）
+    function syncScan(first = false) {
+      if (!syncState) return {};
+      const now = Date.now(), parts = syncLocalParts(), rec = syncState.rec;
+      new Set([...Object.keys(parts), ...Object.keys(rec)]).forEach((key) => {
+        const h = parts[key] ? syncHash(key, parts[key]) : null;
+        if (!rec[key]) {
+          if (key === SYNC_STD && h === syncStdDefault()) return; // 初期値のままの標準の基準は、送らない
+          rec[key] = { base: null, cur: h, t: first ? 1 : now };
+        } else if (rec[key].cur !== h) { rec[key].cur = h; rec[key].t = Math.max(now, (rec[key].t || 0) + 1); }
+      });
+      saveSyncState();
+      return parts;
+    }
+    const syncPending = () => (syncState ? Object.values(syncState.rec).filter((r) => r.cur !== r.base).length : 0);
+
+    // 突き合わせ（通信も保存もしない）。parts=この端末の値, rec=前回の記録, remote=ドライブの項目
+    // 戻り: out=ドライブに書く全項目, apply=この端末に入れる項目（null は削除）, dirty=書く必要があるか, clash=両方で変わっていた項目
+    function syncMerge(parts, rec, remote) {
+      const out = { ...remote }, apply = {}, clash = [], t = Date.now();
+      let dirty = false;
+      const recs = {};
+      const keys = new Set([...Object.keys(rec), ...Object.keys(remote)].filter((k) => k === SYNC_STD || SYNC_PART.test(k)));
+      const info = {};
+      keys.forEach((key) => {
+        const r = rec[key] || { base: null, cur: null, t: 0 }, R = remote[key];
+        const rh = R ? syncHash(key, R.v) : undefined;
+        info[key] = { r, R, rh, l: r.cur !== r.base,
+          // 項目が無い・前回より古い値に戻っている（別の端末の書き込みと行き違った）ときは「相手が変えた」と見なさず、こちらから書き直す
+          lost: !!r.base && (R === undefined || (rh !== r.base && R.t < (r.bt || 0))), x: R !== undefined && rh !== r.base };
+      });
+      // 現場ごと消した／消された場合。消した時刻より後に直しがあれば、消さずに残す
+      const ids = new Set([...keys].map((k) => k.split('|')[0]).filter((id) => id !== '_all'));
+      ids.forEach((id) => {
+        const mine = [...keys].filter((k) => k.startsWith(`${id}|`)), s = info[`${id}|site`];
+        if (!s) return;
+        const lGone = s.r.cur === null && !!s.r.base, rGone = !!s.R && s.R.v === null;
+        if (lGone && !rGone && s.R) {
+          const edited = Math.max(0, ...mine.filter((k) => info[k].x && !info[k].lost && info[k].R.v !== null).map((k) => info[k].R.t));
+          mine.forEach((k) => { info[k].fate = edited > s.r.t ? 'take' : 'kill'; });
+        } else if (rGone && s.r.cur !== null) {
+          const edited = Math.max(0, ...mine.filter((k) => info[k].l && info[k].r.cur !== null).map((k) => info[k].r.t));
+          mine.forEach((k) => { info[k].fate = edited > s.R.t ? 'give' : 'drop'; });
+        }
+      });
+      keys.forEach((key) => {
+        const { r, R, rh, l, lost, x, fate } = info[key], lv = parts[key] ?? null;
+        const give = () => { const at = Math.max(r.t || 1, R ? R.t + (rh === r.cur ? 0 : 1) : 1); if (!R || rh !== r.cur) { out[key] = { v: lv, t: at }; dirty = true; } recs[key] = { base: r.cur, cur: r.cur, t: at, bt: at }; };
+        const take = () => { if (rh !== r.cur) apply[key] = R.v; recs[key] = { base: rh, cur: rh, t: R.t, bt: R.t }; };
+        if (fate === 'kill') { if (R && R.v !== null) { out[key] = { v: null, t: Math.max(r.t || t, R.t + 1) }; dirty = true; } recs[key] = { base: null, cur: null, t: out[key]?.t || t }; return; }
+        if (fate === 'drop') { apply[key] = null; if (R && R.v !== null) { out[key] = { v: null, t: Math.max(t, R.t + 1) }; dirty = true; } recs[key] = { base: null, cur: null, t: R?.t || t }; return; }
+        if (fate === 'take') { if (R) take(); else recs[key] = { base: null, cur: null, t }; return; }
+        if (fate === 'give') { if (r.cur !== null) give(); else if (R) take(); return; }
+        if (lost) { give(); return; }
+        if (!l && !x) { if (rec[key]) recs[key] = r; return; }
+        if (l && !x) { if (r.cur === null && !R) return; give(); return; }
+        if (!l && x) { take(); return; }
+        if (rh === r.cur) { take(); return; }
+        // 両方で変わっていた
+        const rv = R.v, human = (v) => !!(v && (v.act || v.memo));
+        let mineWins = r.t > R.t;
+        if (key.includes('|day:') && human(lv) !== human(rv)) mineWins = human(lv); // 自動で入る予報の記録より、人が書いたほうを残す
+        else if (!key.includes('|day:') || human(lv)) clash.push({ key, mineWins });
+        if (mineWins) give(); else take();
+      });
+      return { out, apply, dirty, clash, recs };
+    }
+
+    // 同じ現場を両方の端末で別々に登録していたら、初めての同期のときに1つにまとめる（名前と座標が同じもの）
+    function syncAdoptIds(remote) {
+      let n = 0;
+      cities.filter((c) => c.kind === 'site' && !syncState.rec[`${c.id}|site`]?.base).forEach((c) => {
+        const hit = Object.entries(remote).find(([k, x]) => k.endsWith('|site') && x.v && x.v.name === c.name && Math.abs(x.v.lat - c.lat) < 1e-4 && Math.abs(x.v.lon - c.lon) < 1e-4);
+        const to = hit && hit[0].split('|')[0], from = c.id;
+        if (!to || to === from || cities.some((y) => y.id === to)) return;
+        c.id = to;
+        [siteCriteria, siteLog, siteWorks, weatherDataByCity, siteBoard, airQualityByCity, amedasLatestByCity].forEach((o) => { if (Object.hasOwn(o, from)) { o[to] = o[from]; delete o[from]; } });
+        Object.keys(syncState.rec).filter((k) => k.startsWith(`${from}|`)).forEach((k) => { syncState.rec[`${to}|${k.slice(from.length + 1)}`] = syncState.rec[k]; delete syncState.rec[k]; });
+        if (selectedCityId === from) selectedCityId = to;
+        n++;
+      });
+      if (n) syncSaveStores();
+      return n;
+    }
+    function syncSaveStores() {
+      saveStoredCities(); saveSiteCriteria(); saveSiteLog(); saveWorkThresholds(); saveUiState();
+      try { localStorage.setItem(SITE_WORKS_KEY, JSON.stringify(siteWorks)); } catch (e) { /* noop */ }
+    }
+    const syncSnapshot = () => ({ at: Date.now(), sites: cities.filter((c) => c.kind === 'site'), siteCriteria, siteLog, siteWorks, workThresholds });
+    // ドライブの内容をこの端末に入れる。項目を入れる前の状態を1回分だけ控える
+    function syncApply(apply) {
+      const list = Object.entries(apply);
+      if (!list.length) return { add: 0, del: 0, edit: 0 };
+      try { localStorage.setItem(SYNC_BACKUP_KEY, JSON.stringify(syncSnapshot())); } catch (e) { throw new Error('控えを保存できませんでした（端末の空き容量を確かめてください）'); }
+      const done = { add: 0, del: 0, edit: 0 }, touched = new Set();
+      list.sort(([a], [b]) => Number(b.endsWith('|site')) - Number(a.endsWith('|site'))).forEach(([key, v]) => {
+        if (key === SYNC_STD) { if (v) { workThresholds = sanitizeWorkThresholds(v); done.edit++; } return; }
+        const [, id, part] = SYNC_PART.exec(key);
+        if (part === 'site') {
+          const i = cities.findIndex((c) => c.id === id);
+          if (v === null) {
+            if (i >= 0 && cities.length > 1) { cities.splice(i, 1); done.del++; touched.add(id); }
+            if (selectedCityId === id) selectedCityId = cities[0].id;
+            return;
+          }
+          const site = { id, kind: 'site', ...v };
+          site.region = buildSiteRegion(site);
+          if (i < 0) { cities.push(site); done.add++; }
+          else {
+            if (cities[i].lat !== site.lat || cities[i].lon !== site.lon) { delete weatherDataByCity[id]; delete siteBoard[id]; }
+            cities[i] = site; done.edit++;
+          }
+          touched.add(id);
+          return;
+        }
+        if (part === 'crit') { if (v) siteCriteria[id] = v; else delete siteCriteria[id]; }
+        else if (part === 'works') { if (v) siteWorks[id] = v.list; else delete siteWorks[id]; }
+        else if (part === 'log') { if (v) siteLog[id] = { ...v, days: siteLog[id]?.days || {} }; else delete siteLog[id]; }
+        else {
+          const d = part.slice(4);
+          if (v) { if (!siteLog[id]) siteLog[id] = { start: d, end: '', station: null, days: {} }; siteLog[id].days[d] = v; }
+          else if (siteLog[id]) delete siteLog[id].days[d];
+        }
+        if (!touched.has(id)) { done.edit++; touched.add(id); }
+      });
+      syncSaveStores();
+      syncRefresh();
+      return done;
+    }
+    function syncRefresh() {
+      if (thresholdFormBuilt) syncThresholdInputs();
+      renderSiteCritBox();
+      renderRegisteredCityList();
+      if (cities.some((c) => !weatherDataByCity[c.id])) loadAllWeather(true); else renderAll();
+      if (activeTab === 'site') renderSiteSection();
+    }
+
+    // ---- Googleとのやりとり ----
+    function syncLoadScript() {
+      if (window.google?.accounts?.oauth2) return Promise.resolve();
+      return syncScript ||= new Promise((ok, ng) => {
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.onload = () => ok();
+        s.onerror = () => { syncScript = null; s.remove(); ng(new Error('Googleにつながりません。通信を確かめて、もう一度押してください')); };
+        document.head.appendChild(s);
+      });
+    }
+    const syncTokenOk = () => !!syncToken && Date.now() < syncToken.until;
+    // 許可証は短い時間で切れ、取り直しには本人の操作が要る（Googleの決まり）。必ずボタンから呼ぶ
+    async function syncSignIn(choose) {
+      await syncLoadScript();
+      return new Promise((ok, ng) => {
+        syncClient = google.accounts.oauth2.initTokenClient({
+          client_id: syncClientId, scope: SYNC_SCOPE,
+          ...(choose || !syncState?.email ? {} : { login_hint: syncState.email }),
+          callback: (r) => {
+            if (r.error) return ng(new Error(r.error === 'access_denied' ? 'Googleの画面で許可されませんでした' : `Googleの認証でエラーになりました（${r.error}）`));
+            if (!google.accounts.oauth2.hasGrantedAllScopes(r, SYNC_SCOPE)) return ng(new Error('ドライブの許可にチェックが入っていません。もう一度押して、チェックを入れてください'));
+            syncToken = { v: r.access_token, until: Date.now() + (Number(r.expires_in) - 90) * 1000 };
+            ok();
+          },
+          error_callback: (e) => ng(new Error(e?.type === 'popup_failed_to_open' ? 'Googleの画面を開けませんでした。もう一度押すか、ポップアップを許可してください' : 'Googleの画面が閉じられました'))
+        });
+        syncClient.requestAccessToken({ prompt: choose ? 'select_account' : '' });
+      });
+    }
+    async function syncApi(path, opt = {}) {
+      const r = await fetchT(`https://www.googleapis.com/${path}`, { ...opt, cache: 'no-store', headers: { ...opt.headers, Authorization: `Bearer ${syncToken?.v}` } }, 20000);
+      if (r.ok) return r;
+      if (r.status === 401) { syncToken = null; throw new Error('Googleの許可が切れました。もう一度「同期する」を押してください'); }
+      if (r.status === 404) { const e = new Error('ドライブのファイルが見つかりません'); e.gone = true; throw e; }
+      const why = await r.json().then((j) => j.error?.errors?.[0]?.reason || j.error?.status || '').catch(() => '');
+      throw new Error(why === 'accessNotConfigured' || why === 'SERVICE_DISABLED' ? 'Google Drive APIが有効になっていません（Google Cloudの設定）' : why === 'storageQuotaExceeded' ? 'Googleドライブの空き容量がありません' : `Googleドライブのエラー（${r.status}${why ? ` ${why}` : ''}）`);
+    }
+    const syncQuery = (o) => new URLSearchParams(o).toString();
+    async function syncReadFile(id) {
+      const meta = await (await syncApi(`drive/v3/files/${encodeURIComponent(id)}?${syncQuery({ fields: 'id,version,trashed', supportsAllDrives: true })}`)).json();
+      if (meta.trashed) { const e = new Error('ファイルがゴミ箱にあります'); e.gone = true; throw e; }
+      const text = await (await syncApi(`drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`)).text();
+      return { version: meta.version, parts: syncParse(text) };
+    }
+    // 読めないファイルには絶対に上書きしない
+    function syncParse(text) {
+      let j;
+      try { j = JSON.parse(text); } catch (e) { throw new Error('ドライブのファイルが壊れていて読めません。上書きはしていません'); }
+      if (j?.app !== 'weather-board-sites' || !j.parts || typeof j.parts !== 'object') throw new Error('ドライブのファイルが、ボードのデータではありません。上書きはしていません');
+      if (j.v !== 1) throw new Error('新しい版のボードで作られたデータです。ボードを最新版にしてください');
+      const out = {}, limit = Date.now() + 10 * 60e3;
+      Object.entries(j.parts).slice(0, 60000).forEach(([key, x]) => {
+        if (!x || !Number.isFinite(x.t)) return;
+        const v = syncClean(key, x.v);
+        if (v !== undefined) out[key] = { v, t: Math.min(Math.max(1, x.t), limit) };
+      });
+      return out;
+    }
+    const syncBody = (parts) => JSON.stringify({ app: 'weather-board-sites', v: 1, savedAt: new Date().toISOString(), parts });
+    async function syncFindFile() {
+      const q = "appProperties has { key='wbBoard' and value='sites-v1' } and trashed = false";
+      const j = await (await syncApi(`drive/v3/files?${syncQuery({ q, fields: 'files(id)', orderBy: 'createdTime', pageSize: 10 })}`)).json();
+      return j.files?.[0]?.id || '';
+    }
+    async function syncCreateFile(parts) {
+      const cut = `wb${Date.now()}${Math.random().toString(36).slice(2)}`;
+      const meta = { name: SYNC_FILE, mimeType: 'application/json', appProperties: { wbBoard: 'sites-v1' } };
+      const body = `--${cut}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${cut}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${syncBody(parts)}\r\n--${cut}--`;
+      return (await (await syncApi('upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${cut}` }, body })).json()).id;
+    }
+
+    async function syncRun({ button = false, choose = false } = {}) {
+      if (syncBusy || !syncClientId) return;
+      if (!button && !syncTokenOk()) return;
+      syncBusy = true;
+      syncNote = { text: '同期しています…' };
+      renderSync();
+      try {
+        if (!syncTokenOk() || choose) await syncSignIn(choose);
+        const who = (await (await syncApi('drive/v3/about?fields=user(emailAddress)')).json()).user?.emailAddress || '';
+        if (syncState?.email && who && who !== syncState.email && !choose) {
+          syncToken = null;
+          throw new Error(`前回と違うアカウント（${who}）です。変えるときは「アカウントを変える」を押してください`);
+        }
+        if (!syncState || (choose && who !== syncState.email)) { syncState = { on: true, email: who, fileId: '', last: 0, rec: {} }; syncScan(true); }
+        syncState.email = who;
+        let res = null, joined = 0;
+        for (let i = 0; i < 4 && !res; i++) {
+          let file = null;
+          if (syncState.fileId) try { file = await syncReadFile(syncState.fileId); } catch (e) { if (!e.gone) throw e; syncState.fileId = ''; }
+          if (!syncState.fileId) { syncState.fileId = await syncFindFile(); if (syncState.fileId) file = await syncReadFile(syncState.fileId); }
+          if (file) joined += syncAdoptIds(file.parts);
+          const parts = syncScan(), m = syncMerge(parts, syncState.rec, file?.parts || {});
+          if (!file) syncState.fileId = await syncCreateFile(m.out);
+          else if (m.dirty) {
+            // 読んでから書くまでに別の端末が書いていたら、読み直してやり直す
+            const now = await (await syncApi(`drive/v3/files/${encodeURIComponent(syncState.fileId)}?fields=version&supportsAllDrives=true`)).json();
+            if (now.version !== file.version) continue;
+            await syncApi(`upload/drive/v3/files/${encodeURIComponent(syncState.fileId)}?uploadType=media&supportsAllDrives=true`, { method: 'PATCH', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: syncBody(m.out) });
+          }
+          res = m;
+        }
+        if (!res) throw new Error('別の端末も同期中です。少し待ってから、もう一度押してください');
+        const got = syncApply(res.apply);
+        syncState.rec = res.recs;
+        syncState.last = Date.now();
+        if (!saveSyncState()) throw new Error('端末に保存できませんでした（空き容量を確かめてください）');
+        syncScan();
+        const bits = [got.add && `${got.add}現場を追加`, got.del && `${got.del}現場を削除`, got.edit && `${got.edit}件を更新`, joined && `同じ現場${joined}件を1つに`].filter(Boolean);
+        syncNote = { text: bits.length ? `同期しました（この端末に ${bits.join('・')}）` : '同期しました', clash: res.clash.map(syncClashText) };
+      } catch (e) {
+        syncNote = { text: navigator.onLine === false ? '圏外のため同期できません。つながったら、もう一度押してください' : e.name === 'AbortError' || e.name === 'TimeoutError' || e instanceof TypeError ? 'Googleにつながりません。通信を確かめて、もう一度押してください' : e.message, bad: true };
+      } finally {
+        syncBusy = false;
+        renderSync();
+      }
+    }
+    function syncClashText({ key, mineWins }) {
+      const side = mineWins ? 'この端末' : 'もう一方の端末';
+      if (key === SYNC_STD) return `標準の基準：${side}の値を残しました`;
+      const [, id, part] = SYNC_PART.exec(key);
+      const label = part === 'site' ? '名前・座標' : part === 'crit' ? '現場の基準' : part === 'works' ? '作業の選択' : part === 'log' ? '記録の期間' : `${+part.slice(9, 11)}/${+part.slice(12)}の記録`;
+      return `${cities.find((c) => c.id === id)?.name || '現場'}の${label}：${side}の値を残しました`;
+    }
+    function renderSync() {
+      const box = wxEl('siteSync');
+      if (!box) return;
+      box.hidden = false;
+      wxEl('siteSyncBtn').hidden = !syncClientId;
+      wxEl('siteSyncIdBox').querySelector('summary').textContent = syncClientId ? 'クライアントID（登録済み）' : 'クライアントIDを入力する';
+      wxEl('siteSyncIdDel').hidden = !syncClientId;
+      if (syncClientId && syncState && activeTab === 'site') syncLoadScript().catch(() => {}); // 押した瞬間に認証の画面を出せるよう、先に読んでおく
+      const n = syncPending(), d = syncState?.last ? new Date(syncState.last) : null;
+      wxEl('siteSyncBtn').disabled = syncBusy;
+      wxEl('siteSyncBtn').textContent = syncBusy ? '同期中…' : syncState?.last ? '同期する' : 'はじめる';
+      wxEl('siteSyncState').textContent = d ? `最終同期 ${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}${n ? `・未同期 ${n}件` : ''}` : syncClientId ? 'PCとスマホで、現場と基準をそろえます' : 'はじめに、自分で作ったクライアントIDを入力します';
+      const note = wxEl('siteSyncNote');
+      note.hidden = !syncNote;
+      note.dataset.bad = String(!!syncNote?.bad);
+      note.innerHTML = syncNote ? `${escapeHtml(syncNote.text)}${syncNote.clash?.length ? `<br>両方の端末で直していた項目があります。あとから直したほうを使います。<br>・${syncNote.clash.slice(0, 5).map(escapeHtml).join('<br>・')}${syncNote.clash.length > 5 ? `<br>ほか${syncNote.clash.length - 5}件` : ''}` : ''}` : '';
+      wxEl('siteSyncWho').textContent = syncState?.email ? `アカウント：${syncState.email}　ファイル：${SYNC_FILE}` : '';
+      let back = null;
+      try { back = JSON.parse(localStorage.getItem(SYNC_BACKUP_KEY) || 'null'); } catch (e) { /* noop */ }
+      wxEl('siteSyncUndo').hidden = !back;
+      wxEl('siteSyncSwitch').hidden = wxEl('siteSyncStop').hidden = !syncState;
+    }
+    function syncUndo() {
+      try {
+        const b = JSON.parse(localStorage.getItem(SYNC_BACKUP_KEY) || 'null');
+        if (!b || !Array.isArray(b.sites)) return;
+        const keep = cities.filter((c) => c.kind !== 'site');
+        if (!keep.length && !b.sites.length) return;
+        cities = [...keep, ...b.sites];
+        siteCriteria = sanitizeSiteCriteria(b.siteCriteria);
+        siteLog = sanitizeSiteLog(b.siteLog);
+        siteWorks = b.siteWorks && typeof b.siteWorks === 'object' ? b.siteWorks : {};
+        workThresholds = sanitizeWorkThresholds(b.workThresholds);
+        if (!cities.some((c) => c.id === selectedCityId)) selectedCityId = cities[0].id;
+        syncSaveStores();
+        localStorage.removeItem(SYNC_BACKUP_KEY);
+        syncScan();
+        syncNote = { text: '同期する前の内容に戻しました。このまま「同期する」を押すと、この内容がもう一方の端末にも反映されます' };
+        syncRefresh();
+        renderSync();
+      } catch (e) { syncNote = { text: '元に戻せませんでした', bad: true }; renderSync(); }
+    }
+    // 直したあと：時刻を記録し、許可が残っていれば自動で送る
+    function syncTouch() {
+      if (!syncState || syncBusy) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => { if (syncBusy) return; syncScan(); renderSync(); if (syncPending() && syncTokenOk()) syncRun(); }, 1500);
+    }
+    function syncSaveId(raw) {
+      // 前後の空白・改行・引用符と、先頭の http(s):// は取り除く
+      const v = String(raw || '').replace(/[\s"'「」]/g, '').replace(/^https?:\/\//i, '').replace(/\/$/, '').toLowerCase();
+      if (/gocspx-/i.test(raw)) return 'それは「シークレット」です。保存していません。クライアントID（.apps.googleusercontent.com で終わる文字）を入れてください';
+      if (/@/.test(v)) return 'メールアドレスではなく、クライアントID（.apps.googleusercontent.com で終わる文字）を入れてください';
+      if (!SYNC_ID_RE.test(v)) return 'クライアントIDの形ではありません。「数字-英数字.apps.googleusercontent.com」の全体をコピーしてください';
+      try { localStorage.setItem(SYNC_ID_KEY, v); } catch (e) { return '端末に保存できませんでした（空き容量を確かめてください）'; }
+      if (v !== syncClientId) syncToken = null;
+      syncClientId = v;
+      return '';
+    }
+    {
+      const origin = /^https?:$/.test(location.protocol) ? location.origin : '';
+      wxEl('siteSyncOrigin').textContent = origin || '（保存したファイルを直接開いているため、同期は使えません。公開ページで開いてください）';
+      wxEl('siteSyncIdForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const bad = syncSaveId(wxEl('siteSyncId').value);
+        syncNote = bad ? { text: bad, bad: true } : { text: 'クライアントIDをこの端末に保存しました。「' + (syncState?.last ? '同期する' : 'はじめる') + '」を押してください' };
+        if (!bad) { wxEl('siteSyncId').value = ''; wxEl('siteSyncIdBox').open = false; syncLoadScript().catch(() => {}); }
+        renderSync();
+      });
+      wxEl('siteSyncIdDel').addEventListener('click', () => {
+        try { localStorage.removeItem(SYNC_ID_KEY); } catch (e) { /* noop */ }
+        syncClientId = ''; syncToken = null;
+        syncNote = { text: 'クライアントIDを、この端末から消しました。現場も、ドライブのファイルも残っています' };
+        renderSync();
+      });
+      ['click', 'change', 'submit'].forEach((ev) => wxEl('tab-site').addEventListener(ev, (e) => { if (!e.target.closest?.('#siteSync')) syncTouch(); }));
+      wxEl('siteSync').addEventListener('pointerenter', () => { if (syncClientId) syncLoadScript().catch(() => {}); });
+      wxEl('siteSyncBtn').addEventListener('click', () => syncRun({ button: true }));
+      wxEl('siteSyncSwitch').addEventListener('click', () => syncRun({ button: true, choose: true }));
+      wxEl('siteSyncUndo').addEventListener('click', syncUndo);
+      wxEl('siteSyncStop').addEventListener('click', () => {
+        if (syncToken && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(syncToken.v, () => {});
+        syncToken = null; syncState = null; saveSyncState();
+        syncNote = { text: 'この端末の同期をやめました。端末の現場も、ドライブのファイルも残っています' };
+        renderSync();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { if (syncState && !syncBusy) syncScan(); return; }
+        if (syncTokenOk() && Date.now() - (syncState?.last || 0) > 60e3) syncRun(); else renderSync();
+      });
+    }
+
     function renderSiteSection() {
       if (!thresholdFormBuilt) buildThresholdForm();
       renderSiteList();
+      renderSync();
       const city = getSelectedCity();
       if (!city) return;
       document.getElementById('siteWorkTitle').textContent = `作業判断（${city.kind === 'site' ? '現場：' : ''}${city.name}）`;
@@ -20005,7 +20457,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.73';
+    const BOARD_VERSION = 'v22.74';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
