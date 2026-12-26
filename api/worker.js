@@ -1443,6 +1443,29 @@ const AI_SAMPLE = {
   ky: { works: ["boring", "river"], day: "2026-12-15", tMin: -6.5, tMax: -1.2, wind: 8.4, gust: 16.1, rainH: 0, rain: 3, prevRain: 12, snow: 4, thunder: false, sunset: 16.0, workEnd: 17, warns: ["大雪注意報"], caution: [11, 13, 16], stop: [] },
 };
 
+// ---------------- Googleマップの短縮リンク ----------------
+// 行き先のアドレスだけを返す（ページの中身は読まない・何も保存しない）。開くのは Google の決まったアドレスだけ
+const MAP_SHORT = /^https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[\w-]{4,60}$/i;
+const MAP_LONG = /^https:\/\/(?:www\.|maps\.)?google\.(?:com|co\.jp)\/(?:maps\b|\?)/i;
+async function mapLink(u) {
+  if (!MAP_SHORT.test(u)) return { ok: false, error: "Googleマップの短縮リンクではありません" };
+  let at = u;
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(at, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000) });
+    const to = r.headers.get("Location");
+    try { await r.body?.cancel(); } catch (e) {}
+    if (!to) return { ok: false, error: r.status === 404 ? "短縮リンクが見つかりません（期限切れか、途中で切れています）" : "短縮リンクの行き先が分かりませんでした" };
+    let next;
+    try { next = new URL(to, at); } catch (e) { return { ok: false, error: "短縮リンクの行き先が分かりませんでした" }; }
+    // 同意の確認画面に回されたときは、本来の行き先が continue に入っている
+    if (next.hostname === "consent.google.com" && next.searchParams.get("continue")) { try { next = new URL(next.searchParams.get("continue")); } catch (e) {} }
+    if (MAP_LONG.test(next.href)) return { ok: true, url: next.href.slice(0, 4000) };
+    if (!MAP_SHORT.test(next.origin + next.pathname)) return { ok: false, error: "Googleマップの地点のリンクではありません" };
+    at = next.origin + next.pathname;
+  }
+  return { ok: false, error: "短縮リンクの行き先が分かりませんでした" };
+}
+
 // ---------------- HTTP ----------------
 async function handle(request, env) {
   const url = new URL(request.url);
@@ -1469,6 +1492,10 @@ async function handle(request, env) {
     if (!/^\d{2}$/.test(prec) || !/^\d{4,5}$/.test(block)) return json({ ok: false, error: "地点の番号が正しくありません" }, 400);
     try { return json({ ok: true, ...(await jmaNormals(st, prec, block)) }, 200, { "Cache-Control": "public, max-age=86400" }); }
     catch (e) { return json({ ok: false, error: String(e && e.message || e) }, 502); }
+  }
+  if (p === "/api/maplink") {
+    const r = await mapLink(String(url.searchParams.get("u") || "")).catch(() => ({ ok: false, error: "短縮リンクを開けませんでした" }));
+    return json(r, 200, { "Cache-Control": "no-store" });
   }
   if (p === "/api/relay-status") return json({ ok: true, targets: relayTargets(env) }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/ai-sample") {

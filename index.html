@@ -1040,6 +1040,7 @@
       html:not(.simple-mode) .city-pick > strong {font-size:13px;line-height:18px;margin-bottom:0}
       html:not(.simple-mode) .city-pick > span {font-size:15px;line-height:1.3}
       html:not(.simple-mode) #cityButtons .city-pin {width:34px;height:34px}
+      html:not(.simple-mode) #cityStrip {margin:2px 0 3px!important}
       html:not(.simple-mode) #useCurrentLocationBtn,html:not(.simple-mode) #openCompareModalBtn,html:not(.simple-mode) #openBoardMenu {display:none!important}
       html:not(.simple-mode) #citySelectorSection > div:has(#cityActions):not(:has(#geoStatusMsg:not(.hidden))) {display:none}
       /* 下のナビ：天気＋選んだ3つ＋その他 */
@@ -1546,6 +1547,30 @@
       #cityButtons .city-tile {width:clamp(110px,30vw,143px)}
     }
     html.simple-mode #cityButtons .city-tile {width:125px}
+    #cityStrip {display:flex;gap:4px;width:fit-content;max-width:100%;padding:3px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+    #cityStrip[hidden] {display:none!important}
+    #cityStrip button {display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:4px 14px;border-radius:9px;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+    #cityStrip button[aria-pressed=true] {background:#036c91;color:#fff}
+    #cityStrip button:focus-visible {outline:2px solid var(--sea);outline-offset:-2px}
+    #cityStripMark,.city-day {border-radius:6px;font-style:normal;font-weight:750;color:var(--tone);background:var(--tint)}
+    #cityStripMark {min-width:20px;padding:0 4px;text-align:center;font-size:13px;line-height:20px}
+    #cityStripMark[hidden] {display:none}
+    .city-day {display:inline-flex;gap:3px;margin-top:3px;padding:0 6px;font-size:11.5px;line-height:18px;white-space:nowrap}
+    .city-day i {font-style:normal}
+    /* 現場は名前が長いので、ボタンを広げて2行まで見せる */
+    #cityButtons .city-tile[data-site] .city-pick > strong {white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35;overflow-wrap:anywhere}
+    @media(max-width:639px),(max-width:1024px) and (orientation:portrait){
+      #cityButtons .city-tile[data-site] {width:clamp(122px,35.5vw,200px)}
+      #cityButtons .city-tile[data-site] .city-pick {display:flex;flex-direction:column;height:100%}
+      #cityButtons .city-tile[data-site] .city-pick > span {margin-top:auto}
+      #cityButtons .city-tile[data-site] .city-day {align-self:flex-start}
+    }
+    .city-day[data-level=wait] {--tone:#465871;--tint:#e4eaf2}
+    @media (min-width:1280px){
+      html:not(.simple-mode) .city-day {margin-top:0}
+      html:not(.simple-mode) .city-day i {display:none}
+      html:not(.simple-mode) #cityButtons .city-tile[data-site] {grid-column:span 2}
+    }
     #wxSky {touch-action:pan-y pinch-zoom}
     #openBoardMenu[hidden],#wxDock[hidden],#boardMenu [hidden],#wxDock [hidden],[data-board-hidden],#forecastRightCol[hidden] {display:none!important}
     #wxDock,#boardMenu {background:white;color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 22px #06182a26}
@@ -1990,6 +2015,38 @@
     }
     /* ===== 見やすさ・押しやすさ（v22.60） ===== */
     .site-sync {padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.6;color:var(--ink)}
+    .site-dlg {width:min(94vw,460px);max-height:92vh;overflow:auto;padding:14px 18px 18px;border:1px solid var(--line);border-radius:20px;background:var(--wb-card);color:var(--ink);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+    .site-dlg::backdrop {background:#031026bc}
+    .site-dlg [hidden] {display:none}
+    .site-dlg-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .site-dlg-head h2 {font-size:17px;font-weight:700}
+    .site-dlg button {min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:11px;font-weight:650;cursor:pointer}
+    .site-dlg-head button {min-width:44px;border:0}
+    .site-dlg button.main {background:#0369a1;border-color:#0369a1;color:#fff}
+    .site-dlg > label {display:block;margin-top:6px;font-weight:600}
+    .site-dlg input[type=text] {width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:16px}
+    .site-dlg > .site-dlg-check {display:flex;align-items:center;gap:10px;min-height:44px}
+    .site-dlg-check input {width:20px;height:20px;flex:none}
+    .site-dlg p {margin:6px 0}
+    .site-dlg ul {margin:4px 0;padding-left:1.3em;list-style:disc;font-size:13px}
+    .site-dlg summary {min-height:32px;cursor:pointer}
+    .site-dlg-btns {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+    .site-dlg-btns button {flex:1 1 auto}
+    .site-dlg-name {font-size:18px;font-weight:700}
+    .site-dlg-note {color:var(--mute);font-size:12px}
+    .site-dlg-same {padding:8px 10px;border-radius:10px;background:var(--soft)}
+    .site-dlg a {color:var(--sea);text-decoration:underline}
+    #shareQr {max-width:300px;margin:8px auto;background:#fff;border-radius:10px;overflow:hidden}
+    #shareQr svg {display:block;width:100%;height:auto}
+    .site-coord-check {display:inline-flex;align-items:center;min-height:36px;color:var(--sea);font-size:12.5px;font-weight:650;text-decoration:underline}
+    .site-coord-check[hidden] {display:none}
+    .site-gmap-help {font-size:12px;line-height:1.7;color:var(--mute)}
+    .site-gmap-help summary {min-height:32px;padding-top:5px;cursor:pointer;font-weight:600;color:var(--ink)}
+    .site-gmap-help ol {margin:2px 0;padding-left:1.5em;list-style:decimal}
+    .site-link-form {display:flex;flex-wrap:wrap;gap:8px}
+    .site-link-form label {flex:1 0 100%;font-size:12px;font-weight:600}
+    .site-link-form input {flex:1 1 200px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:16px}
+    .site-link-form button {min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:650}
     .site-sync[hidden],.site-sync [hidden] {display:none}
     .site-sync-row {display:flex;align-items:center;justify-content:space-between;gap:10px}
     .site-sync-row b {display:block;font-size:13.5px}
@@ -2081,6 +2138,28 @@
     <p class="ms-cap">設定</p><div class="ms-grid" id="moreSettings"></div>
   </dialog>
   <div id="navHint" hidden role="status"><span>過去・月報、リンク集、設定、都市比較は、下の「その他」に移りました。</span><button type="button" id="navHintClose" aria-label="閉じる">✕</button></div>
+  <dialog id="siteSendDlg" class="site-dlg" aria-labelledby="siteSendTitle">
+    <div class="site-dlg-head"><h2 id="siteSendTitle">現場を送る</h2><button type="button" data-close aria-label="閉じる">✕</button></div>
+    <label for="shareName">相手に送る名前</label><input id="shareName" type="text" maxlength="60" autocomplete="off">
+    <p>座標：<b id="sharePos"></b></p>
+    <label class="site-dlg-check" id="shareCritRow"><input type="checkbox" id="shareCritOn" checked><span>現場の基準も送る</span></label>
+    <details id="shareCritBox"><summary>送る基準を見る</summary><ul id="shareCritList"></ul></details>
+    <p id="shareNoCrit">基準は初期値のままなので、送る値はありません。</p>
+    <label class="site-dlg-check" id="shareJobRow"><input type="checkbox" id="shareJob"><span id="shareJobText"></span></label>
+    <div class="site-dlg-btns"><button type="button" id="shareGo" class="main">アプリを選んで送る</button><button type="button" id="shareCopy">リンクをコピー</button><button type="button" id="shareQrBtn">QRを表示</button></div>
+    <p id="shareMsg" role="status"></p>
+    <div id="shareQr" hidden role="img" aria-label="現場を渡すためのQRコード"></div>
+    <p class="site-dlg-note">リンクやQRを受け取った人は、誰でもこの現場の名前と座標を見られます。送ったあとに直しても、相手には伝わりません。作業と中止の記録や、ほかの現場は送りません。</p>
+  </dialog>
+  <dialog id="siteRecvDlg" class="site-dlg" aria-labelledby="siteRecvTitle">
+    <div class="site-dlg-head"><h2 id="siteRecvTitle">現場が送られてきました</h2><button type="button" data-close aria-label="閉じる">✕</button></div>
+    <p class="site-dlg-name" id="recvName"></p>
+    <p><span id="recvPos"></span>　<a id="recvMap" href="#" target="_blank" rel="noopener noreferrer">地図で確かめる↗</a></p>
+    <p id="recvCritHead"></p><ul id="recvCrit"></ul>
+    <p id="recvSame" class="site-dlg-same" hidden></p>
+    <div class="site-dlg-btns"><button type="button" id="recvOk" class="main">登録する</button><button type="button" data-close>やめる</button></div>
+    <p class="site-dlg-note">心当たりのないリンクなら「やめる」を押してください。座標と基準は、登録する前に送った人へ確かめてください。</p>
+  </dialog>
   <dialog id="freshDialog" aria-labelledby="freshTitle">
     <div class="cmp-head"><h2 id="freshTitle">データの更新状況</h2><button id="freshClose" type="button" aria-label="閉じる">✕</button></div>
     <p><strong id="freshCity"></strong>　日本時間</p>
@@ -2348,6 +2427,7 @@
 
     <!-- 都市選択エリア -->
     <section id="citySelectorSection" aria-label="都市選択" class="hidden card p-3 sm:p-4 space-y-2">
+      <div id="cityStrip" role="group" aria-label="並べる地点の種類" hidden><button type="button" data-strip="city">都市 <span></span></button><button type="button" data-strip="site">🏗️ 現場 <span></span><b id="cityStripMark" hidden></b></button></div>
       <button type="button" id="cityLocTile" aria-label="現在地の天気を取得"><span aria-hidden="true">📍</span><small>現在地</small></button>
       <div id="cityButtons" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
       <div class="simple-hide flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
@@ -3733,14 +3813,17 @@
         <form id="siteForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
           <input id="siteNameInput" type="text" maxlength="60" placeholder="現場名（例：○○川改修 B-1）" class="sm:col-span-4 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <input id="siteJobInput" type="text" maxlength="30" placeholder="業務番号（任意）" class="sm:col-span-3 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <input id="siteCoordInput" type="text" inputmode="text" placeholder="緯度, 経度（10進 または 度分秒）" class="sm:col-span-5 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input id="siteCoordInput" type="text" inputmode="text" placeholder="座標 または Googleマップのリンク" aria-label="座標（緯度, 経度）またはGoogleマップのリンク" class="sm:col-span-5 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <div class="sm:col-span-12 flex items-center gap-2 flex-wrap">
             <button type="button" id="siteUseGpsBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現在地の座標を入力</span></button>
             <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">＋ 現場を登録</button>
             <span id="siteFormMsg" class="hidden text-xs"></span>
+            <a id="siteCoordCheck" class="site-coord-check" href="#" target="_blank" rel="noopener noreferrer" hidden>地図で確かめる↗</a>
           </div>
         </form>
         <p class="text-[11px] text-slate-400 dark:text-slate-500">例：<span class="tabular-nums">43.0621, 141.3544</span> ／ <span class="tabular-nums">43°03'43.6" 141°21'15.8"</span> ／ Googleマップ・地理院地図の座標をそのまま貼り付けできます。</p>
+        <details class="site-gmap-help"><summary>Googleマップのリンクで登録する方法</summary><ol><li>Googleマップで地点を押して、ピンを立てる</li><li>「共有」→「リンクをコピー」を押す</li><li>上の座標の欄に貼る（自動で座標に変わります）</li></ol><p>PCでは、地点を右クリックして一番上の数字を押すと、座標そのものをコピーできます。</p></details>
+        <form id="siteLinkForm" class="site-link-form" autocomplete="off"><label for="siteLinkInput">人から送られた現場のリンクで登録する</label><input id="siteLinkInput" type="text" inputmode="url" placeholder="リンクを貼る"><button type="submit">中身を見る</button></form>
         </div></details>
       </div>
 
@@ -4076,7 +4159,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.75 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.76 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6045,7 +6128,9 @@
       wxEl('openBoardMenu').hidden=tabName!=='forecast';
       wxEl('dockJump').parentElement.hidden=true;
       requestAnimationFrame(boardDock);
+      const tabBefore = activeTab;
       activeTab = tabName;
+      stripTab(tabName, tabBefore);
       if (tabName !== 'forecast') {
         stopRadarPlay();
       }
@@ -6391,6 +6476,14 @@
       wxEl('dockAlert').onclick=()=>boardJump('jmaWarningBox');
       wxEl('wxAlertChip').onclick=()=>boardJump('jmaWarningBox');
       wxEl('dockSelect').onchange=e=>boardSwitch(e.target.value,true);
+      wxEl('cityStrip').addEventListener('click',e=>{
+        const b=e.target.closest('[data-strip]');
+        if(!b||b.dataset.strip===stripView())return;
+        setStrip(b.dataset.strip);
+        renderCityButtons();
+        const box=wxEl('cityButtons');
+        if(!box.querySelector('[data-active=true]'))box.scrollLeft=0;
+      });
       boardWide.addEventListener('change',boardLayout);
       boardMobile.addEventListener('change',boardDock);
       let frame=0;
@@ -6426,8 +6519,72 @@
         if(!start||e.pointerId!==start.id||cities.length<2)return;
         const dx=e.clientX-start.x,dy=e.clientY-start.y;
         if(Math.abs(dx)<Math.max(55,Math.abs(dy)*1.8))return;
-        const list=boardCities(),i=list.findIndex(c=>c.id===selectedCityId);
+        const list=stripCities(selectedCityId==='current_location'?stripView():stripKind(cities.find(c=>c.id===selectedCityId))),i=list.findIndex(c=>c.id===selectedCityId);
+        if(list.length<2)return;
         boardSwitch(list[(i+(dx<0?1:-1)+list.length)%list.length].id,true);
+      });
+    }
+
+    // ---- 都市｜現場の切り替え（v22.76）：現場を登録している人にだけ出す ----
+    // stripBase=最後に選んだほう（保存する）。現場タブを開いている間は、まず「現場」にし、出るときは元に戻す（その間に地点を選び直していれば、その種類に合わせる）
+    const STRIP_KEY = 'wb_city_strip_v1';
+    let stripBase = (() => { try { return localStorage.getItem(STRIP_KEY) === 'site' ? 'site' : 'city'; } catch (e) { return 'city'; } })();
+    let stripOnSite = 'site', stripEnterId = null, stripLastSel = null;
+    const stripKind = (c) => (c?.kind === 'site' ? 'site' : 'city');
+    const stripOn = () => cities.some((c) => c.kind === 'site') && cities.some((c) => c.kind !== 'site' && c.id !== 'current_location');
+    const stripView = () => (activeTab === 'site' ? stripOnSite : stripBase);
+    // 現在地は、どちらの並びでも先頭に置く
+    function stripCities(view = stripView()) {
+      const all = boardCities();
+      if (!stripOn()) return all;
+      return [...all.filter((c) => c.id === 'current_location'), ...all.filter((c) => c.id !== 'current_location' && stripKind(c) === view)];
+    }
+    function setStrip(view) {
+      if (activeTab === 'site') stripOnSite = view;
+      else { stripBase = view; try { localStorage.setItem(STRIP_KEY, view); } catch (e) { /* noop */ } }
+    }
+    // 別の操作（登録・横なぞり・一覧からの選択）で地点が変わったら、その地点のある並びに合わせる
+    function stripFollow() {
+      if (stripLastSel !== null && stripLastSel !== selectedCityId && selectedCityId !== 'current_location') setStrip(stripKind(cities.find((c) => c.id === selectedCityId)));
+      stripLastSel = selectedCityId;
+    }
+    function stripTab(tab, before) {
+      if (tab === before) return;
+      if (tab === 'site') { stripOnSite = 'site'; stripEnterId = selectedCityId; }
+      else if (before === 'site') {
+        const c = cities.find((x) => x.id === selectedCityId);
+        if (stripEnterId !== null && stripEnterId !== selectedCityId && selectedCityId !== 'current_location') setStrip(stripKind(c));
+        stripEnterId = null;
+      } else return;
+      if (stripOn() && document.getElementById('cityButtons').children.length) renderCityButtons();
+    }
+    // 明日の作業の目安。気象庁の値を読み終えるまでは「…」にして、途中の判定は見せない
+    function stripLevel(city) {
+      if (!siteBoard[city.id]?.done) return null;
+      const r = wxEvalAt(city, 2, new Date());
+      return r ? { lv: r.status, why: r.reasons.join('・') } : { lv: 'unknown', why: '予報なし' };
+    }
+    function renderStripMarks() {
+      const on = stripOn(), box = wxEl('cityStrip'), view = stripView();
+      box.hidden = !on;
+      if (!on) return;
+      const sites = cities.filter((c) => c.kind === 'site'), lv = sites.map((c) => [c, stripLevel(c)]);
+      box.querySelectorAll('[data-strip]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.strip === view));
+        b.querySelector('span').textContent = b.dataset.strip === 'site' ? sites.length : cities.filter((c) => c.kind !== 'site' && c.id !== 'current_location').length;
+      });
+      const worst = ['stop', 'caution'].find((k) => lv.some(([, x]) => x?.lv === k)), mark = wxEl('cityStripMark');
+      mark.hidden = !worst;
+      mark.dataset.level = worst || '';
+      mark.textContent = worst ? wxLevel[worst][0] : '';
+      mark.title = worst ? `明日「${wxLevel[worst][1]}」の現場があります` : '';
+      mark.setAttribute('aria-label', mark.title);
+      lv.forEach(([c, x]) => {
+        const el = document.querySelector(`#cityButtons [data-city-id="${CSS.escape(String(c.id))}"] .city-day`);
+        if (!el) return;
+        el.dataset.level = x?.lv || 'wait';
+        el.innerHTML = x ? `<i>明日</i>${wxLevel[x.lv][0]}<i>${wxLevel[x.lv][1]}</i>` : '<i>明日</i>…';
+        el.title = x ? `明日 ${wxLevel[x.lv][1]}${x.why ? `（${x.why}）` : ''}` : '明日の判定を確認中';
       });
     }
 
@@ -6445,8 +6602,9 @@
     function renderCityButtons() {
       const container = document.getElementById('cityButtons');
       container.innerHTML = '';
+      stripFollow();
 
-      boardCities().forEach((city) => {
+      stripCities().forEach((city) => {
         const data = weatherDataByCity[city.id];
         const isSelected = city.id === selectedCityId;
         const am = amedasLatestByCity[city.id];
@@ -6460,15 +6618,16 @@
         tile.className='city-tile';
         tile.dataset.cityId=city.id;
         tile.dataset.active=String(isSelected);
+        if(city.kind==='site')tile.dataset.site='true';
         const btn=document.createElement('button');
         btn.type='button';
         btn.className='city-pick';
         btn.setAttribute('aria-pressed',String(isSelected));
         const name=city.id==='current_location'?city.areaShort||city.name:city.name;
-        const prefix=city.kind==='site'?'🏗️ ':city.id==='current_location'?'📍 ':'';
+        const prefix=city.kind==='site'?(stripOn()?'':'🏗️ '):city.id==='current_location'?'📍 ':'';
         btn.title=name+'　'+wInfo.label;
         btn.setAttribute('aria-label',name+' '+wInfo.label+' '+curTemp+'℃');
-        btn.innerHTML=`<strong>${prefix}${escapeHtml(name)}</strong><span>${weatherSymbol(wInfo,22)}${curTemp}℃</span>`;
+        btn.innerHTML=`<strong>${prefix}${escapeHtml(name)}</strong><span>${weatherSymbol(wInfo,22)}${curTemp}℃</span>${city.kind==='site'?'<em class="city-day"></em>':''}`;
         btn.addEventListener('click',()=>boardSwitch(city.id,false));
         const star=document.createElement('button');
         star.type='button';
@@ -6490,8 +6649,12 @@
         container.appendChild(tile);
       });
       const picker=wxEl('dockSelect');
-      picker.replaceChildren(...boardCities().map(c=>new Option((boardPrefs.pinned.includes(c.id)?'★ ':'')+c.name,c.id)));
+      const opts=list=>list.map(c=>new Option((boardPrefs.pinned.includes(c.id)?'★ ':'')+c.name,c.id));
+      if(stripOn())picker.replaceChildren(...[['現場',boardCities().filter(c=>c.kind==='site')],['都市',boardCities().filter(c=>c.kind!=='site')]].map(([t,l])=>{const g=document.createElement('optgroup');g.label=t;g.append(...opts(l));return g}));
+      else picker.replaceChildren(...opts(boardCities()));
       picker.value=selectedCityId;
+      renderStripMarks();
+      if (stripOn() && activeTab === 'forecast') wxLoadSiteBoard();
       keepSelectedCityVisible(container);
 
       if (typeof Sortable !== 'undefined') {
@@ -6504,7 +6667,9 @@
           touchStartThreshold: 4,
           ghostClass: 'opacity-40',
           onEnd: () => {
-            const ids = Array.from(container.children).map((el) => el.dataset.cityId).filter(Boolean);
+            // 片方の種類だけを並べているときは、見えていない地点の順番を変えない
+            const moved = Array.from(container.children).map((el) => el.dataset.cityId).filter(Boolean), seen = new Set(moved);
+            const ids = boardCities().map((c) => (seen.has(c.id) ? moved.shift() : c.id));
             const queue=[ids.filter(id=>!boardPrefs.pinned.includes(id)),ids.filter(id=>boardPrefs.pinned.includes(id))];
             applyNewCityOrder(cities.map(c=>queue[Number(boardPrefs.pinned.includes(c.id))].shift()));
           }
@@ -14402,6 +14567,7 @@
     // 10進（43.0621, 141.3544）・度分（43 03.6 141 21.3）・度分秒（43°03'43.6" 141°21'15.8"）に対応。全角数字も可
     function parseLatLon(input) {
       const raw = String(input || '').normalize('NFKC');
+      if (/https?:|goo\.gl|\.google\./i.test(raw)) return null; // リンクの英数字を座標と読み違えない（リンクは gmapParse で読む）
       const nums = (raw.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
       let lat, lon;
       if (nums.length === 2) {
@@ -14418,6 +14584,70 @@
       if (Math.abs(lat) > 90 && Math.abs(lon) <= 90) [lat, lon] = [lon, lat]; // 経度・緯度の順に貼られた場合
       if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
       return { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 };
+    }
+
+    // ---- Googleマップのリンクから座標を読む（v22.76） ----
+    // リンクには「ピンの座標（!3d…!4d…）」と「画面の中心（@…）」の両方が入る。離れていることがあるので、ピンを先に使う。
+    // 戻り: { lat, lon, kind: 'pin' | 'center', name } ／ { short: 短縮リンク } ／ { bad: 理由 } ／ リンクでなければ null
+    function gmapParse(input) {
+      const m = /(?:https?:\/\/)?((?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.|maps\.)?google\.(?:com|co\.jp))[/?][^\s"'<>]*)/i.exec(String(input || ''));
+      if (!m) return /https?:\/\//i.test(String(input || '')) ? { bad: 'Googleマップのリンクではありません' } : null;
+      const url = `https://${m[1]}`;
+      const sh = /^https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[\w-]{4,60}/i.exec(url);
+      if (sh) return { short: sh[0] };
+      let u;
+      try { u = new URL(url); } catch (e) { return { bad: 'リンクを読み取れませんでした' }; }
+      let path = u.pathname;
+      try { path = decodeURIComponent(u.pathname); } catch (e) { /* そのまま使う */ }
+      const get = (k) => u.searchParams.get(k) || '';
+      if (/^\/maps\/dir\b/.test(path)) return { bad: '経路のリンクです。地点を1つだけ選んで「共有」からリンクをコピーしてください' };
+      if (/^\/maps\/d\//.test(path)) return { bad: 'マイマップのリンクは読めません。地点を選んで、その座標を貼ってください' };
+      const N = '(-?\\d{1,3}(?:\\.\\d+)?)';
+      const ok = (a, b, kind, name = '') => {
+        const lat = Math.round(Number(a) * 1e6) / 1e6, lon = Math.round(Number(b) * 1e6) / 1e6;
+        return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon, kind, name } : null;
+      };
+      const pl = /^\/maps\/place\/([^/@]+)/.exec(path), label = pl ? pl[1].replace(/\+/g, ' ').trim() : '';
+      const isPos = /^[\d\s.,+\-°º'"′″NSEW北緯南東西経度分秒]+$/i.test(label), name = isPos ? '' : label.slice(0, 60);
+      let g = new RegExp(`!8m2!3d${N}!4d${N}`).exec(path) || new RegExp(`!3d${N}!4d${N}`).exec(path);
+      if (g) return ok(g[1], g[2], 'pin', name) || { bad: 'リンクの座標が正しくありません' };
+      if (label && isPos) { const c = parseLatLon(label.replace(/^\+/, '')); if (c) return { ...c, kind: 'pin', name: '' }; }
+      const pair = new RegExp(`^\\s*(?:loc:)?\\+?${N}\\s*,\\s*\\+?${N}\\s*(?:\\(.*\\))?$`);
+      g = new RegExp(`^/maps/search/\\+?${N},\\s*\\+?${N}`).exec(path);
+      for (const v of [get('query'), get('q'), get('daddr') ? '' : get('ll')]) if (!g) g = pair.exec(v);
+      if (g) return ok(g[1], g[2], 'pin') || { bad: 'リンクの座標が正しくありません' };
+      g = new RegExp(`@${N},${N}`).exec(path) || pair.exec(get('center')) || pair.exec(get('viewpoint'));
+      if (g) return ok(g[1], g[2], 'center', name) || { bad: 'リンクの座標が正しくありません' };
+      return { bad: 'このリンクには座標が入っていません。Googleマップで地点を右クリックし、一番上の数字を押すと座標をコピーできます' };
+    }
+    // 短縮リンクの行き先は、ブラウザからは読めない決まりなので、裏方に行き先だけを調べてもらう（保存はしない）
+    async function gmapResolve(input) {
+      const g = gmapParse(input);
+      if (!g?.short) return g;
+      try {
+        const r = await fetchT(`${WB_API}/api/maplink?u=${encodeURIComponent(g.short)}`, {}, 15000).then((x) => x.json());
+        if (!r.ok) return { bad: r.error || '短縮リンクを開けませんでした' };
+        const f = gmapParse(r.url);
+        return f && !f.short ? f : { bad: '短縮リンクの行き先が分かりませんでした' };
+      } catch (e) { return { bad: '短縮リンクを確かめられませんでした。通信を確かめるか、Googleマップの座標を貼ってください' }; }
+    }
+    let gmapSeq = 0;
+    // 座標の欄にリンクが入ったら、座標に置きかえる。戻り: 置きかえられたか、リンクでなければ true
+    async function gmapFill() {
+      const box = document.getElementById('siteCoordInput'), nameBox = document.getElementById('siteNameInput'), check = document.getElementById('siteCoordCheck');
+      const seq = ++gmapSeq, text = box.value, first = gmapParse(text);
+      check.hidden = true;
+      if (!first) return true;
+      if (first.short) showSiteMsg('Googleマップのリンクを確かめています…');
+      const g = await gmapResolve(text);
+      if (seq !== gmapSeq || box.value !== text) return false;
+      if (g.bad) { showSiteMsg(`${g.bad}。`, true); return false; }
+      box.value = `${g.lat}, ${g.lon}`;
+      if (g.name && !nameBox.value.trim()) nameBox.value = g.name;
+      check.href = `https://maps.gsi.go.jp/#17/${g.lat}/${g.lon}/`;
+      check.hidden = false;
+      showSiteMsg(g.kind === 'pin' ? 'Googleマップのピンの座標を読み取りました。地図で位置を確かめて「現場を登録」を押してください。' : '⚠ ピンのないリンクなので、画面の中心の座標を入れました。地図で位置を必ず確かめてください。', g.kind !== 'pin');
+      return true;
     }
 
     function buildSiteRegion(site) {
@@ -14446,11 +14676,12 @@
       return true;
     }
 
-    async function addSite(name, jobNo, coords) {
+    async function addSite(name, jobNo, coords, crit) {
       const site = { id: `site_${Date.now()}`, kind: 'site', name, lat: coords.lat, lon: coords.lon };
       if (jobNo) site.jobNo = jobNo;
       site.region = buildSiteRegion(site);
       cities.push(site);
+      if (crit) { siteCriteria[site.id] = crit; saveSiteCriteria(); }
       saveStoredCities();
       selectedCityId = site.id;
       saveUiState();
@@ -14522,10 +14753,12 @@
           <div class="flex items-center gap-1 shrink-0">
             ${site.muniName ? '' : '<button type="button" class="site-geo-btn px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">再判定</button>'}
             <a class="px-2 py-1 rounded-lg text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 transition" href="https://maps.gsi.go.jp/#16/${lat}/${lon}/" target="_blank" rel="noopener noreferrer">地図↗</a>
+            <button type="button" class="site-send-btn px-2 py-1 rounded-lg text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/60 transition" aria-label="${escapeHtml(site.name)}をほかの人に送る">送る</button>
             <button type="button" class="site-del-btn px-2 py-1 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition">削除</button>
           </div>
         `;
         row.querySelector('.site-pick-btn').addEventListener('click', () => selectSite(site.id));
+        row.querySelector('.site-send-btn').addEventListener('click', () => openSiteSend(site.id));
         const geoBtn = row.querySelector('.site-geo-btn');
         if (geoBtn) {
           geoBtn.addEventListener('click', async () => {
@@ -16651,10 +16884,11 @@
         }).join('');
       });
       wxLoadSiteBoard();
+      renderStripMarks();
     }
     // 選んでいない現場の、気象庁の予報・警報・暑さ指数を1つずつ読む（10分に1回まで）
     async function wxLoadSiteBoard() {
-      if (siteBoardBusy || activeTab !== 'site') return;
+      if (siteBoardBusy || !['site', 'forecast'].includes(activeTab)) return;
       // 登録した直後は市町村が決まっていないことがあるので、決まったら（muniCd が変わったら）すぐ読み直す
       const todo = cities.filter((c) => c.kind === 'site' && (Date.now() - (siteBoard[c.id]?.at || 0) > 10 * 60e3 || siteBoard[c.id].muni !== String(c.muniCd || ''))).slice(0, 30);
       if (!todo.length) return;
@@ -16673,6 +16907,7 @@
         }
       } finally { siteBoardBusy = false; }
       if (activeTab === 'site') renderSiteBoard();
+      renderStripMarks();
     }
     document.getElementById('siteList')?.addEventListener('click', (e) => {
       const b = e.target.closest('.site-days button');
@@ -17824,6 +18059,173 @@
         if (document.hidden) { if (syncState && !syncBusy) syncScan(); return; }
         if (syncTokenOk() && Date.now() - (syncState?.last || 0) > 60e3) syncRun(); else renderSync();
       });
+    }
+
+    // ==== 1つの現場だけを、リンクかQRで人に渡す（v22.76） ====
+    // ・中身はリンクの「#」より後ろに入れる。「#」の後ろはサーバーに送られないので、GitHubにもボードの裏方にも現場は残らない。
+    // ・渡すのは一度きりの写し。あとの変更は伝わらない。作業と中止の記録・ほかの現場は入れない。
+    // ・受け取った値は必ず検査し、画面で確かめて「登録する」を押すまで何も保存しない。
+    const SHARE_TAG = '#genba=', SHARE_URL = 'https://montajun-coder.github.io/weather-board/';
+    const shareBase = () => (location.protocol === 'https:' ? location.origin + location.pathname : SHARE_URL);
+    // 標準（全地点共通）を自分で変えている人もいるので、初期値と違う値は現場だけの値でなくても入れる（相手の画面でも同じ判定になるように）
+    function shareCrit(id) {
+      const th = wxThFor(id), set = siteCriteria[id], out = {};
+      WORK_THRESHOLD_DEFS.forEach((d) => { if (th[d.key] !== d.def || (set && d.key in set.th)) out[d.key] = th[d.key]; });
+      if (!Object.keys(out).length && !set?.rules.length) return null;
+      return { name: set?.name || '', memo: set?.memo || '', th: out, rules: (set?.rules || []).map(({ item, op, value, level, memo }) => ({ item, op, value, level, memo })) };
+    }
+    const shareCritLines = (c) => [
+      ...WORK_THRESHOLD_DEFS.filter((d) => d.key in c.th).map((d) => `${d.label}：${c.th[d.key]}${d.unit}${c.th[d.key] === d.def ? '' : `（初期値 ${d.def}）`}`),
+      ...c.rules.map((r) => `追加：${wxRuleText(r)}${r.memo ? `（${r.memo}）` : ''}`)];
+    function shareEncode(o) {
+      let b = '';
+      new TextEncoder().encode(JSON.stringify(o)).forEach((x) => { b += String.fromCharCode(x); });
+      return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    // リンクの文字から現場を取り出す。読めない・形がおかしいときは null
+    function shareDecode(text) {
+      const m = /#genba=([\w-]{8,8000})/.exec(String(text || '').replace(/%23genba/i, '#genba'));
+      if (!m) return null;
+      try {
+        const j = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+        if (j.v !== 1) return { newer: true };
+        const s = syncClean('site_x|site', { name: String(j.n || '').trim(), lat: j.a, lon: j.o, jobNo: j.j });
+        if (!s) return null;
+        const c = j.c && typeof j.c === 'object' ? sanitizeSiteCriteria({ x: j.c }).x : null;
+        return { site: s, crit: c && (Object.keys(c.th).length || c.rules.length) ? c : null };
+      } catch (e) { return null; }
+    }
+    let shareLib = null;
+    function shareLoadQr() {
+      if (window.qrcode) return Promise.resolve();
+      return shareLib ||= new Promise((ok, ng) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+        s.integrity = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
+        s.crossOrigin = 'anonymous';
+        s.onload = () => ok();
+        s.onerror = () => { shareLib = null; s.remove(); ng(); };
+        document.head.appendChild(s);
+      });
+    }
+    let shareOut = null, shareIn = null;
+    function shareLink() {
+      const { site, crit } = shareOut, o = { v: 1, n: (wxEl('shareName').value.trim() || site.name).slice(0, 60), a: site.lat, o: site.lon };
+      if (site.jobNo && wxEl('shareJob').checked) o.j = site.jobNo;
+      if (crit && wxEl('shareCritOn').checked) o.c = crit;
+      return shareBase() + SHARE_TAG + shareEncode(o);
+    }
+    const shareMsg = (t) => { wxEl('shareMsg').textContent = t; };
+    function openSiteSend(id) {
+      const site = cities.find((c) => c.id === id && c.kind === 'site');
+      if (!site) return;
+      const crit = shareCrit(id);
+      shareOut = { site, crit };
+      wxEl('shareName').value = site.name;
+      wxEl('sharePos').textContent = `${Number(site.lat).toFixed(5)}, ${Number(site.lon).toFixed(5)}`;
+      wxEl('shareJobRow').hidden = !site.jobNo;
+      wxEl('shareJob').checked = false;
+      wxEl('shareJobText').textContent = `業務番号（${site.jobNo || ''}）も送る`;
+      wxEl('shareCritRow').hidden = !crit;
+      wxEl('shareCritOn').checked = true;
+      wxEl('shareCritBox').hidden = !crit;
+      wxEl('shareCritList').innerHTML = crit ? [crit.name && `基準の名前：${crit.name}`, crit.memo && `出典メモ：${crit.memo}`, ...shareCritLines(crit)].filter(Boolean).map((x) => `<li>${escapeHtml(x)}</li>`).join('') : '';
+      wxEl('shareNoCrit').hidden = !!crit;
+      wxEl('shareGo').hidden = !navigator.share;
+      wxEl('shareQr').hidden = true;
+      shareMsg('');
+      wxEl('siteSendDlg').showModal();
+    }
+    async function shareShowQr() {
+      const box = wxEl('shareQr'), url = shareLink();
+      shareMsg('QRを作っています…');
+      try {
+        await shareLoadQr();
+        const q = window.qrcode(0, 'L');
+        q.addData(url, 'Byte');
+        q.make();
+        if (url !== shareLink()) return shareShowQr();
+        // 細かすぎるQRは読み取れないので出さない
+        if (q.getModuleCount() > 101) { box.hidden = true; shareMsg('基準のメモが長く、QRが細かくなりすぎます。「リンクをコピー」を使ってください'); return; }
+        box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+        box.hidden = false;
+        shareMsg('相手のスマホのカメラで読み取ってもらいます');
+        box.scrollIntoView({ block: 'nearest' });
+      } catch (e) { box.hidden = true; shareMsg('QRを作れませんでした。「リンクをコピー」を使ってください'); }
+    }
+    // 受け取った現場を見せる。保存は「登録する」を押したときだけ
+    function openSiteReceive(got) {
+      if (!got || got.newer) {
+        showSiteMsg(got ? '新しい版のボードで作られたリンクです。ボードを開き直して、最新の版にしてください。' : '現場のリンクを読み取れませんでした。途中で切れていないか確かめて、もう一度送ってもらってください。', true);
+        wxEl('siteReg').open = true;
+        wxEl('siteFormMsg').scrollIntoView({ block: 'center' });
+        return;
+      }
+      const { site, crit } = got;
+      const same = cities.find((c) => c.kind === 'site' && Math.abs(c.lat - site.lat) < 1e-5 && Math.abs(c.lon - site.lon) < 1e-5);
+      const mine = same ? shareCrit(same.id) : null;
+      const strip = (c) => (c ? JSON.stringify([c.name, c.memo, WORK_THRESHOLD_DEFS.map((d) => c.th[d.key] ?? d.def), c.rules.map((r) => [r.item, r.op, r.value, r.level, r.memo])]) : '');
+      const update = !!(same && crit && strip(crit) !== strip(mine));
+      shareIn = { ...got, same, update };
+      wxEl('recvName').textContent = site.name + (site.jobNo ? `（${site.jobNo}）` : '');
+      wxEl('recvPos').textContent = `${site.lat.toFixed(5)}, ${site.lon.toFixed(5)}`;
+      wxEl('recvMap').href = `https://maps.gsi.go.jp/#16/${site.lat}/${site.lon}/`;
+      wxEl('recvCritHead').textContent = crit ? '現場だけの基準' : '基準は入っていません。この端末の標準の基準で判定します。';
+      wxEl('recvCrit').innerHTML = crit ? [crit.name && `基準の名前：${crit.name}`, crit.memo && `出典メモ：${crit.memo}`, ...shareCritLines(crit)].filter(Boolean).map((x) => `<li>${escapeHtml(x)}</li>`).join('') : '';
+      wxEl('recvSame').hidden = !same;
+      wxEl('recvSame').textContent = same ? (update ? `この座標は「${same.name}」として登録済みです。「基準を置きかえる」を押すと、「${same.name}」の基準だけが上の内容に変わります。名前と記録は変わりません。` : `この座標は「${same.name}」として登録済みです。変わる内容はありません。`) : '';
+      wxEl('recvOk').textContent = update ? '基準を置きかえる' : same ? 'この現場を表示する' : '登録する';
+      wxEl('siteRecvDlg').showModal();
+    }
+    async function shareAccept() {
+      const g = shareIn;
+      shareIn = null;
+      wxEl('siteRecvDlg').close();
+      if (!g) return;
+      if (g.same) {
+        if (g.update) { siteCriteria[g.same.id] = g.crit; saveSiteCriteria(); }
+        selectSite(g.same.id);
+        if (thresholdFormBuilt) syncThresholdInputs();
+        renderSiteCritBox(true);
+        if (g.update) showSiteMsg(`「${g.same.name}」の基準を置きかえました。`);
+      } else {
+        await addSite(g.site.name, g.site.jobNo || '', { lat: g.site.lat, lon: g.site.lon }, g.crit);
+        if (thresholdFormBuilt) syncThresholdInputs();
+        renderSiteCritBox(true);
+      }
+      syncTouch();
+    }
+    function shareFromHash() {
+      if (!location.hash.startsWith(SHARE_TAG)) return;
+      const got = shareDecode(location.hash);
+      // アドレス欄や履歴に座標を残さない
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* noop */ }
+      if (wxEl('siteRecvDlg').open) wxEl('siteRecvDlg').close();
+      setActiveTab('site');
+      openSiteReceive(got);
+    }
+    {
+      wxEl('siteSendDlg').addEventListener('click', (e) => { if (e.target === wxEl('siteSendDlg') || e.target.closest('[data-close]')) wxEl('siteSendDlg').close(); });
+      wxEl('siteRecvDlg').addEventListener('click', (e) => { if (e.target.closest('[data-close]')) wxEl('siteRecvDlg').close(); });
+      ['shareName', 'shareJob', 'shareCritOn'].forEach((k) => wxEl(k).addEventListener('input', () => { wxEl('shareQr').hidden = true; shareMsg(''); wxEl('shareCritBox').hidden = !shareOut?.crit || !wxEl('shareCritOn').checked; }));
+      wxEl('shareGo').addEventListener('click', () => {
+        const url = shareLink();
+        navigator.share({ title: '現場の情報', text: '天気・防災・現場ボードの現場です。開いて「登録する」を押してください。', url }).catch(() => {});
+      });
+      wxEl('shareCopy').addEventListener('click', async () => {
+        const url = shareLink();
+        try { await navigator.clipboard.writeText(url); shareMsg('コピーしました。メールやLINEなどに貼って送ってください'); }
+        catch (e) { window.prompt('このリンクをコピーしてください', url); }
+      });
+      wxEl('shareQrBtn').addEventListener('click', shareShowQr);
+      wxEl('recvOk').addEventListener('click', shareAccept);
+      wxEl('siteLinkForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const got = shareDecode(wxEl('siteLinkInput').value);
+        if (got && !got.newer) wxEl('siteLinkInput').value = '';
+        openSiteReceive(got);
+      });
+      window.addEventListener('hashchange', shareFromHash);
     }
 
     function renderSiteSection() {
@@ -20457,7 +20859,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.75';
+    const BOARD_VERSION = 'v22.76';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -21063,8 +21465,11 @@
     });
 
     // 現場タブ
-    document.getElementById('siteForm').addEventListener('submit', (e) => {
+    document.getElementById('siteCoordInput').addEventListener('input', () => { gmapFill(); });
+    document.getElementById('siteForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      // リンクが座標に変わったときは、いったん止めて位置を見てもらう（もう一度押すと登録）
+      if (gmapParse(document.getElementById('siteCoordInput').value)) { await gmapFill(); return; }
       const name = document.getElementById('siteNameInput').value.trim();
       const jobNo = document.getElementById('siteJobInput').value.trim();
       const coords = parseLatLon(document.getElementById('siteCoordInput').value);
@@ -21073,6 +21478,7 @@
       document.getElementById('siteNameInput').value = '';
       document.getElementById('siteJobInput').value = '';
       document.getElementById('siteCoordInput').value = '';
+      document.getElementById('siteCoordCheck').hidden = true;
       addSite(name.slice(0, 60), jobNo.slice(0, 30), coords);
     });
     document.getElementById('siteUseGpsBtn').addEventListener('click', () => {
@@ -21308,6 +21714,7 @@
       setActiveTab('forecast');
       setupMobileNav();
       loadAllWeather(false);
+      shareFromHash(); // 現場のリンクで開かれたとき（天気タブに切り替わったあとで見る）
     });
 
     /* ===== 通知・観測の記録（v22.34）=====
