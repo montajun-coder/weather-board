@@ -4076,7 +4076,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.74 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.75 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -20457,7 +20457,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.74';
+    const BOARD_VERSION = 'v22.75';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -21779,7 +21779,9 @@ wbnRelayNote();
       if (opt.jr) wbxTraffic().then((t) => { const el = wxEl('wbxJrBody'); if (el && seq === wbxState.seq) el.innerHTML = t && t.ok ? wbxJrHtml(t.jr) : '<p class="wbx-note">運行状況を取得できませんでした</p>'; });
       // 今日のひとこと
       if (!opt.hitokoto || !place) { hk.hidden = true; return; }
-      const q = new URLSearchParams({ office: place.officeCode, area: place.areaCode, item: place.itemKey, c10: place.c10Code, amedas: place.amedas, name: city.name, label: place.areaLabel });
+      // 地点の名前は送らない。区域名が分からず現場の名前で代用されているときは「この地域」に置きかえる（v22.75）
+      const label = city.kind === 'site' && place.areaLabel === city.name ? 'この地域' : place.areaLabel;
+      const q = new URLSearchParams({ office: place.officeCode, area: place.areaCode, item: place.itemKey, c10: place.c10Code, amedas: place.amedas, label });
       const r = await fetchT(`${WB_API}/api/hitokoto?${q}`, {}, 45000).then((x) => x.json()).catch(() => null);
       if (seq !== wbxState.seq) return;
       const st = wxEl('wbxStatus');
