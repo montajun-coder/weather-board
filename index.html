@@ -4177,7 +4177,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.78 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.79 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -8664,6 +8664,24 @@
       if (jmaRetryAt[key] && now < jmaRetryAt[key]) return false;
       jmaRetryAt[key] = now + 60000;
       return true;
+    }
+    // 早期注意情報（警報級の可能性「高・中」）。2026年5月末から /r8/ に移った（前の場所は更新が止まっているので使わない）
+    const jmaEarlyStore = {};
+    async function loadJmaEarly(city) {
+      const office = (await loadJmaDays(city))?.office;
+      if (!office) return null;
+      const hit = jmaEarlyStore[office];
+      if (hit && Date.now() - hit.ts < (hit.data ? 30 : 5) * 60000) return hit.data;
+      let data = null;
+      for (const code of [...new Set([jmaForecastOffice(office), office])]) {
+        try {
+          const res = await fetchT(`https://www.jma.go.jp/bosai/probability/data/probability/r8/${code}.json`, { cache: 'no-store' });
+          const j = res.ok ? await res.json() : null;
+          if (Array.isArray(j) && j.some((x) => Array.isArray(x?.timeSeries))) { data = j; break; }
+        } catch (e) { /* 次の番号で試す */ }
+      }
+      jmaEarlyStore[office] = { ts: Date.now(), data };
+      return data;
     }
     async function loadJmaVpfd(city) {
       const jd = await loadJmaDays(city);
@@ -14692,6 +14710,9 @@
       } catch (e) {}
       site.region = buildSiteRegion(site);
       saveStoredCities();
+      // 市町村が決まる前に「なし」と覚えた気象庁の予報は、読み直す
+      const jk = jmaCityKey(site);
+      if (!jmaDaysStore[jk]?.data) { delete jmaDaysStore[jk]; if (siteBoard[site.id]) siteBoard[site.id].at = 0; }
       return true;
     }
 
@@ -15307,7 +15328,8 @@
       const t = keep('temps', jmaTempsStore[key], jmaTempsStore[key]?.data);
       const c10 = days?.c10 || '';
       const vp = keep('vp', c10 && jmaVpfdStore[c10], jmaVpfdStore[c10]?.data)?.data || null;
-      return { days, near: t?.data || null, week: t?.week || null, vp };
+      const early = keep('early', days?.office && jmaEarlyStore[days.office], jmaEarlyStore[days?.office]?.data)?.data || null;
+      return { days, near: t?.data || null, week: t?.week || null, vp, early };
     }
     // 予想地点と現場の距離・標高差。標高差が50m以上なら100mにつき0.6℃で直す
     function wxJmaPoint(city, data, code) {
@@ -15424,6 +15446,59 @@
       const m = vals.reduce((a, b) => (b.v < a.v ? b : a));
       return { v: Math.round((m.v + near.adj) * 10) / 10, when: m.when };
     }
+    // ---- 気象庁の「区域」の予報で、見落としを減らす（v22.79） ----
+    // 風の段階（3時間ごと・明日まで）と、警報級の可能性（高・中・数日先まで）を見る。
+    // 現場の地点ではなく「石狩地方」のような区域全体の値なので、○を△に上げるだけ。×にはせず、△や×を○に下げることもしない。
+    const wxEarlyKind = (t) => (/^風/.test(t) ? '暴風・暴風雪' : /^大?雨/.test(t) ? '大雨' : /^土砂/.test(t) ? '土砂災害' : /^雪/.test(t) ? '大雪' : '');
+    function wxJmaArea(city, dateStr, from, to) {
+      if (!city || !isInJapanBounds(city.lat, city.lon)) return null;
+      const pk = wxJmaPack(city), at = (h) => Date.parse(`${dateStr}T00:00:00+09:00`) + h * 3600e3;
+      const out = { area: pk?.days?.area || '', windKnown: !!pk?.vp?.areaTimeSeries, earlyKnown: !!pk?.early, wind: null, early: null };
+      // 風：作業時間に重なる3時間ごとの段階のうち、いちばん強いもの
+      const ats = [].concat(pk?.vp?.areaTimeSeries || [])[0], slots = [];
+      (ats?.timeDefines || []).forEach((t, i) => {
+        const a = Date.parse(typeof t === 'string' ? t : t?.dateTime), n = String(ats.wind?.[i]?.range ?? '').match(/\d+/g);
+        if (!Number.isFinite(a) || !n || a >= at(to) || a + 3 * 3600e3 <= at(from)) return;
+        slots.push({ h: Math.round((a - at(0)) / 3600e3), lo: +n[0], hi: n[1] === undefined ? null : +n[1] });
+      });
+      if (slots.length) {
+        const lo = Math.max(...slots.map((x) => x.lo)), top = slots.filter((x) => x.lo === lo);
+        out.wind = { lo, text: top[0].hi === null ? `${lo}m/s以上` : `${lo}〜${top[0].hi}m/s`, when: top.length === slots.length && slots.length > 1 ? '作業時間中' : `${Math.max(0, top[0].h)}〜${Math.min(24, top[top.length - 1].h + 3)}時${top[top.length - 1].h - top[0].h > (top.length - 1) * 3 ? 'のうち' : ''}` };
+      }
+      // 警報級の可能性：その日の0時（今日は今）から作業終了まで。夜のうちの大雪なども朝の作業に関わるので含める
+      const c10 = pk?.days?.c10 || '', begin = Math.max(at(0), Date.now() - 3600e3), end = at(to), rank = { 高: 2, 中: 1 };
+      for (const ts of (pk?.early || []).flatMap((x) => (Array.isArray(x?.timeSeries) ? x.timeSeries : []))) {
+        const areas = ts.areas || [], z = areas.find((x) => x.code === c10) || areas.find((x) => x.code === `${c10.slice(0, 3)}000`) || (areas.length === 1 ? areas[0] : null);
+        if (!z) continue;
+        const cells = (ts.timeDefines || []).map((t, i) => {
+          const a = Date.parse(t), d = /^P(?:(\d+)D)?(?:T(\d+)H)?$/.exec(ts.timeDefineArray?.[i]?.duration || '');
+          const next = Date.parse(ts.timeDefines[i + 1]);
+          return [i, a, a + (d ? (+(d[1] || 0) * 24 + +(d[2] || 0)) * 3600e3 : Number.isFinite(next) ? next - a : 6 * 3600e3)];
+        }).filter(([, a, b]) => Number.isFinite(a) && a < end && b > begin);
+        if (!cells.length) continue;
+        const got = {};
+        (z.properties || []).forEach((pr) => {
+          const kind = wxEarlyKind(String(pr.type || ''));
+          if (kind) cells.forEach(([i, a, b]) => {
+            const v = String(pr.probabilities?.[i] || '');
+            if (!rank[v]) return;
+            const g = got[kind] || (got[kind] = { kind, lv: v, from: a, to: b });
+            if (rank[v] > rank[g.lv]) { g.lv = v; g.from = a; g.to = b; } else if (v === g.lv) g.to = Math.max(g.to, b);
+          });
+        });
+        const hh = (t) => Math.round((t - at(0)) / 3600e3);
+        out.early = Object.values(got).sort((a, b) => rank[b.lv] - rank[a.lv]).map((g) => ({ kind: g.kind, lv: g.lv, when: hh(g.to) - hh(g.from) >= 24 ? '' : `${Math.max(0, hh(g.from))}〜${Math.min(24, hh(g.to))}時` }));
+        break; // 細かい区域・時間の発表を先に使い、ない日だけ週間の発表を使う
+      }
+      return out;
+    }
+    function wxJmaAreaRules(a, wind, th) {
+      const out = [];
+      if (!a) return out;
+      if (a.wind && a.wind.lo >= th.windCaution && !(Number.isFinite(wind) && wind >= Math.min(th.windCaution, th.windStop))) out.push({ kind: 'jma', level: 'caution', text: `風速${a.wind.text}（気象庁・${a.area}全体・${a.wind.when}）` });
+      (a.early || []).forEach((e) => out.push({ kind: 'jma', level: 'caution', text: `警報級の可能性 ${e.kind}〔${e.lv}〕（気象庁・${a.area}${e.when ? `・${e.when}` : ''}）` }));
+      return out;
+    }
     const wxJmaThunder = (city, dateStr) => wxThunderText(wxJmaPack(city)?.days?.days?.[dateStr]?.text);
     const wxThunderWord = (j) => `${j.level === 'caution' ? '所により雷' : '雷'}${j.when ? `・${j.when}` : ''}`;
     function wxJmaPop(city, dateStr, hour) {
@@ -15436,9 +15511,9 @@
       const city = getSelectedCity();
       if (!city || !isInJapanBounds(city.lat, city.lon)) return false;
       const key = jmaCityKey(city), fresh = (x) => x && x.data && Date.now() - x.ts < 30 * 60e3;
-      if (fresh(jmaDaysStore[key]) && fresh(jmaTempsStore[key]) && jmaTempsStore[key].week?.rows?.length && fresh(jmaVpfdStore[jmaDaysStore[key].data.c10])) return false;
+      if (fresh(jmaDaysStore[key]) && fresh(jmaTempsStore[key]) && jmaTempsStore[key].week?.rows?.length && fresh(jmaVpfdStore[jmaDaysStore[key].data.c10]) && fresh(jmaEarlyStore[jmaDaysStore[key].data.office])) return false;
       if (!jmaRetryOk('site|' + key)) return false;
-      await Promise.all([loadJmaTemps(city), loadJmaVpfd(city)]);
+      await Promise.all([loadJmaTemps(city), loadJmaVpfd(city), loadJmaEarly(city)]);
       return getSelectedCity()?.id === city.id;
     }
     // 予報を取り直せなかったときも、3時間以内に取った予報なら判定に使う（取得時刻を必ず添える）
@@ -15520,8 +15595,9 @@
       const rain3Max = extreme('rain3');
       const rules = wxHourRules({wind,gust,rain:rainH,rain3:rain3Max,temp:tMin,tempMax:tMax,code:thunder?95:null,thunderJma:inThunder,wbgt:summer ? wbgtMax : undefined},th).filter(r=>r.level!=='unknown');
       missing.forEach(text => rules.push({level:'unknown',text}));
-      const extra = wxSiteExtraRules(dayIdx);
-      return {...result,allRules:[...rules,...dayRules,...extra],prevDay,tModel,tempNote:jUsed ? jt.note : jt.why || '',tempJma:jUsed > 0,wind,gust,rainH,rain3Max,tMin,tMax,dayPrecip,daySnow,prevRain,wbgtMax,pop:extreme('pop'),
+      const jmaArea = wxJmaArea(city, dateStr, from, th.workEnd);
+      const extra = [...wxSiteExtraRules(dayIdx), ...wxJmaAreaRules(jmaArea, wind, th)];
+      return {...result,jmaArea,allRules:[...rules,...dayRules,...extra],prevDay,tModel,tempNote:jUsed ? jt.note : jt.why || '',tempJma:jUsed > 0,wind,gust,rainH,rain3Max,tMin,tMax,dayPrecip,daySnow,prevRain,wbgtMax,pop:extreme('pop'),
         dayReasons:wxDecision([...dayRules,...extra]).reasons,...wxDecision([...rules,...dayRules,...extra])};
     }
 
@@ -15548,6 +15624,8 @@
       quakeStop: ['own', '震度5弱以上を中止とするのはボードの目安です。'],
       warnStop: ['own', '警報の発表中を中止検討とするのはボードの目安です。通達の「悪天候」には、注意報などが出て悪天候が予想される場合も含まれます。'],
       warnCaution: ['own', '雷・強風・大雨・大雪・風雪の注意報を注意とするのはボードの目安です。'],
+      jmaWind: ['own', '気象庁の地域時系列予報（3時間ごとの最大風速の段階・明日まで）です。現場の地点ではなく区域全体の値なので、注意に上げるだけで、中止検討にはしません。10m/s以上の段階でも、現場の予報と周りの状況を確かめてください。'],
+      jmaEarly: ['own', '気象庁の早期注意情報です。警報を出すような現象の可能性が〔高〕か〔中〕のときに、区域ごとに発表されます。注意とするのはボードの目安です。発表がなくても、注意報や警報が出ることはあります。'],
       heatLaw: ['law', '暑さ指数28以上か気温31℃以上の場所で、連続1時間以上か1日4時間を超えて行う作業が対象（安衛則612条の2、令和7年6月施行）。'],
     };
     const WX_SRC_FIXED = { gustStorm: WX_STORM_GUST };
@@ -15680,9 +15758,20 @@
         wxCheckThunder(r.slots.some((x) => wxThunder(x.code)), false, r.slots.find((x) => x.thunderJma)?.thunderJma, r.thunderJma),
         wxCheckLightDay(r),
         ...wxCustomRows(th, r, true),
+        ...wxCheckArea(r, th),
         wxCheckQuake(r.dayIdx),
         wxCheckWarn(r.dayIdx)
       ].filter(Boolean);
+    }
+    function wxCheckArea(r, th) {
+      const a = r.jmaArea;
+      if (!a) return [];
+      const rows = [], none = '気象庁の値を読めていません。この項目は使わずに判定しています';
+      if (a.wind || r.dayIdx <= 2) rows.push({ label: '気象庁の風速予報（区域全体）', parts: [wxPart(`注意 段階の下の値が${th.windCaution}m/s以上`, 'jmaWind')], value: a.wind ? a.wind.text : a.windKnown ? '発表なし' : '未確認',
+        level: !a.wind ? 'ref' : a.wind.lo >= th.windCaution ? 'caution' : 'ok', margin: a.wind ? `${a.area}・${a.wind.when}` : a.windKnown ? '' : none });
+      if (a.early || !a.earlyKnown) rows.push({ label: '警報級の可能性（気象庁）', parts: [wxPart('〔高〕〔中〕で注意', 'jmaEarly')], value: !a.early ? '未確認' : a.early.length ? `〔${a.early[0].lv}〕` : 'なし',
+        level: !a.early ? 'ref' : a.early.length ? 'caution' : 'ok', margin: !a.early ? none : `${a.area}${a.early.length ? `：${a.early.map((e) => `${e.kind}〔${e.lv}〕${e.when}`).join('・')}` : ''}` });
+      return rows;
     }
     function wxCustomRows(th, s, day) {
       return (th.__rules || []).filter((r) => day || WX_RULE_ITEMS[r.item].scope === 'hour').filter((r) => r.item !== 'wbgt' || (day ? s.summer : s.wbgt !== undefined)).map((r) => {
@@ -15848,7 +15937,7 @@
     async function loadJmaDays(city) {
       const key = jmaCityKey(city);
       const hit = jmaDaysStore[key];
-      if (hit && Date.now() - hit.ts < 30 * 60000) return hit.data;
+      if (hit && Date.now() - hit.ts < (hit.data ? 30 : 1) * 60000) return hit.data; // 取れなかった結果は1分だけ覚える（v22.79）
       let out = null;
       try {
         if (city && isInJapanBounds(city.lat, city.lon)) {
@@ -15864,7 +15953,7 @@
             const pickArea = (ts) => ts?.areas?.find((a) => a.area?.code === c10) || (ts?.areas?.length === 1 ? ts.areas[0] : null);
             const zone = pickArea(tsW), pz = pickArea(tsP);
             if (zone) {
-              out = { area: zone.area.name, c10: zone.area.code || c10, report: short.reportDatetime || '', days: {} };
+              out = { area: zone.area.name, c10: zone.area.code || c10, office: target.officeCode, report: short.reportDatetime || '', days: {} };
               (tsW.timeDefines || []).forEach((t, i) => {
                 out.days[t.slice(0, 10)] = { code: zone.weatherCodes?.[i] ?? null, text: String(zone.weathers?.[i] || '').replace(/　+/g, ' ').replace(/ ?(から|のち|時々|一時) ?/g, '$1').trim(), pops: {} };
               });
@@ -17003,6 +17092,7 @@
           await Promise.all([
             loadJmaTemps(city).catch(() => null),
             loadJmaVpfd(city).catch(() => null),
+            loadJmaEarly(city).catch(() => null),
             wxFetchWarnNames(city).then((x) => { b.warn = x.outside && isInJapanBounds(city.lat, city.lon) ? null : x; }).catch(() => { if (Date.now() - (b.warn?.at || 0) > 30 * 60e3) b.warn = null; }),
             summer ? wxFetchWbgt(city).then((x) => { b.wbgt = x; }) : null
           ]);
@@ -17521,7 +17611,7 @@
           ${compactRows.join('')}
         </div>` : '');
       document.getElementById('siteWorkSub').textContent = 
-        [wxStaleNote(wxStaleAt(data)), '気温・雷・降水確率は気象庁、風・雨・雪は Open-Meteo の予報による目安です'].filter(Boolean).join('。');
+        [wxStaleNote(wxStaleAt(data)), '気温・雷・降水確率は気象庁、風・雨・雪は Open-Meteo の予報による目安です（風と警報級の可能性は、気象庁の区域の予報でも確かめています）'].filter(Boolean).join('。');
     }
 
     // 日報用：天気コードを「晴れ・曇り・雨・雪・霧・雷雨」に分類し、時間帯の代表天気を決める
@@ -20962,7 +21052,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.78';
+    const BOARD_VERSION = 'v22.79';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
