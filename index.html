@@ -1789,7 +1789,7 @@
     #pastBoard::backdrop{background:#020d20bd}
     #pastBoard [hidden],#wxNotices[hidden],#snowHub[hidden],#obsMeasure[hidden]{display:none!important}
     .pb-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between}
-    #pastBoard header{position:sticky;top:0;background:var(--wb-card);border-bottom:1px solid var(--line);padding:9px 12px;z-index:1}
+    #pastBoard header{position:sticky;top:0;background:var(--wb-card);border-bottom:1px solid var(--line);padding:9px 12px;z-index:3}
     .pb-body{padding:12px}
     .pb-body>.pb-row,#pbResult,#pastBoard details{margin-bottom:10px}
     #pastBoard :is(button,input,select),.pb-open,#obsMeasure select,#snowHub button{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:40px;padding:5px 9px;font-size:13px;font-weight:650;max-width:100%}
@@ -1799,6 +1799,13 @@
     #pastBoard a{text-decoration:underline}
     #pastBoard .pb-main,#pbGrid button[aria-pressed=true]{background:#026d99;color:white;border-color:#026d99}
     #pbMonth{max-width:164px}
+    #pbSiteBox{padding:10px;margin:0 0 10px;background:var(--soft);border-radius:12px;font-size:13px;line-height:1.7;display:grid;gap:7px}
+    #pbSiteBox label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+    #pastBoard #pbSiteBox select{background:var(--wb-card);max-width:min(100%,260px)}
+    #pbSiteBox p{margin:0;font-size:12px;color:var(--mute)}
+    #pbWork{margin:0 0 8px;font-size:13px;line-height:1.7}
+    #pbGrid .pb-act{display:block;margin:1px auto 0;width:max-content;padding:0 4px;border-radius:5px;font-size:10px;line-height:1.5;font-style:normal;font-weight:700;text-decoration:none;background:var(--wb-card);color:var(--ink);border:1px solid var(--line)}
+    #pbGrid .pb-act[data-act=stop]{background:#be123c;color:#fff;border-color:#be123c}
     #pbPrev,#pbNext{width:40px}
     #pastBoard :is(details,#pbStatus),#snowHub small,#wxNotices small{font-size:12px;line-height:1.65;color:var(--mute)}
     #pbStatus{margin-bottom:8px;color:var(--wb-late)}
@@ -2253,6 +2260,11 @@
     <div class="pb-body">
       <div class="pb-row"><label>観測所 <select id="pbStation"><option value="">地点を選択</option></select></label><div class="pb-row"><button id="pbPrev" aria-label="前月">‹</button><input type="month" aria-label="対象年月" id="pbMonth"><button id="pbNext" aria-label="翌月">›</button></div></div>
       <div class="pb-row" id="pbProjectRow" hidden><label>業務 <select id="pbProject" aria-label="登録業務"></select></label><button id="pbRunJob">この月を表示</button></div>
+      <div id="pbSiteBox" hidden>
+        <label>雨・気温・風・雪<select id="pbSiteObs" aria-label="この現場で使う観測所"></select></label>
+        <label id="pbSiteSkyRow">天気<select id="pbSiteSky" aria-label="天気の出どころ"><option value="near">最寄りの気象台の概況</option><option value="guess">雨量・日照などから推定</option></select></label>
+        <p id="pbSiteNote"></p>
+      </div>
       <div id="pbQuick" class="pb-line"></div>
       <details id="pbPlace"><summary>＋ 観測所を探す・追加</summary>
         <div class="pb-box">
@@ -2293,7 +2305,7 @@
         <p><a href="https://www.data.jma.go.jp/risk/obsdl/" target="_blank" rel="noopener">気象庁のデータダウンロード ↗</a> で、観測所を1地点、データの種類を「日別値」に設定。天気概況（昼・夜）、降水量、日照時間、降雪量、気温など必要な項目と期間を選び、品質情報付きのCSVを保存して「日別CSVを読む」で開きます。複数月も可。ファイルはこの画面でのみ使用します。</p>
       </details>
       <section id="pbResult" hidden>
-        <b id="pbSource"></b><div id="pbStats"></div>
+        <b id="pbSource"></b><div id="pbStats"></div><p id="pbWork" hidden></p>
         <div class="pb-row"><label>日別 <select id="pbMetric"><option value="weather">天気</option></select></label>
           <label>天気 <select id="pbFormat"><option value="simple">簡易表記</option><option value="long">複合表記</option><option value="raw">気象庁原文</option></select></label>
           <button id="pbExport">月報CSVを保存</button></div>
@@ -2306,7 +2318,7 @@
         <div id="pbCopyStatus" role="status"></div>
         <textarea hidden readonly id="pbPaste" rows="4" aria-label="コピー用データ"></textarea>
         <div id="pbGrid"></div>
-        <p id="pbGuide">日付をタップで詳細・修正　※ 推定　✎ 手動<br>カレンダー・一覧・コピー・CSVはすべて選んだ表記で表示・出力します。</p>
+        <p id="pbGuide">日付をタップで詳細・修正　※ 推定　✎ 手動<span id="pbGuideSite" hidden>　◇ 別の観測所の天気　！ 近くの雨量と合わない</span><br>カレンダー・一覧・コピー・CSVはすべて選んだ表記で表示・出力します。</p>
         <details id="pbCompare"><summary>近隣の天気概況と比較</summary>
           <div class="pb-box">
             <div class="pb-line"><select id="pbNeighbor" aria-label="比較する気象官署"></select><button id="pbMatch">比較する</button></div>
@@ -3927,6 +3939,7 @@
           <span id="siteLogSub" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
         </div>
         <div id="siteLogBody" class="slog"></div>
+        <button type="button" id="pbFromSite" class="pb-open">気象庁の日別値・月報を開く</button>
       </div>
 
       <div class="card p-5 sm:p-6 met-host space-y-3">
@@ -4184,7 +4197,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.81 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.82 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -12764,6 +12777,7 @@
             if (c.jobNo) out.jobNo = String(c.jobNo).slice(0, 30);
             if (c.muniCd && /^\d{4,6}$/.test(String(c.muniCd))) out.muniCd = String(c.muniCd);
             if (c.muniName) out.muniName = String(c.muniName).slice(0, 40);
+            if (c.kind === 'site' && OBS_KEY_RE.test(c.obs || '')) out.obs = c.obs;
             return out;
           })
           .filter((c) => (seenIds.has(c.id) ? false : (seenIds.add(c.id), true)));
@@ -14774,6 +14788,7 @@
     // ---- 登録した現場を直す（v22.78） ----
     // 現場のid は変えないので、基準・作業の選択・中止の記録・★・並び順はそのまま残る
     let editId = null;
+    const OBS_KEY_RE = /^[a-z0-9_]{2,24}$/; // 月報で使う観測所（c.obs）。選び直したときだけ入る
     const showEditMsg = (text, isError = false) => { const el = document.getElementById('editMsg'); el.textContent = text; el.dataset.bad = String(!!isError); };
     function openSiteEdit(id) {
       const c = cities.find((x) => x.id === id && x.kind === 'site');
@@ -14802,7 +14817,7 @@
       ok.disabled = true;
       c.name = name;
       if (jobNo) c.jobNo = jobNo; else delete c.jobNo;
-      if (moved) { c.lat = pos.lat; c.lon = pos.lon; delete c.muniCd; delete c.muniName; forgetSiteData(c.id); }
+      if (moved) { c.lat = pos.lat; c.lon = pos.lon; delete c.muniCd; delete c.muniName; delete c.obs; forgetSiteData(c.id); }
       c.region = buildSiteRegion(c);
       saveStoredCities();
       let note = '';
@@ -17889,7 +17904,7 @@
     // 市町村は座標から自動で決まる値なので、変わっても「直した」とは見なさない
     const syncHash = (key, v) => {
       if (v == null) return null;
-      const t = syncCanon(key.endsWith('|site') ? { name: v.name, jobNo: v.jobNo || '', lat: v.lat, lon: v.lon } : v);
+      const t = syncCanon(key.endsWith('|site') ? { name: v.name, jobNo: v.jobNo || '', lat: v.lat, lon: v.lon, ...(v.obs ? { obs: v.obs } : {}) } : v);
       let h = 5381, g = 52711;
       for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = (h * 33) ^ c; g = (g * 31) ^ c; }
       return `${(h >>> 0).toString(36)}${(g >>> 0).toString(36)}${t.length.toString(36)}`;
@@ -17909,6 +17924,7 @@
         if (v.jobNo) o.jobNo = String(v.jobNo).slice(0, 30);
         if (v.muniCd && /^\d{4,6}$/.test(String(v.muniCd))) o.muniCd = String(v.muniCd);
         if (v.muniName) o.muniName = String(v.muniName).slice(0, 40);
+        if (OBS_KEY_RE.test(v.obs || '')) o.obs = v.obs;
         return o;
       }
       if (part === 'crit') return sanitizeSiteCriteria({ [id]: v })[id];
@@ -18603,7 +18619,7 @@
       const task=(async()=>{
         const res=await fetch(pbUrl(k,month),{credentials:'omit',cache:'no-store',signal:ctrl.signal});
         if(!res.ok)throw Error('原表を取得できません。');
-        const src=pbHtml(await res.text(),k,month);
+        const src=pbHtml(await res.text(),k,month);src.day=jmaToday();
         pbStore.set(token,src);return src;
       })();
       pbFetches.set(token,task);
@@ -20055,6 +20071,12 @@
       const {order,recent,jobs}=pbPlaces;
       const file=pbStation.querySelector('[value=file]'),project=wxEl('pbProject'),chosen=project.value;
       pbStation.replaceChildren(new Option('地点を選択',''));
+      const siteList=cities.filter(c=>c.kind==='site');
+      if(siteList.length){
+        const g=document.createElement('optgroup');g.label='登録した現場（近い観測所の値）';
+        for(const c of siteList)g.append(new Option('🏗️ '+c.name+(c.jobNo?'（'+c.jobNo+'）':''),'site:'+c.id));
+        pbStation.add(g);
+      }
       for(const k of [...order].sort((a,b)=>Number(pbStarred(b))-Number(pbStarred(a)))){
         pbStation.add(new Option((pbStarred(k)?'★ ':'')+pbStationLabel(k),k));
       }
@@ -20084,7 +20106,7 @@
     function pbManageState(){
       const k=pbStation.value,ok=pbPlaces.order.includes(k),star=pbStarred(k);
       const keys=pbPlaces.order.filter(id=>pbStarred(id)===star),i=keys.indexOf(k);
-      wxEl('pbActive').textContent=ok?pbStationLabel(k)+' の設定':'登録した観測所を選んでください。';
+      wxEl('pbActive').textContent=ok?pbStationLabel(k)+' の設定':pbSite(k)?'現場を選んでいます。お気に入り・業務登録は、観測所を選んだときに使えます。':'登録した観測所を選んでください。';
       wxEl('pbStar').textContent=star?'★ 固定を解除':'☆ お気に入り';
       for(const id of ['pbStar','pbRemove','pbJobSave','pbJobName'])wxEl(id).disabled=!ok;
       wxEl('pbUp').disabled=i<=0;wxEl('pbDown').disabled=i<0||i===keys.length-1;
@@ -20291,7 +20313,7 @@
       return unsure('昼の概況がなく、日別値からも判定できません。');
     }
     function pbEditKey(src,d){
-      return 'pb-weather-v1/'+JSON.stringify([src.station||'CSV',src.name,d]);
+      return 'pb-weather-v1/'+JSON.stringify(src.site?['site',src.site.id,d]:[src.station||'CSV',src.name,d]);
     }
     function pbManual(src,d){
       try{return localStorage.getItem(pbEditKey(src,d))||''}catch{return ''}
@@ -20299,11 +20321,11 @@
     function pbReport(src,d,mode){
       const row=src.rows[d];
       if(!row||d>=jmaToday())return {text:'',kind:d>=jmaToday()?'集計前':'未取得',main:'',why:''};
-      const auto=pbAuto(row),manual=pbManual(src,d);
+      const auto=pbFar(src,row,pbAuto(row)),manual=pbManual(src,d);
       if(mode==='raw'){
         const raw=row.sky?.value||'';
-        return {text:raw,kind:auto.kind==='昼概況'?'原文':'要確認',main:auto.kind==='昼概況'?auto.main:'要確認',
-          why:raw?(auto.kind==='昼概況'?'昼の原文を表示中です。':auto.why):'昼の原文がありません。'};
+        return {...(auto.far?{far:true,diff:auto.diff}:{}),text:raw,kind:auto.kind==='昼概況'?'原文':'要確認',main:auto.kind==='昼概況'?auto.main:'要確認',
+          why:raw?(auto.kind==='昼概況'?'昼の原文を表示中です。'+(auto.far?auto.why:''):auto.why):'昼の原文がありません。'};
       }
       if(manual){
         const main=pbMain(manual);
@@ -20322,11 +20344,14 @@
       for(const w of items)if(w.main)counts[w.main]=(counts[w.main]||0)+1;
       const labels=Object.keys(pbTypes).filter(m=>counts[m]).map(m=>'<span>'+pbIcon(m,18)+m+' <b>'+counts[m]+'日</b></span>');
       const stats=['推定','手動','未取得'].map(k=>k+' '+items.filter(w=>w.kind===k).length+'日');
+      for(const [k,n] of [['far','別の観測所'],['diff','雨量と合わない']]){const m=items.filter(w=>w[k]).length;if(m)stats.push(n+' '+m+'日')}
       return '<div>'+labels.join('')+'</div><small>主な天気 '+total+'日分　'+stats.join(' ・ ')+'</small>';
     }
     function pbRows(src,dates,mode){
       const labels=pbKeys.map(k=>pbFields[k][0]+(pbFields[k][1]?'('+pbFields[k][1]+')':''));
-      const lines=[['年月日','曜日','観測所','月報天気','判定区分',...labels,'品質・欠測等','出典','原表URL・取得情報']];
+      const site=src.site,log=site?siteLog[site.id]:null;
+      const lines=[['年月日','曜日','観測所','月報天気','判定区分',...(site?['作業','理由','メモ']:[]),...labels,'品質・欠測等','出典','原表URL・取得情報',
+        ...(site?['現場','業務番号','観測所までの距離(km)','天気の観測所','天気の観測所までの距離(km)','天気の原表URL','天気と雨量の食い違い']:[])]];
       for(const d of dates){
         const row=src.rows[d],notes=[],w=pbReport(src,d,mode);
         const vals=pbKeys.map(k=>{
@@ -20334,8 +20359,10 @@
           if(row&&(!c||c.note))notes.push(pbFields[k][0]+' '+(c?.note||'項目なし'));
           return c?.value??'';
         });
-        lines.push([d.replaceAll('-','/'),pbWeek(d),src.name,w.text,w.kind,...vals,
-          row?notes.join(' / '):w.kind,src.source,src.origin]);
+        const a=log?.days[d]||{},km=n=>n==null?'':n.toFixed(1);
+        lines.push([d.replaceAll('-','/'),pbWeek(d),src.name,w.text,w.kind,...(site?[SLOG_ACTS[a.act]||'',a.reason||'',a.memo||'']:[]),...vals,
+          row?notes.join(' / '):w.kind,src.source,src.origin,
+          ...(site?[site.name,site.jobNo,km(src.km),w.far?src.sky.name:'',w.far?km(src.sky.km):'',w.far?src.sky.origin:'',w.diff||'']:[])]);
       }
       return lines;
     }
@@ -20357,6 +20384,123 @@
     const pbToken=()=>pbStation.value+'@'+pbMonth.value;
     const pbDates=()=>Array.from({length:pbDays(pbMonth.value)},(_,i)=>pbDate(pbMonth.value,i+1));
     const pbFlag=c=>c?.note&&c.note!=='現象なし';
+    // ---- 登録した現場で月報データを見る（v22.82） ----
+    // 気象庁に現場そのものの値はない。雨・気温・風・雪は近い観測所、天気は概況のある最寄りの気象台の値を使い、画面とCSVに観測所名と距離を必ず出す。
+    // 天気概況は、大きな観測所でも空欄の所がある（倶知安など）。下の一覧は探す順番に使うだけで、その月に概況が入っているかを原表で確かめてから使う。
+    const PB_OFFICES=new Set(('47401 47407 47412 47409 47418 47417 47423 47430 47575 47582 47584 47590 47588 47595 47629 47615 47624 47626 47648 47662 47670 47604 47607 47605 47616 47638 47610 47632 47656 47636 47651 '+
+      '47761 47759 47772 47770 47780 47777 47746 47741 47768 47765 47762 47895 47891 47887 47893 47807 47813 47817 47819 47815 47830 47827 47909 47936 47927 47918 47945').split(' '));
+    const PB_SKY_KEY='wb_pb_sky_v1';
+    let pbSkyMode=(()=>{try{return localStorage.getItem(PB_SKY_KEY)==='guess'?'guess':'near'}catch{return 'near'}})();
+    let pbSiteTimer=null;
+    const pbSitePlans={};
+    const pbSiteKey=k=>String(k||'').startsWith('site:')?String(k).slice(5):'';
+    const pbSite=(k=pbStation.value)=>{const id=pbSiteKey(k);return id?cities.find(c=>c.id===id&&c.kind==='site')||null:null};
+    const pbHasSky=src=>Object.values(src.rows).some(r=>r.sky?.value);
+    // 現場から近い順の観測所と、いま使う観測所。選び直し → 作業記録と同じ観測所 → 気温も測っている一番近い所、の順で決める
+    async function pbSitePlan(c){
+      const table=await ensureAmedasTable().catch(()=>null);
+      const am=Object.entries(table||{}).filter(([,t])=>t.lat&&t.lon).map(([id,t])=>({id,lat:t.lat[0]+t.lat[1]/60,lon:t.lon[0]+t.lon[1]/60,temp:!t.elems||t.elems[0]==='1',alt:t.alt}));
+      const match=s=>{let b=null,km=2;for(const a of am){const d=pbDistance(a,s);if(d<km){km=d;b=a}}return {...s,am:b?.id||'',temp:b?b.temp:null,alt:b?.alt}};
+      const all=pbNearest(c),near=all.slice(0,8).map(match);
+      const logId=siteLog[c.id]?.station?.id,logAt=logId&&am.find(a=>a.id===logId);
+      let auto=null;
+      if(logAt){const s=all.map(x=>({x,d:pbDistance(logAt,x)})).sort((a,b)=>a.d-b.d)[0];if(s.d<2)auto=match(s.x)}
+      auto=auto||near.find(s=>s.temp)||near[0];
+      const picked=c.obs&&pbCatalog.has(c.obs)?match(all.find(s=>s.k===c.obs)):null,main=picked||auto;
+      const list=[...near];
+      for(const s of [auto,main])if(!list.some(x=>x.k===s.k))list.push(s);
+      return pbSitePlans[c.id]={auto,main,list:list.sort((a,b)=>a.km-b.km),log:!!logAt};
+    }
+    async function pbReadSite(c,month,reload){
+      const plan=await pbSitePlan(c),read=k=>pbReadMonth(k,month,reload||pbStore.get(k+'@'+month)?.day!==jmaToday());
+      const base=await read(plan.main.k),own=pbHasSky(base);
+      let sky=null,skyErr=false;
+      if(!own&&pbSkyMode==='near'){
+        for(const s of pbNearest(c,true).filter(s=>s.k!==plan.main.k&&PB_OFFICES.has(String(pbStations[s.k][2]))).slice(0,3)){
+          try{const o=await read(s.k);if(pbHasSky(o)){sky={k:s.k,name:o.name,km:s.km,origin:o.origin,rows:o.rows};break}}
+          catch{skyErr=true}
+        }
+      }
+      const rows={};
+      for(const [d,row] of Object.entries(base.rows)){
+        const r=rows[d]={...row};
+        if(own)continue;
+        delete r.sky;delete r.night; // 概況を観測していない所の空欄は「項目なし」として、雨量などからの推定に回す
+        const o=sky?.rows[d];
+        if(o?.sky?.value&&!['資料不足','疑問値','欠測'].includes(o.sky.note)){r.sky=o.sky;if(o.night)r.night=o.night}
+      }
+      return {...base,rows,km:plan.main.km,own,sky,skyErr:skyErr&&!sky,site:{id:c.id,name:c.name,jobNo:c.jobNo||''}};
+    }
+    // 別の観測所の概況を使った日に、出どころと、近くの雨量との食い違いを付ける
+    function pbFar(src,row,auto){
+      if(!src.sky||!row.sky)return auto;
+      const n=k=>{const c=row[k];return c&&(!c.note||c.note==='現象なし')&&Number.isFinite(c.num)?c.num:null};
+      const wet=s=>/[雨雪雷霙]|みぞれ|あられ|ひょう/.test(s||''),rain=n('rain'),snow=n('snow');
+      const day=wet(row.sky.value),night=wet(row.night?.value);
+      const diff=rain>=1&&!day&&!night?src.name+'では降水量 '+rain+' mm':day&&rain===0&&!(snow>0)?src.name+'では降水なし':'';
+      return {...auto,far:true,diff,why:auto.why+'　'+src.sky.name+'（現場から'+pbDistanceText(src.sky.km)+'）の概況です。'+(diff?'　！ '+diff+'。現場の天気は日報で確かめてください。':'')};
+    }
+    const pbActText=(log,d,memo=false)=>{const a=log?.days[d];return a?.act?SLOG_ACTS[a.act]+(a.reason?'（'+a.reason+'）':'')+(memo&&a.memo?'　'+a.memo:''):''};
+    function pbWorkText(log,dates){
+      if(!log)return '作業・中止・休みの記録は、まだありません。現場タブの「調査期間の記録」で付けると、ここにも並びます。';
+      const n={work:0,stop:0,off:0},why={};
+      for(const d of dates){const a=log.days[d];if(a?.act){n[a.act]++;if(a.act==='stop'&&a.reason)why[a.reason]=(why[a.reason]||0)+1}}
+      const w=Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join('・');
+      return '記録　作業 '+n.work+'日 ・ 中止 '+n.stop+'日'+(w?'（'+w+'）':'')+' ・ 休み '+n.off+'日';
+    }
+    function pbSiteBoxShow(c,src){
+      wxEl('pbSiteBox').hidden=!c;
+      if(!c)return;
+      const plan=pbSitePlans[c.id],sel=wxEl('pbSiteObs'),sky=wxEl('pbSiteSky'),note=wxEl('pbSiteNote');
+      sel.replaceChildren();
+      sel.disabled=!plan;
+      if(plan){
+        for(const s of plan.list)sel.add(new Option(s.name+'　'+pbDistanceText(s.km)+(s.temp===false?'（雨量のみ）':'')+(s.k===plan.auto.k?'　自動':''),s.k));
+        sel.value=plan.main.k;
+      }else sel.add(new Option('確認中…',''));
+      wxEl('pbSiteSkyRow').hidden=!!src?.own;
+      sky.value=pbSkyMode;
+      sky.options[0].textContent=src?.sky?src.sky.name+'　'+pbDistanceText(src.sky.km)+' の概況':'最寄りの気象台の概況';
+      const lines=['現場の実測ではなく、近い観測所の値です。月報の天候は、日報を優先してください。'];
+      if(plan){
+        if(plan.log&&plan.main.k===plan.auto.k&&!c.obs)lines.push('観測所は「調査期間の記録」と同じ所です。');
+        const h=Number(weatherDataByCity[c.id]?.elevation)-Number(plan.main.alt);
+        if(weatherDataByCity[c.id]?.elevation!=null&&plan.main.alt!=null&&Math.abs(h)>=50)lines.push('現場は観測所より約'+Math.round(Math.abs(h)/10)*10+' m'+(h>0?'高い':'低い')+'所です。');
+        if(plan.main.km>=20)lines.push('観測所まで'+pbDistanceText(plan.main.km)+'離れています。雨や雪は大きく違うことがあります。');
+      }
+      if(src?.sky?.km>=30)lines.push('天気の観測所は'+pbDistanceText(src.sky.km)+'離れています。参考にとどめてください。');
+      if(src?.skyErr)lines.push('気象台の概況を読めなかったので、天気は推定です。');
+      else if(src&&!src.own&&!src.sky&&pbSkyMode==='near')lines.push('近くの気象台にこの月の概況がないので、天気は推定です。');
+      note.textContent=lines.join(' ');
+    }
+    async function pbSiteLoad(reload=false){
+      const c=pbSite(),month=pbMonth.value;
+      if(!c||!pbValid(month))return;
+      if(!pbCoords(c.lat,c.lon)){pbRender('国内の現場だけ取得できます。');return}
+      const key='site:'+c.id,token=pbToken(),seq=++pbSeq;
+      wxEl('pbFetch').disabled=true;wxEl('pbStatus').textContent='近い観測所の日別原表を確認中…';
+      try{
+        const src=await pbReadSite(c,month,reload);
+        pbStore.set(key+'@'+month,src);
+        if(seq===pbSeq&&token===pbToken())pbRender('日別原表を読み込みました。');
+      }catch(e){
+        if(seq===pbSeq&&token===pbToken())pbRender('自動取得できません。通信を確かめるか、上の欄で別の観測所に変えてください。'+(pbStore.has(token)?'前回の取得分を表示中。':''));
+      }
+    }
+    wxEl('pbSiteObs').onchange=()=>{
+      const c=pbSite(),plan=c&&pbSitePlans[c.id],k=wxEl('pbSiteObs').value;
+      if(!plan||!pbCatalog.has(k))return;
+      if(k===plan.auto.k)delete c.obs;else c.obs=k;
+      saveStoredCities();syncTouch();
+      for(const id of [...pbStore.keys()])if(id.startsWith('site:'+c.id+'@'))pbStore.delete(id);
+      pbSiteLoad();
+    };
+    wxEl('pbSiteSky').onchange=()=>{
+      pbSkyMode=wxEl('pbSiteSky').value==='guess'?'guess':'near';
+      try{localStorage.setItem(PB_SKY_KEY,pbSkyMode)}catch{ /* この画面だけで有効 */ }
+      for(const id of [...pbStore.keys()])if(id.startsWith('site:'))pbStore.delete(id);
+      pbSiteLoad();
+    };
     // 比較は元の天気、月報用に選択した天気、書き出しのいずれも変更しない。
     let pbCompareSeq=0;
     function pbReference(src){
@@ -20417,25 +20561,31 @@
     function pbRender(msg=''){
       pbSeq++;
       const month=pbMonth.value,key=pbStation.value,src=pbStore.get(pbToken());
-      const valid=pbValid(month),direct=Object.hasOwn(pbStations,key)&&valid;
+      const site=pbSite(key),valid=pbValid(month),direct=(!!site||Object.hasOwn(pbStations,key))&&valid;
+      pbSiteBoxShow(site,src);
       if(key==='file'){wxEl('pbProject').value='';pbManageState()}
-      wxEl('pbLink').hidden=!direct;
-      if(direct)wxEl('pbLink').href=pbUrl(key,month);
+      const obs=site?src?.station:key;
+      wxEl('pbLink').hidden=!direct||!obs;
+      if(direct&&obs)wxEl('pbLink').href=pbUrl(obs,month);
       wxEl('pbFetch').disabled=!direct;
       wxEl('pbNext').disabled=!valid||month>=jmaToday().slice(0,7);
       wxEl('pbPrev').disabled=!valid||month==='1872-01';
       wxEl('pbResult').hidden=!src||!valid;
-      wxEl('pbStatus').textContent=msg||(!valid?'対象年月を指定してください。':src?'':direct?'気象庁の日別値を取得するか、CSVを読み込んでください。':key?'この月のCSVがありません。':'観測所を選択するか、対象地点の日別CSVを読み込んでください。');
+      wxEl('pbStatus').textContent=msg||(!valid?'対象年月を指定してください。':src?'':site?'「気象庁から取得」で、近い観測所の日別値を読みます。':direct?'気象庁の日別値を取得するか、CSVを読み込んでください。':key?'この月のCSVがありません。':'観測所を選択するか、対象地点の日別CSVを読み込んでください。');
       if(!src||!valid)return;
       pbCompareInit(src);
       const dates=pbDates(),rows=dates.map(d=>src.rows[d]),k=pbMetric.value;
       const count=rows.filter(Boolean).length;
       if(!src.rows[pbFocus]||!dates.includes(pbFocus))pbFocus=dates.filter(d=>src.rows[d]).pop()||'';
-      wxEl('pbSource').textContent=src.name+'　'+month.replace('-','年')+'月　'+count+'/'+dates.length+'日分';
+      wxEl('pbSource').textContent=(src.site?src.site.name+'　観測所 '+src.name+'（'+pbDistanceText(src.km)+'）':src.name)+'　'+month.replace('-','年')+'月　'+count+'/'+dates.length+'日分';
       const stats=[['最高気温','hi','max'],['最低気温','lo','min'],['月降水量','rain','sum'],['月降雪量','snow','sum']];
       wxEl('pbStats').innerHTML=stats.map(([n,f,op])=>'<span>'+n+'<b>'+pbSummary(rows,f,op)+'</b></span>').join('');
       const mode=wxEl('pbFormat').value,items=dates.map(d=>pbReport(src,d,mode));
       wxEl('pbCounts').innerHTML=pbCounts(items);
+      const log=src.site?siteLog[src.site.id]:null;
+      wxEl('pbWork').hidden=!src.site;
+      wxEl('pbWork').textContent=src.site?pbWorkText(log,dates):'';
+      wxEl('pbGuideSite').hidden=!items.some(w=>w.far);
       wxEl('pbCopyStatus').textContent='';
       wxEl('pbPaste').hidden=true;wxEl('pbPaste').value='';
       const start=new Date(dates[0]+'T00:00Z').getUTCDay();
@@ -20445,26 +20595,27 @@
       pbGridEl.innerHTML=Array.from('日月火水木金土',w=>'<span>'+w+'</span>').join('')+'<i></i>'.repeat(start)+dates.map((d,i)=>{
         const c=rows[i]?.[k],w=items[i],weather=k==='weather';
         const label=weather?'天気 '+w.text+' '+w.kind:pbFields[k][0]+' '+(c?.value??'値なし');
-        const mark=w.kind==='推定'?'※':w.kind==='手動'?'✎':'';
+        const mark=w.kind==='推定'?'※':w.kind==='手動'?'✎':w.diff?'！':w.far?'◇':'';
+        const act=log?.days[d]?.act,badge=act?`<i class="pb-act" data-act="${act}">${SLOG_ACTS[act]}</i>`:'';
         const short=w.main==='その他'&&w.text.length<=3?w.text:w.main;
         const cellText=mode==='simple'?short:(w.text?w.text.replace(/（推定）$/,''):'');
         const face=weather?(cellText?(pbIcon(w.main)+'<em>'+escapeHtml(cellText)+'</em>'):'—'):escapeHtml(c?.value??'—')+(pbFlag(c)?'*':'');
-        return `<button data-day="${d}" aria-label="${d} ${escapeHtml(label)}" title="${escapeHtml(label)}" aria-pressed="${pbFocus===d}" ${rows[i]?'':'disabled'}><b class="${tone(i)}">${i+1}${weather?mark:''}</b>${face}</button>`;
+        return `<button data-day="${d}" aria-label="${d} ${escapeHtml(label)}${act?' '+SLOG_ACTS[act]:''}" title="${escapeHtml(label)}" aria-pressed="${pbFocus===d}" ${rows[i]?'':'disabled'}><b class="${tone(i)}">${i+1}${weather?mark:''}</b>${face}${badge}</button>`;
       }).join('');
       const fields=['hi','lo','rain','snow','depth','sun','wind','gust','mean','sky','night'];
       const header=fields.map(f=>'<th scope="col">'+pbFields[f][0]+' '+pbFields[f][1]+'</th>').join('');
-      wxEl('pbTable').innerHTML='<table><thead><tr><th scope="col">日付</th><th scope="col">月報天気</th>'+header+'</tr></thead><tbody>'+dates.map((d,i)=>{
+      wxEl('pbTable').innerHTML='<table><thead><tr><th scope="col">日付</th><th scope="col">月報天気</th>'+(src.site?'<th scope="col">作業</th>':'')+header+'</tr></thead><tbody>'+dates.map((d,i)=>{
         const w=items[i];
         const cells=fields.map(f=>{
           const c=rows[i]?.[f];
           return '<td>'+escapeHtml(c?.value??'—')+(pbFlag(c)?'<small> *'+escapeHtml(c.note)+'</small>':'')+'</td>';
         }).join('');
-        const mark=w.kind==='手動'?' ✎':w.kind==='要確認'&&w.text!=='要確認'?' 要確認':'';
-        return '<tr><th class="'+tone(i)+'" scope="row">'+(i+1)+'（'+pbWeek(d)+'）</th><td>'+pbIcon(w.main,19)+escapeHtml(w.text||'—')+'<small>'+mark+'</small></td>'+cells+'</tr>';
+        const mark=w.kind==='手動'?' ✎':w.kind==='要確認'&&w.text!=='要確認'?' 要確認':w.diff?' ！':w.far?' ◇':'';
+        return '<tr><th class="'+tone(i)+'" scope="row">'+(i+1)+'（'+pbWeek(d)+'）</th><td>'+pbIcon(w.main,19)+escapeHtml(w.text||'—')+'<small>'+mark+'</small></td>'+(src.site?'<td style="text-align:left">'+escapeHtml(pbActText(log,d)||'—')+'</td>':'')+cells+'</tr>';
       }).join('')+'</tbody></table>';
       const w=items[dates.indexOf(pbFocus)],raw=mode==='raw';
       wxEl('pbSelection').innerHTML='<b>'+pbFocus+'（'+pbWeek(pbFocus)+'）</b>　'+pbIcon(w.main)+escapeHtml(w.text||'—')+' <small>'+w.kind+'</small>';
-      wxEl('pbReason').textContent=w.why;
+      wxEl('pbReason').textContent=w.why+(src.site&&pbActText(log,pbFocus,true)?'　／　記録：'+pbActText(log,pbFocus,true):'');
       wxEl('pbEditor').hidden=raw;
       wxEl('pbRawHint').hidden=!raw;
       wxEl('pbEditStatus').textContent='';
@@ -20476,7 +20627,7 @@
       wxEl('pbOriginal').innerHTML=row?'<dl>'+pbKeys.map(f=>{
         const c=row[f],v=c?.value??'—';
         return '<div><dt>'+pbFields[f][0]+'</dt><dd>'+escapeHtml(v)+(Number.isFinite(c?.num)&&v!=='--'?' '+pbFields[f][1]:'')+(c?.note?' <small>'+escapeHtml(c.note)+'</small>':'')+'</dd></div>';
-      }).join('')+'</dl><small>'+escapeHtml(src.source)+' ・ '+escapeHtml(src.origin)+'</small>':'';
+      }).join('')+'</dl><small>'+escapeHtml(src.source)+' ・ '+escapeHtml(src.origin)+(w.far?'<br>天気概況：'+escapeHtml(src.sky.name)+' ・ '+escapeHtml(src.sky.origin):'')+'</small>':'';
     }
     function pbChange(value){
       const src=pbStore.get(pbToken());
@@ -20518,8 +20669,10 @@
     };
     pbOptions(pbPlaces.recent[0]||'');
     for(const k of ['hi','lo','rain','wind','snow','depth','mean','gust','sun'])pbMetric.add(new Option(pbFields[k][0]+' '+pbFields[k][1],k));
-    wxEl('pbOpen').onclick=wxEl('pbObs').onclick=()=>{
-      const city=getSelectedCity();
+    wxEl('pbOpen').onclick=wxEl('pbObs').onclick=wxEl('pbFromSite').onclick=()=>{
+      const city=getSelectedCity(),was=pbStation.value;
+      for(const id of [...pbStore.keys()])if(id.startsWith('site:'))pbStore.delete(id); // 現場名・位置・記録が変わっていることがあるので、組み立て直す
+      pbOptions(city?.kind==='site'?'site:'+city.id:pbSiteKey(was)&&!pbSite(was)?'':was);
       if(!pbStation.value){
         pbStation.value=pbPlaces.recent[0]||(pbPlaces.order.includes(city.id)?city.id:pbPlaces.order[0]||'');
         pbManageState();
@@ -20529,17 +20682,20 @@
       }
       pbMonth.max=jmaToday().slice(0,7);
       pbRender();pbDialog.showModal();
+      if(pbSite())pbSiteLoad();
     };
     wxEl('pbClose').onclick=()=>pbDialog.close();
     pbDialog.onclose=()=>pbSeq++;
     pbStation.onchange=()=>{
       const k=pbStation.value;
       if(Object.hasOwn(pbStations,k))pbChoose(k);
-      else{wxEl('pbProject').value='';pbManageState();pbRender()}
+      else{wxEl('pbProject').value='';pbManageState();pbRender();if(pbSite())pbSiteLoad()}
     };
     function pbChangeMonth(){
       if(wxEl('pbPlace').open)pbPaint(pbResults);
       pbRender();
+      clearTimeout(pbSiteTimer);
+      if(pbSite()&&pbValid(pbMonth.value)&&!pbStore.has(pbToken()))pbSiteTimer=setTimeout(()=>{if(pbDialog.open&&pbSite())pbSiteLoad()},400);
     }
     pbMonth.onchange=pbChangeMonth;
     pbMetric.onchange=wxEl('pbFormat').onchange=()=>pbRender();
@@ -20557,6 +20713,7 @@
     };
     wxEl('pbFetch').onclick=async()=>{
       const key=pbStation.value,month=pbMonth.value;
+      if(pbSite()){pbSiteLoad(true);return}
       if(!Object.hasOwn(pbStations,key)||!pbValid(month))return;
       if(pbPlaces.recent[0]!==key)pbChoose(key,wxEl('pbProject').value);
       const seq=++pbSeq;
@@ -20592,7 +20749,7 @@
       const src=pbStore.get(pbToken());if(!src)return;
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([pbCSV(src,pbDates(),wxEl('pbFormat').value)],{type:'text/csv;charset=utf-8'}));
-      a.download='業務月報_'+src.name.replace(/[\\/:*?"<>|]/g,'_')+'_'+pbMonth.value+'.csv';
+      a.download='業務月報_'+((src.site?src.site.name+'_':'')+src.name).replace(/[\\/:*?"<>|]/g,'_')+'_'+pbMonth.value+'.csv';
       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     };
 
@@ -21104,7 +21261,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.81';
+    const BOARD_VERSION = 'v22.82';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
