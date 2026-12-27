@@ -1803,7 +1803,10 @@
     #pbSiteBox label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
     #pastBoard #pbSiteBox select{background:var(--wb-card);max-width:min(100%,260px)}
     #pbSiteBox p{margin:0;font-size:12px;color:var(--mute)}
-    #pbWork{margin:0 0 8px;font-size:13px;line-height:1.7}
+    #pbWork,#pbWb{margin:0 0 8px;font-size:13px;line-height:1.7}
+    #pbGrid button[data-heat="2"]{border-color:#c2410c;box-shadow:inset 0 -4px #ea580c}
+    #pbGrid button[data-heat="3"]{border-color:#be123c;box-shadow:inset 0 -4px #e11d48}
+    #pbGrid button small{display:block;font-size:10px;font-weight:500;line-height:1.3}
     #pbGrid .pb-act{display:block;margin:1px auto 0;width:max-content;padding:0 4px;border-radius:5px;font-size:10px;line-height:1.5;font-style:normal;font-weight:700;text-decoration:none;background:var(--wb-card);color:var(--ink);border:1px solid var(--line)}
     #pbGrid .pb-act[data-act=stop]{background:#be123c;color:#fff;border-color:#be123c}
     #pbPrev,#pbNext{width:40px}
@@ -2305,7 +2308,7 @@
         <p><a href="https://www.data.jma.go.jp/risk/obsdl/" target="_blank" rel="noopener">気象庁のデータダウンロード ↗</a> で、観測所を1地点、データの種類を「日別値」に設定。天気概況（昼・夜）、降水量、日照時間、降雪量、気温など必要な項目と期間を選び、品質情報付きのCSVを保存して「日別CSVを読む」で開きます。複数月も可。ファイルはこの画面でのみ使用します。</p>
       </details>
       <section id="pbResult" hidden>
-        <b id="pbSource"></b><div id="pbStats"></div><p id="pbWork" hidden></p>
+        <b id="pbSource"></b><div id="pbStats"></div><p id="pbWork" hidden></p><p id="pbWb" hidden></p>
         <div class="pb-row"><label>日別 <select id="pbMetric"><option value="weather">天気</option></select></label>
           <label>天気 <select id="pbFormat"><option value="simple">簡易表記</option><option value="long">複合表記</option><option value="raw">気象庁原文</option></select></label>
           <button id="pbExport">月報CSVを保存</button></div>
@@ -4197,7 +4200,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.82 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.83 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -20349,9 +20352,10 @@
     }
     function pbRows(src,dates,mode){
       const labels=pbKeys.map(k=>pbFields[k][0]+(pbFields[k][1]?'('+pbFields[k][1]+')':''));
-      const site=src.site,log=site?siteLog[site.id]:null;
+      const site=src.site,log=site?siteLog[site.id]:null,wb=pbWbOf(src,dates[0].slice(0,7));
       const lines=[['年月日','曜日','観測所','月報天気','判定区分',...(site?['作業','理由','メモ']:[]),...labels,'品質・欠測等','出典','原表URL・取得情報',
-        ...(site?['現場','業務番号','観測所までの距離(km)','天気の観測所','天気の観測所までの距離(km)','天気の原表URL','天気と雨量の食い違い']:[])]];
+        ...(site?['現場','業務番号','観測所までの距離(km)','天気の観測所','天気の観測所までの距離(km)','天気の原表URL','天気と雨量の食い違い']:[]),
+        ...(wb?['暑さ指数の最高','最高の時刻','作業時間の暑さ指数の最高','暑さ指数28以上の時間数','暑さ指数31以上の時間数','暑さ指数の地点','暑さ指数の種類','暑さ指数の出典']:[])]];
       for(const d of dates){
         const row=src.rows[d],notes=[],w=pbReport(src,d,mode);
         const vals=pbKeys.map(k=>{
@@ -20362,7 +20366,8 @@
         const a=log?.days[d]||{},km=n=>n==null?'':n.toFixed(1);
         lines.push([d.replaceAll('-','/'),pbWeek(d),src.name,w.text,w.kind,...(site?[SLOG_ACTS[a.act]||'',a.reason||'',a.memo||'']:[]),...vals,
           row?notes.join(' / '):w.kind,src.source,src.origin,
-          ...(site?[site.name,site.jobNo,km(src.km),w.far?src.sky.name:'',w.far?km(src.sky.km):'',w.far?src.sky.origin:'',w.diff||'']:[])]);
+          ...(site?[site.name,site.jobNo,km(src.km),w.far?src.sky.name:'',w.far?km(src.sky.km):'',w.far?src.sky.origin:'',w.diff||'']:[]),
+          ...(wb?(v=>v?[v.max.toFixed(1),v.at+'時',v.work===null?'':v.work.toFixed(1),v.h28,v.h31,wb.name,wb.kind,wb.source]:['','','','','',wb.name,wb.kind,wb.source])(pbWbDay(wb,d,src)):[])]);
       }
       return lines;
     }
@@ -20501,6 +20506,86 @@
       for(const id of [...pbStore.keys()])if(id.startsWith('site:'))pbStore.delete(id);
       pbSiteLoad();
     };
+    // ---- 過去の暑さ指数（WBGT）（v22.83） ----
+    // 環境省熱中症予防情報サイトの1時間値を裏方で読み、日ごとの最高などを計算する。4〜10月だけ公開。地点番号はアメダスと同じ。
+    const pbWbStore=new Map();
+    const pbWbSeason=month=>/-(0[4-9]|10)$/.test(month)&&month>='2010-04';
+    const pbWbOf=(src,month)=>{const w=src?.wbId?pbWbStore.get(src.wbId+'@'+month):null;return w?.days?w:null};
+    const pbHeat=v=>v>=31?3:v>=28?2:v>=25?1:0;
+    const pbHeatName=v=>['注意（25未満）','警戒','厳重警戒','危険'][pbHeat(v)];
+    // 作業時間は、現場を選んでいるときはその現場、そうでなければ標準の設定を使う
+    const pbWbHours=src=>{const t=src?.site?wxThFor(src.site.id):workThresholds;return [t.workStart,t.workEnd]};
+    function pbWbDay(wb,d,src){
+      const v=wb?.days[d];
+      if(!v||d>=jmaToday())return null;
+      const ok=v.map((x,i)=>[x,i+1]).filter(([x])=>x!==null);
+      if(!ok.length)return null;
+      const [a,b]=pbWbHours(src),top=ok.reduce((m,x)=>x[0]>m[0]?x:m),work=ok.filter(([,h])=>h>=a&&h<=b);
+      return {max:top[0],at:top[1],work:work.length?Math.max(...work.map(x=>x[0])):null,h28:ok.filter(x=>x[0]>=28).length,h31:ok.filter(x=>x[0]>=31).length,n:ok.length};
+    }
+    function pbWbDetail(wb,d,src){
+      const v=wb&&pbWbDay(wb,d,src);
+      if(!v)return '';
+      const [a,b]=pbWbHours(src),row=(k,x)=>'<div><dt>'+k+'</dt><dd>'+x+'</dd></div>';
+      return row('暑さ指数の最高',v.max.toFixed(1)+' <small>'+v.at+'時・'+pbHeatName(v.max)+'</small>')+
+        row('作業時間（'+a+'〜'+b+'時）の最高',v.work===null?'—':v.work.toFixed(1))+
+        row('28以上／31以上の時間',v.h28+' ／ '+v.h31+' 時間'+(v.n<24?' <small>欠測 '+(24-v.n)+'時間</small>':''));
+    }
+    function pbWbShow(src,month,dates,wb,metric){
+      const el=wxEl('pbWb'),st=src.wbId?pbWbStore.get(src.wbId+'@'+month):null;
+      let t='';
+      if(!pbWbSeason(month))t=metric==='wbgt'?'暑さ指数は、環境省が公開している4月下旬〜10月下旬（2010年から）だけ見られます。':'';
+      else if(src.wbId==='')t=metric==='wbgt'?'この観測所の暑さ指数はありません。気温を測っている観測所を選んでください。':'';
+      else if(src.wbErr)t='暑さ指数　読めませんでした。「気象庁から取得」を押すと読み直します。';
+      else if(!st||st.task)t='暑さ指数を確認中…';
+      else if(!wb)t='暑さ指数　'+(st.err||'読めませんでした。')+(st.none?'':'「気象庁から取得」を押すと読み直します。');
+      else{
+        const v=dates.map(d=>[d,pbWbDay(wb,d,src)]).filter(x=>x[1]);
+        if(v.length){
+          const top=v.reduce((m,x)=>x[1].max>m[1].max?x:m),[a,b]=pbWbHours(src),n=(f,x)=>v.filter(y=>y[1][f]!==null&&y[1][f]>=x).length;
+          t='暑さ指数　月の最高 '+top[1].max.toFixed(1)+'（'+Number(top[0].slice(-2))+'日'+top[1].at+'時） ・ 28以上の日 '+n('max',28)+'日 ・ 31以上の日 '+n('max',31)+'日'+
+            ' ・ 作業時間（'+a+'〜'+b+'時）に28以上 '+n('work',28)+'日。 '+wb.source+'（'+wb.name+'、'+wb.kind+'）を加工'+(v.length<dates.filter(d=>src.rows[d]).length?'。値のない日があります':'')+
+            (metric==='wbgt'?'。マスは1日の最高と時刻で、下の線はオレンジが28以上、赤が31以上。日なたや風通しの悪い現場では、これより高いことがあります。':'');
+        }else t=metric==='wbgt'?'この月の暑さ指数の値はありません。':'';
+      }
+      el.hidden=!t;el.textContent=t;
+    }
+    async function pbWbLoad(src,month){
+      if(!pbWbSeason(month))return;
+      if(src.wbId===undefined){
+        if(src.wbFind||src.wbErr)return;
+        src.wbFind=true;
+        const point=pbReference(src),table=point?await ensureAmedasTable().catch(()=>null):null;
+        src.wbFind=false;
+        if(point&&!table){src.wbErr=true;pbWbRedraw(src,month);return}
+        let best='',km=2;
+        for(const [id,t] of Object.entries(table||{})){
+          if(!t.lat||!t.lon||(t.elems&&t.elems[0]!=='1'))continue;
+          const d=pbDistance({lat:t.lat[0]+t.lat[1]/60,lon:t.lon[0]+t.lon[1]/60},point);
+          if(d<km){km=d;best=id}
+        }
+        src.wbId=/^\d{5}$/.test(best)?best:'';
+        if(!src.wbId){pbWbRedraw(src,month);return}
+      }
+      if(!src.wbId)return;
+      const token=src.wbId+'@'+month,hit=pbWbStore.get(token);
+      if(hit&&(hit.task||hit.day===jmaToday()))return;
+      pbWbStore.set(token,{task:true});
+      let out;
+      try{
+        const res=await fetchT(`${WB_API}/api/wbgt-history?id=${src.wbId}&ym=${month}`,{},20000),j=await res.json();
+        const days={};
+        if(j?.ok)for(const [d,v] of Object.entries(j.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&Array.isArray(v)&&v.length===24)days[d]=v.map(x=>Number.isFinite(x)?x:null);
+        out=j?.ok?{days,kind:String(j.kind||'').slice(0,20),source:'環境省熱中症予防情報サイト',name:amedasTableCache?.[src.wbId]?.kjName||src.name}:{none:!!j?.none,err:j?.none?'この地点・月の値は公開されていません。':'読めませんでした。'};
+      }catch{out={err:'読めませんでした。'}}
+      pbWbStore.set(token,{...out,day:jmaToday()});
+      pbWbRedraw(src,month);
+    }
+    // 取得の途中や入力中は描き直さない（次に描くときに出る）
+    function pbWbRedraw(src,month){
+      if(!pbDialog.open||pbStore.get(pbToken())!==src||pbMonth.value!==month||wxEl('pbFetch').disabled||document.activeElement===wxEl('pbFree'))return;
+      pbRender(wxEl('pbStatus').textContent);
+    }
     // 比較は元の天気、月報用に選択した天気、書き出しのいずれも変更しない。
     let pbCompareSeq=0;
     function pbReference(src){
@@ -20586,6 +20671,9 @@
       wxEl('pbWork').hidden=!src.site;
       wxEl('pbWork').textContent=src.site?pbWorkText(log,dates):'';
       wxEl('pbGuideSite').hidden=!items.some(w=>w.far);
+      const wb=pbWbOf(src,month);
+      pbWbShow(src,month,dates,wb,k);
+      pbWbLoad(src,month);
       wxEl('pbCopyStatus').textContent='';
       wxEl('pbPaste').hidden=true;wxEl('pbPaste').value='';
       const start=new Date(dates[0]+'T00:00Z').getUTCDay();
@@ -20593,25 +20681,26 @@
       const pbGridEl=wxEl('pbGrid');
       pbGridEl.dataset.format=k==='weather'?mode:'metric';
       pbGridEl.innerHTML=Array.from('日月火水木金土',w=>'<span>'+w+'</span>').join('')+'<i></i>'.repeat(start)+dates.map((d,i)=>{
-        const c=rows[i]?.[k],w=items[i],weather=k==='weather';
-        const label=weather?'天気 '+w.text+' '+w.kind:pbFields[k][0]+' '+(c?.value??'値なし');
+        const hot=k==='wbgt',hv=hot&&rows[i]?pbWbDay(wb,d,src):null;
+        const c=hot?(hv?{value:hv.max.toFixed(1)}:null):rows[i]?.[k],w=items[i],weather=k==='weather';
+        const label=weather?'天気 '+w.text+' '+w.kind:hot?'暑さ指数の最高 '+(hv?c.value+' '+hv.at+'時 '+pbHeatName(hv.max):'値なし'):pbFields[k][0]+' '+(c?.value??'値なし');
         const mark=w.kind==='推定'?'※':w.kind==='手動'?'✎':w.diff?'！':w.far?'◇':'';
         const act=log?.days[d]?.act,badge=act?`<i class="pb-act" data-act="${act}">${SLOG_ACTS[act]}</i>`:'';
         const short=w.main==='その他'&&w.text.length<=3?w.text:w.main;
         const cellText=mode==='simple'?short:(w.text?w.text.replace(/（推定）$/,''):'');
-        const face=weather?(cellText?(pbIcon(w.main)+'<em>'+escapeHtml(cellText)+'</em>'):'—'):escapeHtml(c?.value??'—')+(pbFlag(c)?'*':'');
-        return `<button data-day="${d}" aria-label="${d} ${escapeHtml(label)}${act?' '+SLOG_ACTS[act]:''}" title="${escapeHtml(label)}" aria-pressed="${pbFocus===d}" ${rows[i]?'':'disabled'}><b class="${tone(i)}">${i+1}${weather?mark:''}</b>${face}${badge}</button>`;
+        const face=weather?(cellText?(pbIcon(w.main)+'<em>'+escapeHtml(cellText)+'</em>'):'—'):escapeHtml(c?.value??'—')+(pbFlag(c)?'*':'')+(hv?'<small>'+hv.at+'時</small>':'');
+        return `<button data-day="${d}" ${hv?`data-heat="${pbHeat(hv.max)}" `:''}aria-label="${d} ${escapeHtml(label)}${act?' '+SLOG_ACTS[act]:''}" title="${escapeHtml(label)}" aria-pressed="${pbFocus===d}" ${rows[i]?'':'disabled'}><b class="${tone(i)}">${i+1}${weather?mark:''}</b>${face}${badge}</button>`;
       }).join('');
       const fields=['hi','lo','rain','snow','depth','sun','wind','gust','mean','sky','night'];
       const header=fields.map(f=>'<th scope="col">'+pbFields[f][0]+' '+pbFields[f][1]+'</th>').join('');
-      wxEl('pbTable').innerHTML='<table><thead><tr><th scope="col">日付</th><th scope="col">月報天気</th>'+(src.site?'<th scope="col">作業</th>':'')+header+'</tr></thead><tbody>'+dates.map((d,i)=>{
+      wxEl('pbTable').innerHTML='<table><thead><tr><th scope="col">日付</th><th scope="col">月報天気</th>'+(src.site?'<th scope="col">作業</th>':'')+header+(wb?'<th scope="col">暑さ指数 最高</th><th scope="col">28以上 h</th>':'')+'</tr></thead><tbody>'+dates.map((d,i)=>{
         const w=items[i];
         const cells=fields.map(f=>{
           const c=rows[i]?.[f];
           return '<td>'+escapeHtml(c?.value??'—')+(pbFlag(c)?'<small> *'+escapeHtml(c.note)+'</small>':'')+'</td>';
         }).join('');
         const mark=w.kind==='手動'?' ✎':w.kind==='要確認'&&w.text!=='要確認'?' 要確認':w.diff?' ！':w.far?' ◇':'';
-        return '<tr><th class="'+tone(i)+'" scope="row">'+(i+1)+'（'+pbWeek(d)+'）</th><td>'+pbIcon(w.main,19)+escapeHtml(w.text||'—')+'<small>'+mark+'</small></td>'+(src.site?'<td style="text-align:left">'+escapeHtml(pbActText(log,d)||'—')+'</td>':'')+cells+'</tr>';
+        return '<tr><th class="'+tone(i)+'" scope="row">'+(i+1)+'（'+pbWeek(d)+'）</th><td>'+pbIcon(w.main,19)+escapeHtml(w.text||'—')+'<small>'+mark+'</small></td>'+(src.site?'<td style="text-align:left">'+escapeHtml(pbActText(log,d)||'—')+'</td>':'')+cells+(wb?(v=>'<td>'+(v?v.max.toFixed(1)+'<small> '+v.at+'時</small>':'—')+'</td><td>'+(v?v.h28:'—')+'</td>')(rows[i]?pbWbDay(wb,d,src):null):'')+'</tr>';
       }).join('')+'</tbody></table>';
       const w=items[dates.indexOf(pbFocus)],raw=mode==='raw';
       wxEl('pbSelection').innerHTML='<b>'+pbFocus+'（'+pbWeek(pbFocus)+'）</b>　'+pbIcon(w.main)+escapeHtml(w.text||'—')+' <small>'+w.kind+'</small>';
@@ -20627,7 +20716,7 @@
       wxEl('pbOriginal').innerHTML=row?'<dl>'+pbKeys.map(f=>{
         const c=row[f],v=c?.value??'—';
         return '<div><dt>'+pbFields[f][0]+'</dt><dd>'+escapeHtml(v)+(Number.isFinite(c?.num)&&v!=='--'?' '+pbFields[f][1]:'')+(c?.note?' <small>'+escapeHtml(c.note)+'</small>':'')+'</dd></div>';
-      }).join('')+'</dl><small>'+escapeHtml(src.source)+' ・ '+escapeHtml(src.origin)+(w.far?'<br>天気概況：'+escapeHtml(src.sky.name)+' ・ '+escapeHtml(src.sky.origin):'')+'</small>':'';
+      }).join('')+pbWbDetail(wb,pbFocus,src)+'</dl><small>'+escapeHtml(src.source)+' ・ '+escapeHtml(src.origin)+(w.far?'<br>天気概況：'+escapeHtml(src.sky.name)+' ・ '+escapeHtml(src.sky.origin):'')+(wb?'<br>暑さ指数：'+escapeHtml(wb.source+'（'+wb.name+'、'+wb.kind+'）を加工'):'')+'</small>':'';
     }
     function pbChange(value){
       const src=pbStore.get(pbToken());
@@ -20669,6 +20758,7 @@
     };
     pbOptions(pbPlaces.recent[0]||'');
     for(const k of ['hi','lo','rain','wind','snow','depth','mean','gust','sun'])pbMetric.add(new Option(pbFields[k][0]+' '+pbFields[k][1],k));
+    pbMetric.add(new Option('暑さ指数 WBGT','wbgt'));
     wxEl('pbOpen').onclick=wxEl('pbObs').onclick=wxEl('pbFromSite').onclick=()=>{
       const city=getSelectedCity(),was=pbStation.value;
       for(const id of [...pbStore.keys()])if(id.startsWith('site:'))pbStore.delete(id); // 現場名・位置・記録が変わっていることがあるので、組み立て直す
@@ -20713,6 +20803,7 @@
     };
     wxEl('pbFetch').onclick=async()=>{
       const key=pbStation.value,month=pbMonth.value;
+      for(const [id,w] of [...pbWbStore])if(!w.task&&!w.days)pbWbStore.delete(id); // 読めなかった暑さ指数は、押したときに読み直す
       if(pbSite()){pbSiteLoad(true);return}
       if(!Object.hasOwn(pbStations,key)||!pbValid(month))return;
       if(pbPlaces.recent[0]!==key)pbChoose(key,wxEl('pbProject').value);
@@ -21261,7 +21352,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.82';
+    const BOARD_VERSION = 'v22.83';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

@@ -378,6 +378,36 @@ function wbgtPick(all, ids) {
   }
   return null;
 }
+// 過去の暑さ指数（v22.83）：環境省の1時間値のCSV（Date,Time,値）。1〜24時で、24時はその日の最後の値。
+// 過去の年は確定版、今年は速報（札幌は実測、ほかは実況推定）。確定版は翌年の春に出るので、ないときは速報を使う。
+const WBGT_SITE = "https://www.wbgt.env.go.jp";
+function wbgtCsv(text) {
+  const lines = String(text || "").replace(/^\uFEFF/, "").split(/\r?\n/);
+  if (!/^Date,Time,/i.test(lines[0] || "")) return null;
+  const days = {};
+  for (const ln of lines.slice(1)) {
+    const f = ln.split(","), d = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec((f[0] || "").trim()), h = /^(\d{1,2}):00$/.exec((f[1] || "").trim());
+    if (!d || !h || +h[1] < 1 || +h[1] > 24) continue;
+    const key = `${d[1]}-${d[2].padStart(2, "0")}-${d[3].padStart(2, "0")}`, t = (f[2] || "").trim(), n = Number(t);
+    if (!days[key]) days[key] = Array(24).fill(null);
+    if (t && Number.isFinite(n) && n > -40 && n < 50) days[key][+h[1] - 1] = n;
+  }
+  return days;
+}
+async function wbgtHistory(id, ym) {
+  const y = ym.slice(0, 4), key = y + ym.slice(5), now = jstParts().day;
+  const fin = [`${WBGT_SITE}/mntr/final/${y}/wbgt_${y}/final_wbgt_${id}_${key}.csv`, "確定値"];
+  const list = [...(y < now.slice(0, 4) ? [fin] : []), ...(id === "14163" ? [[`${WBGT_SITE}/mntr/dl/Sapporo_${key}.csv`, "実測値・速報"]] : []), [`${WBGT_SITE}/est15WG/dl/wbgt_${id}_${key}.csv`, "実況推定値・速報"]];
+  let bad = 0;
+  for (const [url, kind] of list) {
+    const r = await fetch(url, { cf: { cacheTtl: ym === now.slice(0, 7) ? 1800 : 86400, cacheEverything: true }, headers: { "User-Agent": "Mozilla/5.0 (weather-board; personal use)" } }).catch(() => null);
+    if (!r || r.status >= 500) { bad++; continue; }
+    if (!r.ok) continue;
+    const days = wbgtCsv(await r.text());
+    if (days && Object.values(days).some((v) => v.some((x) => x !== null))) return { ok: true, id, ym, kind, url, days, source: "環境省熱中症予防情報サイト" };
+  }
+  return { ok: false, none: !bad, error: bad ? "環境省のサイトから読めませんでした" : "この地点・月の暑さ指数は公開されていません" };
+}
 // 1時間（hh〜hh+1時）の値：前後の3時間ごとの予測値の高い方（安全側）
 function wbgtSlot(points, day, hh) {
   if (!points) return null;
@@ -1543,6 +1573,12 @@ async function handle(request, env) {
     const ids = (url.searchParams.get("ids") || "").split(",").filter((x) => /^\d{5}$/.test(x)).slice(0, 5);
     const r = ids.length ? wbgtPick(await wbgtAll().catch(() => null), ids) : null;
     return json(r ? { ok: true, ...r, source: "環境省熱中症予防情報サイト" } : { ok: false }, 200, { "Cache-Control": "public, max-age=600" });
+  }
+  if (p === "/api/wbgt-history") {
+    const id = String(url.searchParams.get("id") || ""), ym = String(url.searchParams.get("ym") || "");
+    if (!/^\d{5}$/.test(id) || !/^20\d{2}-(0[4-9]|10)$/.test(ym) || ym < "2010-04" || ym > jstParts().day.slice(0, 7)) return json({ ok: false, error: "地点か年月が正しくありません" }, 400);
+    const r = await wbgtHistory(id, ym);
+    return json(r, 200, { "Cache-Control": r.ok ? `public, max-age=${ym === jstParts().day.slice(0, 7) ? 1800 : 86400}` : "no-store" });
   }
   if (p === "/api/normals") {
     const prec = String(url.searchParams.get("prec") || ""), block = String(url.searchParams.get("block") || "");
