@@ -1803,6 +1803,13 @@
     #pbSiteBox label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
     #pastBoard #pbSiteBox select{background:var(--wb-card);max-width:min(100%,260px)}
     #pbSiteBox p{margin:0;font-size:12px;color:var(--mute)}
+    #pbAll>summary{font-size:14px;font-weight:700}
+    #pbAllPick label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:var(--ink)}
+    #pastBoard #pbAllPick input{min-height:0;width:20px;height:20px;flex:none;accent-color:#026d99}
+    #pbAllPick small{color:var(--mute)}
+    #pbAllList .pb-hit{align-items:flex-start}
+    #pbAllList .pb-hit>div{flex:1;min-width:0}
+    #pbAllList [data-bad]{color:var(--wb-late)}
     #pbWork,#pbWb{margin:0 0 8px;font-size:13px;line-height:1.7}
     #pbGrid button[data-heat="2"]{border-color:#c2410c;box-shadow:inset 0 -4px #ea580c}
     #pbGrid button[data-heat="3"]{border-color:#be123c;box-shadow:inset 0 -4px #e11d48}
@@ -2299,6 +2306,16 @@
           <p id="pbManageNote" role="status"></p>
           <p>このブラウザに保存します。「設定の引継ぎ」で観測所・業務名・お気に入り・順番・最近の地点を移せます。日別データと天気の手動修正は含みません。</p>
           <button id="pbTransfer">設定の引継ぎを開く</button>
+        </div>
+      </details>
+      <details id="pbAll" hidden><summary>🏗️ 全現場をまとめて取得</summary>
+        <div class="pb-box">
+          <p id="pbAllLead"></p>
+          <div id="pbAllPick"></div>
+          <div class="pb-line"><button id="pbAllRun" class="pb-main">まとめて取得</button><button id="pbAllStop" hidden>止める</button></div>
+          <p id="pbAllNote" role="status"></p>
+          <div id="pbAllList"></div>
+          <div class="pb-line" id="pbAllSave" hidden><button id="pbAllZip" class="pb-main">現場ごとのCSV（ZIP）</button><button id="pbAllCsv">1つのCSVにまとめる</button></div>
         </div>
       </details>
       <div id="pbPersist" role="status"></div>
@@ -4200,7 +4217,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.83 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.84 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -20492,16 +20509,163 @@
         if(seq===pbSeq&&token===pbToken())pbRender('自動取得できません。通信を確かめるか、上の欄で別の観測所に変えてください。'+(pbStore.has(token)?'前回の取得分を表示中。':''));
       }
     }
+    // ---- 全現場をまとめて取得（v22.84） ----
+    // 気象庁・環境省のサイトに負担をかけないよう、1現場ずつ順番に読む。読んだ月は、画面を開いている間は読み直さない。
+    let pbAllSeq=0,pbAllBusy=false,pbAllGot=null; // pbAllGot: {month, items:[{c, src}|{c, err}]}
+    const pbAllOff=new Set();
+    const pbAllSites=()=>cities.filter(c=>c.kind==='site'&&pbCoords(c.lat,c.lon));
+    const pbMonthText=m=>m.slice(0,4)+'年'+Number(m.slice(5))+'月';
+    // 調査期間がその月にかかっていない現場は、はじめは外しておく
+    function pbAllInMonth(c,month){
+      const g=siteLog[c.id];
+      return !g||(g.start.slice(0,7)<=month&&(!g.end||g.end.slice(0,7)>=month));
+    }
+    const pbAllKey=(c,month)=>c.id+'@'+month;
+    const pbAllOn=(c,month)=>pbAllOff.has(pbAllKey(c,month)+'|on')||(!pbAllOff.has(pbAllKey(c,month)+'|off')&&pbAllInMonth(c,month));
+    function pbAllShow(){
+      const sites=pbAllSites(),month=pbMonth.value,ok=pbValid(month);
+      wxEl('pbAll').hidden=sites.length<2;
+      if(sites.length<2)return;
+      if(pbAllGot&&(pbAllGot.month!==month||pbAllGot.items.some(x=>!sites.includes(x.c))))pbAllGot=null;
+      wxEl('pbAllLead').textContent=ok?pbMonthText(month)+'の日別値を、選んだ現場の分だけ順番に読みます。':'対象年月を指定してください。';
+      wxEl('pbAllPick').replaceChildren(...sites.map(c=>{
+        const l=document.createElement('label'),i=document.createElement('input'),t=document.createElement('span');
+        i.type='checkbox';i.checked=ok&&pbAllOn(c,month);i.disabled=pbAllBusy||!ok;
+        i.onchange=()=>{const k=pbAllKey(c,month);pbAllOff.delete(k+'|on');pbAllOff.delete(k+'|off');pbAllOff.add(k+(i.checked?'|on':'|off'));pbAllButtons()};
+        i.dataset.site=c.id;t.textContent=c.name+(c.jobNo?'（'+c.jobNo+'）':'');
+        l.append(i,t);
+        if(ok&&!pbAllInMonth(c,month)){const s=document.createElement('small');s.textContent='調査期間の外';l.append(s)}
+        return l;
+      }));
+      pbAllButtons();pbAllPaint();
+    }
+    function pbAllButtons(){
+      const n=wxEl('pbAllPick').querySelectorAll('input:checked').length;
+      wxEl('pbAllRun').textContent=n?n+'現場をまとめて取得':'まとめて取得';
+      wxEl('pbAllRun').disabled=pbAllBusy||!n||!pbValid(pbMonth.value);
+      wxEl('pbAllStop').hidden=!pbAllBusy;
+    }
+    function pbAllPaint(){
+      const got=pbAllGot,list=wxEl('pbAllList'),dates=got?pbAllDates(got.month):[];
+      list.replaceChildren(...(got?.items||[]).map(({c,src})=>{
+        const row=document.createElement('div'),box=document.createElement('div'),name=document.createElement('strong'),text=document.createElement('div');
+        row.className='pb-hit';name.textContent=c.name;
+        if(src){
+          const rows=dates.map(d=>src.rows[d]).filter(Boolean),wb=pbWbOf(src,got.month),hot=wb?dates.map(d=>src.rows[d]&&pbWbDay(wb,d,src)).filter(Boolean):[];
+          const act=dates.reduce((n,d)=>{const a=siteLog[c.id]?.days[d]?.act;if(a)n[a]=(n[a]||0)+1;return n},{});
+          text.textContent=src.name+'（'+pbDistanceText(src.km)+'）'+rows.length+'日分 ・ 降水量 '+pbSummary(rows,'rain','sum')+' ・ 最高 '+pbSummary(rows,'hi','max')+' ・ 最低 '+pbSummary(rows,'lo','min')+
+            (hot.length?' ・ 暑さ指数 '+Math.max(...hot.map(v=>v.max)).toFixed(1):pbWbSeason(got.month)?' ・ 暑さ指数は値なし':'')+(Object.keys(act).length?' ・ 作業 '+(act.work||0)+'日、中止 '+(act.stop||0)+'日、休み '+(act.off||0)+'日':'');
+          const open=document.createElement('button');open.textContent='見る';open.setAttribute('aria-label',c.name+'の日別値を見る');
+          open.onclick=()=>{pbStation.value='site:'+c.id;pbStation.onchange();wxEl('pbSiteBox').scrollIntoView({block:'center'})};
+          box.append(name,text);row.append(box,open);
+        }else{text.textContent='読めませんでした。もう一度「まとめて取得」を押すと、読み直します。';text.dataset.bad='1';box.append(name,text);row.append(box)}
+        return row;
+      }));
+      wxEl('pbAllSave').hidden=pbAllBusy||!got?.items.some(x=>x.src);
+    }
+    const pbAllDates=month=>Array.from({length:pbDays(month)},(_,i)=>pbDate(month,i+1));
+    async function pbAllRun(){
+      const month=pbMonth.value;
+      if(pbAllBusy||!pbValid(month))return;
+      const on=new Set([...wxEl('pbAllPick').querySelectorAll('input:checked')].map(i=>i.dataset.site)),sites=pbAllSites().filter(c=>on.has(c.id));
+      if(!sites.length)return;
+      const seq=++pbAllSeq,note=wxEl('pbAllNote');
+      pbAllBusy=true;pbAllGot={month,items:[]};
+      pbAllShow();
+      let bad=0;
+      for(const [i,c] of sites.entries()){
+        if(seq!==pbAllSeq)break;
+        note.textContent=(i+1)+' / '+sites.length+'　'+c.name+' を読んでいます…';
+        let src=null;
+        try{
+          src=await pbReadSite(c,month,false);
+          await pbWbLoad(src,month);
+          for(let n=0;n<40&&pbWbStore.get(src.wbId+'@'+month)?.task;n++)await new Promise(f=>setTimeout(f,500)); // ほかの画面で読んでいる途中なら待つ
+        }catch{ if(!src)bad++ }
+        if(seq!==pbAllSeq)break;
+        if(src)pbStore.set('site:'+c.id+'@'+month,src);
+        pbAllGot.items.push(src?{c,src}:{c});
+        pbAllPaint();
+      }
+      if(seq!==pbAllSeq)return;
+      pbAllBusy=false;
+      note.textContent=(sites.length-bad)+'現場を読みました。'+(bad?bad+'現場は読めませんでした。':'')+'値は現場の実測ではなく、近い観測所の値です。';
+      pbAllShow();
+    }
+    // 観測所や天気の出どころを変えると、まとめて読んだ分は古くなるので消す
+    function pbAllStale(){
+      if(!pbAllGot)return;
+      pbAllGot=null;pbAllCancel('設定が変わったので、まとめて取得をやり直してください。');
+    }
+    function pbAllCancel(text=''){
+      pbAllSeq++;
+      if(!pbAllBusy){if(!text)return}
+      else pbAllBusy=false;
+      wxEl('pbAllNote').textContent=text;
+      pbAllShow();
+    }
+    wxEl('pbAllRun').onclick=pbAllRun;
+    wxEl('pbAllStop').onclick=()=>pbAllCancel('止めました。読めた分は保存できます。');
+    // 無圧縮のZIP。ファイル名はUTF-8の印（bit 11）を付け、Windowsでも文字化けしないようにする
+    const pbCrcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+    function pbZip(files,now=new Date()){
+      const enc=new TextEncoder(),parts=[],dir=[];
+      const time=now.getHours()<<11|now.getMinutes()<<5|now.getSeconds()>>1,date=(now.getFullYear()-1980)<<9|(now.getMonth()+1)<<5|now.getDate();
+      let at=0;
+      for(const [name,text] of files){
+        const n=enc.encode(name),data=enc.encode(text);
+        let crc=0xFFFFFFFF;
+        for(const b of data)crc=pbCrcTable[(crc^b)&255]^(crc>>>8);
+        crc=(crc^0xFFFFFFFF)>>>0;
+        const common=v=>{v.setUint16(0,20,true);v.setUint16(2,0x0800,true);v.setUint16(4,0,true);v.setUint16(6,time,true);v.setUint16(8,date,true);v.setUint32(10,crc,true);v.setUint32(14,data.length,true);v.setUint32(18,data.length,true);v.setUint16(22,n.length,true)};
+        const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034B50,true);common(new DataView(h.buffer,4));
+        const d=new DataView(new ArrayBuffer(46));d.setUint32(0,0x02014B50,true);d.setUint16(4,20,true);common(new DataView(d.buffer,6));d.setUint32(42,at,true);
+        parts.push(h.buffer,n,data);dir.push(d.buffer,n);
+        at+=30+n.length+data.length;
+      }
+      const size=dir.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));
+      e.setUint32(0,0x06054B50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,at,true);
+      return new Blob([...parts,...dir,e.buffer],{type:'application/zip'});
+    }
+    const pbFileName=s=>String(s).replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,80)||'現場';
+    function pbSaveBlob(blob,name){
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=name;
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    }
+    function pbAllFiles(){
+      const {month,items}=pbAllGot,mode=wxEl('pbFormat').value,used=new Set();
+      return items.filter(x=>x.src).map(({src})=>{
+        const base='業務月報_'+pbFileName(src.site.name)+'_'+pbFileName(src.name)+'_'+month;
+        let name=base,n=2;
+        while(used.has(name.toLowerCase()))name=base+'('+(n++)+')';
+        used.add(name.toLowerCase());
+        return [name+'.csv',pbCSV(src,pbAllDates(month),mode)];
+      });
+    }
+    // 1つにまとめるときは、現場名を左端に置く。現場によって無い列（暑さ指数など）は空欄にする
+    function pbAllOne(){
+      const {month,items}=pbAllGot,mode=wxEl('pbFormat').value,tables=items.filter(x=>x.src).map(({src})=>pbRows(src,pbAllDates(month),mode));
+      const head=['現場','業務番号'];
+      for(const t of tables)for(const h of t[0])if(!head.includes(h))head.push(h);
+      const cell=v=>'"'+pbSafe(v).replaceAll('"','""')+'"';
+      const lines=[head,...tables.flatMap(t=>t.slice(1).map(r=>head.map(h=>r[t[0].indexOf(h)]??'')))];
+      return '\uFEFF'+lines.map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n';
+    }
+    wxEl('pbAllZip').onclick=()=>{if(pbAllGot)pbSaveBlob(pbZip(pbAllFiles()),'業務月報_全現場_'+pbAllGot.month+'.zip')};
+    wxEl('pbAllCsv').onclick=()=>{if(pbAllGot)pbSaveBlob(new Blob([pbAllOne()],{type:'text/csv;charset=utf-8'}),'業務月報_全現場_'+pbAllGot.month+'.csv')};
     wxEl('pbSiteObs').onchange=()=>{
       const c=pbSite(),plan=c&&pbSitePlans[c.id],k=wxEl('pbSiteObs').value;
       if(!plan||!pbCatalog.has(k))return;
       if(k===plan.auto.k)delete c.obs;else c.obs=k;
+      pbAllStale();
       saveStoredCities();syncTouch();
       for(const id of [...pbStore.keys()])if(id.startsWith('site:'+c.id+'@'))pbStore.delete(id);
       pbSiteLoad();
     };
     wxEl('pbSiteSky').onchange=()=>{
       pbSkyMode=wxEl('pbSiteSky').value==='guess'?'guess':'near';
+      pbAllStale();
       try{localStorage.setItem(PB_SKY_KEY,pbSkyMode)}catch{ /* この画面だけで有効 */ }
       for(const id of [...pbStore.keys()])if(id.startsWith('site:'))pbStore.delete(id);
       pbSiteLoad();
@@ -20771,11 +20935,12 @@
         pbMonth.value=wxTime(jmaToday(),-24).slice(0,7);
       }
       pbMonth.max=jmaToday().slice(0,7);
+      pbAllGot=null;wxEl('pbAllNote').textContent='';pbAllShow();
       pbRender();pbDialog.showModal();
       if(pbSite())pbSiteLoad();
     };
     wxEl('pbClose').onclick=()=>pbDialog.close();
-    pbDialog.onclose=()=>pbSeq++;
+    pbDialog.onclose=()=>{pbSeq++;pbAllCancel()};
     pbStation.onchange=()=>{
       const k=pbStation.value;
       if(Object.hasOwn(pbStations,k))pbChoose(k);
@@ -20783,6 +20948,7 @@
     };
     function pbChangeMonth(){
       if(wxEl('pbPlace').open)pbPaint(pbResults);
+      if(pbAllBusy||pbAllGot){pbAllGot=null;pbAllCancel(' ')}else pbAllShow();
       pbRender();
       clearTimeout(pbSiteTimer);
       if(pbSite()&&pbValid(pbMonth.value)&&!pbStore.has(pbToken()))pbSiteTimer=setTimeout(()=>{if(pbDialog.open&&pbSite())pbSiteLoad()},400);
@@ -21352,7 +21518,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.83';
+    const BOARD_VERSION = 'v22.84';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
