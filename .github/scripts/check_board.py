@@ -1775,6 +1775,160 @@ def test_forecast_ux(page,width):
     print(f'{width}px forecast UX polish, site strip, gust, rain chip and alerts OK',flush=True)
 
 
+def test_other_tabs(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    # 1. 道路・ライブタブ（#tab-road）
+    page.evaluate("() => { roadLiveCameras = []; activeLiveCamId = null; setActiveTab('road'); renderRoadSection(); }")
+    expect(q('#tab-road')).to_be_visible()
+    expect(q('#roadCondBanner')).to_be_visible()
+    check(q('#roadCondBanner .road-cond-pill').count()==1,'road condition pill rendered')
+    check(q('#roadPortalLinksCard a').count()==3,'duplicate MLIT national card removed from portal card')
+    check(q('#roadLocalLinksCard .road-sub-links a').count()==3,'road sub-links present')
+    check(not page.evaluate("wxEl('roadLiveCard').classList.contains('has-cams')"),'has-cams off when empty')
+    check(page.evaluate("wxEl('roadLiveAddDetails').open"),'roadLiveAddDetails open when empty')
+    # カメラ登録 → CSS order で優先表示・登録フォーム自動折りたたみ・削除で復帰
+    page.evaluate("""() => {
+      roadLiveCameras = [{ id:'tcam1', title:'テストカメラ', videoId:'dQw4w9WgXcQ' }];
+      activeLiveCamId = 'tcam1';
+      renderRoadLiveList();
+    }""")
+    check(page.evaluate("wxEl('roadLiveCard').classList.contains('has-cams')"),'has-cams on when registered')
+    check(not page.evaluate("wxEl('roadLiveAddDetails').open"),'roadLiveAddDetails auto-collapsed when registered')
+    order_ok = page.evaluate("""() => {
+      const cond = getComputedStyle(wxEl('roadCondCard')).order;
+      const live = getComputedStyle(wxEl('roadLiveCard')).order;
+      return Number(cond) < Number(live) && Number(live) < 0;
+    }""")
+    check(order_ok,'road live card ordered right below cond card via CSS order')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'320px road tab overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'{width}px road tab overflow')
+    page.evaluate("""() => {
+      roadLiveCameras = [];
+      activeLiveCamId = null;
+      const ifr = wxEl('roadLiveIframe');
+      if (ifr) ifr.src = '';
+      renderRoadLiveList();
+    }""")
+
+    # 2. 天気図タブ（#tab-wxmap）
+    page.evaluate("() => { setActiveTab('wxmap'); }")
+    expect(q('#tab-wxmap')).to_be_visible()
+    check(q('#wxmapSingleControls .wxmap-ctrl-row').count()==1,'wxmap ctrl row present')
+    check(q('#wxmapSingleControls .wxmap-jump-row button').count()==3,'wxmap jump row present')
+    # 長文概況は自動で折りたたみ + リード文表示
+    page.evaluate("""() => {
+      wxOverviewSeq++;
+      wxEl('wxOverviewAi').hidden = true;
+      wxEl('wxOverviewText').textContent = '北日本は冬型の気圧配置が続き、強い寒気が流れ込んでいます。'.repeat(6);
+      syncWxOverviewFold();
+    }""")
+    check(not page.evaluate("wxEl('wxOverviewDetails').open"),'long wxOverview auto-folded')
+    expect(q('#wxOverviewLead')).to_be_visible()
+    # アプリ内拡大モーダル（#wxmapZoomDlg）
+    page.evaluate("""() => {
+      const svg = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#eee"/></svg>');
+      wxEl('wxmapImg').src = svg;
+      wxEl('wxmapImgLink').href = svg;
+      wxEl('wxmapLabel').textContent = 'テスト時刻';
+    }""")
+    q('#wxmapZoomBtn').click()
+    check(page.evaluate("wxEl('wxmapZoomDlg').open"),'wxmapZoomDlg opened via button')
+    q('#wxmapZoomClose').click()
+    check(not page.evaluate("wxEl('wxmapZoomDlg').open"),'wxmapZoomDlg closed')
+    q('#wxmapImgLink').click()
+    check(page.evaluate("wxEl('wxmapZoomDlg').open"),'wxmapZoomDlg opened via image link click')
+    q('#wxmapZoomClose').click()
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'320px wxmap tab overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'{width}px wxmap tab overflow')
+
+    # 3. 実測タブ（#tab-observations）
+    page.evaluate("""() => {
+      obsSortMode = 'newest';
+      obsFilterMode = 'all';
+      setActiveTab('observations');
+      obsRenderSeq++;
+      wxEl('obsLoadingState')?.classList.add('hidden');
+      document.documentElement.dataset.season = 'warm';
+      renderObsRowsToTable([
+        { time:'12:00', temp:15.2, precip:2.0, wind:9.5, windArrow:'↑', sunMin:0, snowCm:null, humidity:80, pressure:1005.1 },
+        { time:'11:00', temp:16.0, precip:0.0, wind:3.2, windArrow:'↗', sunMin:30, snowCm:null, humidity:65, pressure:1006.4 },
+        { time:'10:00', temp:14.5, precip:0.0, wind:2.1, windArrow:'→', sunMin:45, snowCm:null, humidity:70, pressure:1007.0 }
+      ], wxEl('obsTableBody'));
+    }""")
+    expect(q('#tab-observations')).to_be_visible()
+    check(page.evaluate("wxEl('tab-observations').classList.contains('obs-no-snow')"),'warm season hides snow col')
+    check(q('#obsSummaryMax .wx-unit').count()==1,'obs summary uses .wx-unit')
+    check(q('#obsTableBody tr').first.locator('td').first.inner_text().startswith('12:00'),'newest row first')
+    check(q('[data-obsfilter="rough"] .obs-cnt').inner_text()=='1','rough count badge accurate')
+    q('[data-obssort="chrono"]').click()
+    check(q('#obsTableBody tr').first.locator('td').first.inner_text().startswith('10:00'),'chrono sort reverses rows')
+    q('[data-obsfilter="rough"]').click()
+    check(q('#obsTableBody tr').count()==1,'rough filter keeps only precip/wind row')
+    tsv_check = page.evaluate("buildObsTsv(obsFilterAndSortRows(lastObsRows, obsSortMode, obsFilterMode), lastObsHideSnow)")
+    check('12:00' in tsv_check and '積雪深' not in tsv_check,'TSV omits snow column in warm season')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'320px obs tab overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'{width}px obs tab overflow')
+    page.evaluate("""() => {
+      obsRenderSeq++;
+      obsSortMode = 'newest';
+      obsFilterMode = 'all';
+      document.documentElement.dataset.season = 'winter';
+      wxEl('tab-observations').classList.remove('obs-no-snow');
+      renderObsRowsToTable([], wxEl('obsTableBody'));
+    }""")
+
+    # 4. 過去データタブ（#tab-history）
+    page.evaluate("() => { initHistoryControls(); setActiveTab('history'); }")
+    expect(q('#tab-history')).to_be_visible()
+    max_attr = page.evaluate("wxEl('histCustomYearInput').max")
+    cur_year = page.evaluate("String(new Date().getFullYear())")
+    check(max_attr == cur_year,f'histCustomYearInput dynamic max ({max_attr} != {cur_year})')
+    copy_sample = page.evaluate("""() => {
+      histMode = 'day';
+      const orig = wxEl('histDayCards').innerHTML;
+      wxEl('histDayCards').innerHTML = '<div>去年 2.0℃</div><div>平年 0.5℃</div>';
+      const txt = buildHistCopyText();
+      wxEl('histDayCards').innerHTML = orig;
+      return txt;
+    }""")
+    check('去年 2.0℃' in copy_sample and '平年 0.5℃' in copy_sample,'buildHistCopyText summarizes active pane')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'320px history tab overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'{width}px history tab overflow')
+
+    # 5. 月齢カレンダータブ（#tab-moon）
+    page.evaluate("() => { setActiveTab('moon'); renderMoonSection(); }")
+    expect(q('#tab-moon')).to_be_visible()
+    check(q('.moon-next-strip #nextFullMoonText').count()==1 and q('.moon-next-strip #nextNewMoonText').count()==1,'moon next strip present')
+    sun_before_sky = page.evaluate("""() => {
+      const sun = wxEl('sunTwilightRange');
+      const sky = wxEl('moonSkyScoreBox');
+      return !!(sun && sky && (sun.compareDocumentPosition(sky) & Node.DOCUMENT_POSITION_FOLLOWING));
+    }""")
+    check(sun_before_sky,'sun/twilight card placed before night sky card')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'320px moon tab overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'{width}px moon tab overflow')
+
+    page.evaluate("setActiveTab('forecast')")
+    expect(q('#tab-forecast')).to_be_visible()
+    print(f'{width}px other 5 tabs (road/wxmap/obs/history/moon) OK',flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     assets=leaflet_assets()
@@ -1805,6 +1959,7 @@ def smoke(version):
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
             test_forecast_ux(page,w)
+            test_other_tabs(page,w)
             test_city_scenes(page,w)
             test_gallery(page,w)
             test_board_layout(page,w)
