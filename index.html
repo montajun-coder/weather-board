@@ -2030,6 +2030,423 @@
       background: #0369a1;
       color: #ffffff;
     }
+    /* 地震タブ視認性強化（v22.89） */
+    .quake-sc-6 {
+      background: #7e22ce;
+      color: #ffffff;
+    }
+    html.dark .quake-sc-6 {
+      background: #9333ea;
+      color: #ffffff;
+    }
+    .quake-scale-badge {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      line-height: 1.05;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    .quake-scale-badge.sm {
+      width: 38px;
+      min-width: 38px;
+      height: 38px;
+      border-radius: 10px;
+    }
+    .quake-scale-lbl {
+      font-size: 9px;
+      font-weight: 600;
+      opacity: 0.9;
+      line-height: 1;
+    }
+    .quake-scale-val {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+      line-height: 1;
+    }
+    .quake-scale-val.is-wide {
+      font-size: 12.5px;
+    }
+    .quake-scale-badge.sm .quake-scale-val {
+      font-size: 13.5px;
+    }
+    .quake-scale-badge.sm .quake-scale-val.is-wide {
+      font-size: 11px;
+    }
+    .quake-scale-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+    }
+    .quake-latest-box {
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    html.dark .quake-latest-box {
+      background: #0d1d34;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .quake-latest-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 10px;
+      flex-wrap: wrap;
+    }
+    .quake-latest-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0369a1;
+    }
+    html.dark .quake-latest-kicker {
+      color: #7dd3fc;
+    }
+    .quake-latest-time {
+      font-size: 11px;
+      color: #475569;
+      font-variant-numeric: tabular-nums;
+    }
+    html.dark .quake-latest-time {
+      color: #94a3b8;
+    }
+    .quake-latest-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .quake-latest-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .quake-latest-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .quake-latest-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      word-break: break-word;
+    }
+    html.dark .quake-latest-name {
+      color: #f8fafc;
+    }
+    .quake-latest-meta {
+      font-size: 11.5px;
+      color: #475569;
+      margin-top: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    html.dark .quake-latest-meta {
+      color: #94a3b8;
+    }
+    .quake-latest-impact {
+      font-size: 12px;
+      font-weight: 650;
+      color: #0c4a6e;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    html.dark .quake-latest-impact {
+      color: #bae6fd;
+    }
+    .quake-latest-areas {
+      font-size: 11px;
+      color: #475569;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    html.dark .quake-latest-areas {
+      color: #cbd5e1;
+    }
+    .quake-latest-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quake-latest-btn {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    .quake-latest-btn.primary {
+      background: #0369a1;
+      color: #ffffff;
+    }
+    .quake-latest-btn.primary:hover {
+      background: #075985;
+    }
+    .quake-latest-btn.secondary {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    html.dark .quake-latest-btn.secondary {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-color: #475569;
+    }
+    .quake-latest-btn.secondary:hover {
+      background: #f1f5f9;
+    }
+    html.dark .quake-latest-btn.secondary:hover {
+      background: #334155;
+    }
+    .quake-sum-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+    }
+    .quake-sum-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+    }
+    .quake-sum-btn:disabled {
+      cursor: default;
+    }
+    .qfilter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      white-space: nowrap;
+    }
+    .qfilter-cnt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      margin-left: 3px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      background: rgba(15, 23, 42, 0.08);
+      color: inherit;
+    }
+    html.dark .qfilter-cnt {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .qfilter-btn[aria-pressed="true"] .qfilter-cnt {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+    .quake-list-sep {
+      padding: 8px 8px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.02em;
+      background: transparent;
+    }
+    html.dark .quake-list-sep {
+      color: #94a3b8;
+    }
+    .quake-row-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: #0f172a;
+      word-break: break-word;
+    }
+    html.dark .quake-row-name {
+      color: #f8fafc;
+    }
+    .quake-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 2px 8px;
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+    html.dark .quake-meta-row {
+      color: #94a3b8;
+    }
+    .quake-report-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    html.dark .quake-report-tag {
+      background: #1e293b;
+      color: #cbd5e1;
+    }
+    .quake-areas-preview {
+      margin-top: 3px;
+      font-size: 11px;
+      color: #475569;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    html.dark .quake-areas-preview {
+      color: #cbd5e1;
+    }
+    .quake-modal-impact {
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #0c4a6e;
+    }
+    html.dark .quake-modal-impact {
+      background: #0d1d34;
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+    .quake-modal-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quake-modal-mode-btn {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #475569;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    html.dark .quake-modal-mode-btn {
+      color: #cbd5e1;
+    }
+    .quake-modal-mode-btn[aria-pressed="true"] {
+      background: #0369a1;
+      color: #ffffff;
+    }
+    .quake-modal-group {
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    html.dark .quake-modal-group {
+      background: rgba(30, 41, 59, 0.7);
+      border-color: rgba(51, 65, 85, 0.8);
+    }
+    .quake-modal-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quake-modal-group-cnt {
+      font-size: 11px;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+    }
+    html.dark .quake-modal-group-cnt {
+      color: #94a3b8;
+    }
+    .quake-pt-list {
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.65;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+    }
+    html.dark .quake-pt-list {
+      color: #cbd5e1;
+    }
+    .quake-pt-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.12);
+    }
+    html.dark .quake-pt-item {
+      background: rgba(148, 163, 184, 0.16);
+    }
+    .quake-pt-hit {
+      background: #e0f2fe;
+      color: #0c4a6e;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px #38bdf8;
+    }
+    html.dark .quake-pt-hit {
+      background: rgba(2, 132, 199, 0.35);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.7);
+    }
+    .quake-more-details > summary {
+      cursor: pointer;
+      user-select: none;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #0369a1;
+      padding: 4px 0;
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+    }
+    html.dark .quake-more-details > summary {
+      color: #7dd3fc;
+    }
+    .quake-more-details[open] > .quake-pt-list {
+      margin-top: 4px;
+    }
     /* 8タブ対応（デスクトップ1行表示）＆過去データタブ用ミニバー */
     @media (min-width: 1024px) {
       #mainTabsNav { grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -2129,7 +2546,7 @@
     #registeredCityList p.text-xs {white-space:normal}
     /* 指で押す端末では、小さいボタンの高さを36px以上にする */
     @media (max-width:767px),(pointer:coarse) {
-      #tab-wxmap button,#tab-wxmap a.px-2\.5,#radarCard a.px-2\.5,#tab-observations button.px-3,#tab-history button,#tab-history select,#tab-moon #moonPrevMonth,#moonTodayBtn,#moonNextMonth,.quake-mode-btn,.qfilter-btn,#quakeMapDetailBtn,#quakeRefreshBtn,.detail-quake-btn,#reportDayToday,#reportDayYesterday,#currentMoonChip,#currentRoadChip,#linksChips button,.wx-th-link,#cityManagerClose,#settingsTransferClose,#downloadClose,#resetCitiesBtn,#registeredCityList button,#pbLink {min-height:36px}
+      #tab-wxmap button,#tab-wxmap a.px-2\.5,#radarCard a.px-2\.5,#tab-observations button.px-3,#tab-history button,#tab-history select,#tab-moon #moonPrevMonth,#moonTodayBtn,#moonNextMonth,.quake-mode-btn,.qfilter-btn,#quakeMapDetailBtn,#quakeRefreshBtn,.detail-quake-btn,#quakeLatestMapBtn,#quakeLatestDetailBtn,.quake-modal-mode-btn,#reportDayToday,#reportDayYesterday,#currentMoonChip,#currentRoadChip,#linksChips button,.wx-th-link,#cityManagerClose,#settingsTransferClose,#downloadClose,#resetCitiesBtn,#registeredCityList button,#pbLink {min-height:36px}
       #tab-wxmap button,#registeredCityList button,#cityManagerClose,#settingsTransferClose,#downloadClose {min-width:36px}
       #tab-wxmap a.px-2\.5,#radarCard a.px-2\.5,#pbLink {display:inline-flex;align-items:center}
       .note-summary,#histTenYearSummary,#wxDayChecksSum,#tab-site summary.text-xs,#pbPlace > summary,#pbManage > summary,#pbHelp > summary {padding-top:8px!important;padding-bottom:8px!important}
@@ -3414,17 +3831,21 @@
 
       <!-- 24時間サマリー＋連続発生（群発）検知 -->
       <div id="quakeSummaryCard" class="card p-4 sm:p-5 space-y-3">
+        <div id="quakeLatestBox" class="quake-latest-box hidden"></div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3">
             <p class="text-[11px] text-slate-500 dark:text-slate-400">直近24時間の地震</p>
             <p id="quakeSum24h" class="text-base font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">--</p>
             <p id="quakeSumPref24h" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">--</p>
           </div>
-          <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3">
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">24時間 最大震度</p>
+          <button type="button" id="quakeSumMaxBtn" class="quake-sum-btn rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3 transition" disabled>
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">24時間 最大震度</span>
+              <span id="quakeSumMaxHint" class="hidden text-[10px] font-semibold text-sky-600 dark:text-sky-400">地図へ</span>
+            </div>
             <p id="quakeSumMaxScale" class="text-base font-bold text-slate-900 dark:text-white mt-0.5">--</p>
             <p id="quakeSumMaxHypo" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">--</p>
-          </div>
+          </button>
           <div class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 p-3">
             <p class="text-[11px] text-slate-500 dark:text-slate-400">津波予報ステータス</p>
             <p id="quakeSumTsunami" class="text-base font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">確認中...</p>
@@ -3462,7 +3883,8 @@
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>震度2</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>震度3</span>
           <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-orange-500 inline-block"></span>震度4</span>
-          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span>震度5弱以上</span>
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span>震度5弱〜5強</span>
+          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-purple-700 inline-block"></span>震度6弱以上</span>
         </div>
         <div id="quakeLegendAll" class="hidden flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
           <span class="font-semibold text-slate-700 dark:text-slate-200">円の大きさ＝M</span>
@@ -3484,10 +3906,12 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-          <button type="button" data-qfilter="all" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition">すべて</button>
-          <button type="button" id="quakePrefFilterBtn" data-qfilter="selectedPref" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition">北海道で震度1以上</button>
-          <button type="button" data-qfilter="scale3" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition">震度3以上</button>
+        <div class="flex flex-wrap gap-2" role="group" aria-label="地震情報の絞り込み">
+          <button type="button" data-qfilter="all" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition" aria-pressed="true">すべて</button>
+          <button type="button" data-qfilter="recent24" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition" aria-pressed="false">直近24時間</button>
+          <button type="button" id="quakeCityFilterBtn" data-qfilter="selectedCity" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition" aria-pressed="false">選択都市で揺れあり</button>
+          <button type="button" id="quakePrefFilterBtn" data-qfilter="selectedPref" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition" aria-pressed="false">北海道で震度1以上</button>
+          <button type="button" data-qfilter="scale3" class="qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition" aria-pressed="false">震度3以上</button>
         </div>
 
         <div id="quakeError" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-700 dark:text-rose-200">
@@ -4255,7 +4679,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.88 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.89 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -4660,6 +5084,7 @@
     let quakeMapMode = 'single';
     let quakeTsunamiList = [];
     let selectedQuakeId = null;
+    let quakeModalMode = 'scale';
     let weatherDataByCity = {};
     let airQualityByCity = {};
     let amedasLatestByCity = {};
@@ -11078,7 +11503,8 @@
     }
 
     function scaleToBadgeClass(scale) {
-      if (scale >= 50) return 'bg-rose-600 text-white';
+      if (scale >= 55) return 'quake-sc-6';
+      if (scale >= 45) return 'bg-rose-600 text-white';
       if (scale >= 40) return 'bg-orange-500 text-white';
       if (scale >= 30) return 'bg-amber-400 text-slate-900';
       if (scale >= 20) return 'bg-sky-600 text-white';
@@ -11086,11 +11512,120 @@
     }
 
     function scaleToColors(scale) {
-      if (scale >= 50) return { bg: '#e11d48', fg: '#ffffff' };
+      if (scale >= 55) return { bg: '#7e22ce', fg: '#ffffff' };
+      if (scale >= 45) return { bg: '#e11d48', fg: '#ffffff' };
       if (scale >= 40) return { bg: '#f97316', fg: '#ffffff' };
       if (scale >= 30) return { bg: '#fbbf24', fg: '#0f172a' };
       if (scale >= 20) return { bg: '#0ea5e9', fg: '#ffffff' };
       return { bg: '#cbd5e1', fg: '#1e293b' };
+    }
+
+    function quakeScaleBadgeHtml(scale, extraCls = '') {
+      const txt = scaleToText(scale);
+      const wide = txt.length >= 2 ? ' is-wide' : '';
+      const cls = `quake-scale-badge${extraCls ? ' ' + extraCls : ''} ${scaleToBadgeClass(scale)}`;
+      return `<span class="${cls}" aria-label="最大震度${escapeHtml(txt)}"><span class="quake-scale-lbl">震度</span><span class="quake-scale-val${wide}">${escapeHtml(txt)}</span></span>`;
+    }
+
+    function quakeCityPointHit(point, city, selPref) {
+      if (!point || point.pref !== selPref) return false;
+      const cName = (city && city.name) || '';
+      if (!cName) return false;
+      if (cName === selPref) return true;
+      const addr = point.addr || '';
+      return addr.includes(cName) || (cName.endsWith('市') && addr.includes(cName.slice(0, -1)));
+    }
+
+    function quakeTopAreasSummary(item, maxItems = 3) {
+      const pts = (item && item.points) || [];
+      if (pts.length === 0) return null;
+      const maxPtScale = Math.max(...pts.map((p) => Number(p.scale || 0)));
+      if (!(maxPtScale > 0)) return null;
+      const seen = new Set();
+      const labels = [];
+      for (const p of pts) {
+        if (Number(p.scale || 0) !== maxPtScale) continue;
+        const addr = String(p.addr || '').trim();
+        const prefShort = String(p.pref || '').replace(/[都府県]$/, '');
+        const label = addr
+          ? ((prefShort && !addr.startsWith(prefShort) && p.pref !== addr) ? `${prefShort} ${addr}` : addr)
+          : (p.pref || '');
+        if (!label || seen.has(label)) continue;
+        seen.add(label);
+        labels.push(label);
+      }
+      if (labels.length === 0) return null;
+      const head = labels.slice(0, maxItems).join('・');
+      const rest = labels.length - maxItems;
+      return {
+        scale: maxPtScale,
+        text: `震度${scaleToText(maxPtScale)}：${head}${rest > 0 ? ` ほか${rest}地点` : ''}`
+      };
+    }
+
+    function quakeMatchesFilter(item, filter, city, selPref, nowMs) {
+      if (!item) return false;
+      const eq = item.earthquake || {};
+      if (filter === 'recent24') {
+        const t = parseQuakeTimeMs(eq.time || item.time);
+        return Number.isFinite(t) && (nowMs - t) <= 24 * 3600000;
+      }
+      if (filter === 'selectedCity') {
+        return getCityQuakeImpact(item, city).cityScale > 0;
+      }
+      if (filter === 'scale3') {
+        return (eq.maxScale || 0) >= 30;
+      }
+      if (filter === 'selectedPref' || filter === 'hokkaido') {
+        return (item.points || []).some((p) => p.pref === selPref);
+      }
+      return true;
+    }
+
+    function quakeGroupPointsByScale(points, selPref) {
+      const map = new Map();
+      for (const p of (points || [])) {
+        const sc = Number(p.scale || 0);
+        if (!map.has(sc)) map.set(sc, []);
+        map.get(sc).push(p);
+      }
+      return [...map.entries()]
+        .sort((a, b) => b[0] - a[0])
+        .map(([scale, list]) => {
+          const prefOrder = [];
+          const seenPref = new Set();
+          for (const p of list) {
+            const pk = p.pref || 'その他';
+            if (!seenPref.has(pk)) { seenPref.add(pk); prefOrder.push(pk); }
+          }
+          prefOrder.sort((a, b) => (a === selPref ? -1 : b === selPref ? 1 : 0));
+          const rank = new Map(prefOrder.map((k, i) => [k, i]));
+          const sorted = [...list].sort((a, b) => (rank.get(a.pref || 'その他') - rank.get(b.pref || 'その他')));
+          return { scale, points: sorted };
+        });
+    }
+
+    function quakeGroupPointsByPref(points, selPref) {
+      const map = new Map();
+      for (const p of (points || [])) {
+        const pref = p.pref || 'その他';
+        if (!map.has(pref)) map.set(pref, { pref, maxScale: 0, points: [] });
+        const g = map.get(pref);
+        g.points.push(p);
+        g.maxScale = Math.max(g.maxScale, Number(p.scale || 0));
+      }
+      return [...map.values()]
+        .map((g) => ({
+          pref: g.pref,
+          maxScale: g.maxScale,
+          points: [...g.points].sort((a, b) => Number(b.scale || 0) - Number(a.scale || 0))
+        }))
+        .sort((a, b) => {
+          if (a.pref === selPref && b.pref !== selPref) return -1;
+          if (b.pref === selPref && a.pref !== selPref) return 1;
+          if (b.maxScale !== a.maxScale) return b.maxScale - a.maxScale;
+          return b.points.length - a.points.length;
+        });
     }
 
     function getTsunamiInfo(code) {
@@ -11221,11 +11756,7 @@
       const prefPts = pts.filter((p) => p.pref === pref);
       const prefScale = prefPts.length > 0 ? Math.max(...prefPts.map((p) => p.scale || 0)) : 0;
 
-      const cName = (city && city.name) || '';
-      const isPrefCity = cName === pref;
-      const cityPts = isPrefCity
-        ? prefPts
-        : prefPts.filter((p) => (p.addr || '').includes(cName) || (cName.endsWith('市') && (p.addr || '').includes(cName.slice(0, -1))));
+      const cityPts = prefPts.filter((p) => quakeCityPointHit(p, city, pref));
       const cityScale = cityPts.length > 0 ? Math.max(...cityPts.map((p) => p.scale || 0)) : 0;
 
       const hypo = (item.earthquake && item.earthquake.hypocenter) || {};
@@ -11237,11 +11768,98 @@
       return { pref, prefScale, cityScale, distKm };
     }
 
+    function renderQuakeLatestHighlight(city, selPref) {
+      const box = document.getElementById('quakeLatestBox');
+      if (!box) return;
+      const latest = Array.isArray(quakeDataList) && quakeDataList.length > 0 ? quakeDataList[0] : null;
+      if (!latest) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const eq = latest.earthquake || {};
+      const hypo = eq.hypocenter || {};
+      const maxScale = eq.maxScale || 0;
+      const impact = getCityQuakeImpact(latest, city);
+      const tInfo = getTsunamiInfo(eq.domesticTsunami);
+      const rawTime = eq.time || latest.time || '';
+      const timeStr = rawTime.slice(5, 16).replace('-', '/');
+      const relStr = fmtQuakeRelative(parseQuakeTimeMs(rawTime));
+      const magStr = fmtQuakeMag(hypo.magnitude);
+      const depthStr = fmtQuakeDepth(hypo.depth);
+      const distStr = impact.distKm !== null ? `${city.name}から約${impact.distKm}km` : '';
+      const topAreas = quakeTopAreasSummary(latest, 3);
+
+      let impactHtml = '';
+      if (impact.cityScale > 0) {
+        impactHtml = `<span>${escapeHtml(city.name)}の観測：</span><span class="quake-scale-pill ${scaleToBadgeClass(impact.cityScale)}">震度${escapeHtml(scaleToText(impact.cityScale))}</span>`;
+      } else if (impact.prefScale > 0) {
+        impactHtml = `<span>${escapeHtml(city.name)}での観測なし（${escapeHtml(selPref)} 最大震度${escapeHtml(scaleToText(impact.prefScale))}）</span>`;
+      } else {
+        impactHtml = `<span>${escapeHtml(city.name)}での揺れ観測なし</span>`;
+      }
+
+      box.innerHTML = `
+        <div class="quake-latest-head">
+          <span class="quake-latest-kicker">直近の地震</span>
+          <span class="quake-latest-time">${escapeHtml(timeStr)}${relStr ? `（${escapeHtml(relStr)}）` : ''}</span>
+        </div>
+        <div class="quake-latest-main">
+          ${quakeScaleBadgeHtml(maxScale)}
+          <div class="quake-latest-info">
+            <div class="quake-latest-title-row">
+              <span class="quake-latest-name">${escapeHtml(hypo.name || '震源調査中')}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${tInfo.badgeCls}">${tInfo.label}</span>
+            </div>
+            <div class="quake-latest-meta">
+              <span>${escapeHtml(magStr)}</span>
+              <span>${escapeHtml(depthStr)}</span>
+              ${distStr ? `<span>${escapeHtml(distStr)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="quake-latest-impact">${impactHtml}</div>
+        ${topAreas ? `<p class="quake-latest-areas">${escapeHtml(topAreas.text)}</p>` : ''}
+        <div class="quake-latest-actions">
+          <button type="button" id="quakeLatestMapBtn" class="quake-latest-btn primary">地図で見る</button>
+          <button type="button" id="quakeLatestDetailBtn" class="quake-latest-btn secondary">各地の震度</button>
+        </div>
+      `;
+      box.classList.remove('hidden');
+
+      const mapBtn = document.getElementById('quakeLatestMapBtn');
+      if (mapBtn) {
+        mapBtn.onclick = () => {
+          selectedQuakeId = latest.id;
+          quakeMapMode = 'single';
+          if (!quakeMatchesFilter(latest, quakeFilter, city, selPref, Date.now())) {
+            quakeFilter = 'all';
+          }
+          renderQuakeList();
+          scrollToQuakeMap();
+        };
+      }
+      const detBtn = document.getElementById('quakeLatestDetailBtn');
+      if (detBtn) {
+        detBtn.onclick = () => {
+          selectedQuakeId = latest.id;
+          quakeMapMode = 'single';
+          if (!quakeMatchesFilter(latest, quakeFilter, city, selPref, Date.now())) {
+            quakeFilter = 'all';
+          }
+          renderQuakeList();
+          openQuakeModal(latest);
+        };
+      }
+    }
+
     function renderQuakeSummaryAndTsunami() {
       const city = cities.find((c) => c.id === selectedCityId) || cities[0];
       const selPref = resolveCityPref(city);
       const nowMs = Date.now();
       const cutoff = nowMs - 24 * 3600000;
+
+      renderQuakeLatestHighlight(city, selPref);
 
       const recent24 = quakeDataList.filter((item) => {
         const t = parseQuakeTimeMs((item.earthquake && item.earthquake.time) || item.time);
@@ -11253,6 +11871,10 @@
       setTxt('quakeSum24h', `${recent24.length}件`);
       setTxt('quakeSumPref24h', `${selPref}で震度1以上：${pref24.length}件`);
 
+      const maxBtn = document.getElementById('quakeSumMaxBtn');
+      const maxHint = document.getElementById('quakeSumMaxHint');
+      const maxScaleEl = document.getElementById('quakeSumMaxScale');
+
       if (recent24.length > 0) {
         let maxItem = recent24[0];
         for (const it of recent24) {
@@ -11262,11 +11884,35 @@
         }
         const mScale = (maxItem.earthquake && maxItem.earthquake.maxScale) || 0;
         const mHypo = (maxItem.earthquake && maxItem.earthquake.hypocenter && maxItem.earthquake.hypocenter.name) || '震源調査中';
-        setTxt('quakeSumMaxScale', mScale > 0 ? `震度${scaleToText(mScale)}` : '—');
+        if (maxScaleEl) {
+          if (mScale > 0) {
+            maxScaleEl.innerHTML = `<span class="quake-scale-pill ${scaleToBadgeClass(mScale)}">震度${escapeHtml(scaleToText(mScale))}</span>`;
+          } else {
+            maxScaleEl.textContent = '—';
+          }
+        }
         setTxt('quakeSumMaxHypo', mHypo);
+        if (maxBtn) {
+          maxBtn.disabled = false;
+          maxBtn.onclick = () => {
+            selectedQuakeId = maxItem.id;
+            quakeMapMode = 'single';
+            if (!quakeMatchesFilter(maxItem, quakeFilter, city, selPref, Date.now())) {
+              quakeFilter = 'all';
+            }
+            renderQuakeList();
+            scrollToQuakeMap();
+          };
+        }
+        if (maxHint) maxHint.classList.remove('hidden');
       } else {
-        setTxt('quakeSumMaxScale', '観測なし');
+        if (maxScaleEl) maxScaleEl.textContent = '観測なし';
         setTxt('quakeSumMaxHypo', '直近24時間の有感地震なし');
+        if (maxBtn) {
+          maxBtn.disabled = true;
+          maxBtn.onclick = null;
+        }
+        if (maxHint) maxHint.classList.add('hidden');
       }
 
       // 連続発生（群発・余震）検知：24時間以内に同一震源3回以上
@@ -11645,13 +12291,40 @@
     function renderQuakeList() {
       const city = cities.find((c) => c.id === selectedCityId) || cities[0];
       const selPref = resolveCityPref(city);
-      const prefBtn = document.getElementById('quakePrefFilterBtn');
-      if (prefBtn) prefBtn.textContent = `${selPref}で震度1以上`;
+      const nowMs = Date.now();
 
       renderQuakeSummaryAndTsunami();
 
+      const counts = {
+        all: quakeDataList.length,
+        recent24: 0,
+        selectedCity: 0,
+        selectedPref: 0,
+        scale3: 0
+      };
+      for (const item of quakeDataList) {
+        if (quakeMatchesFilter(item, 'recent24', city, selPref, nowMs)) counts.recent24 += 1;
+        if (quakeMatchesFilter(item, 'selectedCity', city, selPref, nowMs)) counts.selectedCity += 1;
+        if (quakeMatchesFilter(item, 'selectedPref', city, selPref, nowMs)) counts.selectedPref += 1;
+        if (quakeMatchesFilter(item, 'scale3', city, selPref, nowMs)) counts.scale3 += 1;
+      }
+
+      const cityName = (city && city.name) || '選択都市';
+      const filterLabels = {
+        all: 'すべて',
+        recent24: '直近24時間',
+        selectedCity: `${cityName}で揺れあり`,
+        selectedPref: `${selPref}で震度1以上`,
+        scale3: '震度3以上'
+      };
       document.querySelectorAll('.qfilter-btn').forEach((btn) => {
-        const on = btn.dataset.qfilter === quakeFilter;
+        const key = btn.dataset.qfilter;
+        const on = key === quakeFilter || (key === 'selectedPref' && quakeFilter === 'hokkaido');
+        const label = filterLabels[key];
+        if (label) {
+          btn.innerHTML = `${escapeHtml(label)}<span class="qfilter-cnt">${counts[key] ?? 0}</span>`;
+        }
+        btn.setAttribute('aria-pressed', String(on));
         btn.className = on
           ? 'qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-600 text-white transition'
           : 'qfilter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
@@ -11660,18 +12333,20 @@
       const listEl = document.getElementById('quakeList');
       listEl.innerHTML = '';
 
-      const filtered = quakeDataList.filter((item) => {
-        const eq = item.earthquake || {};
-        if (quakeFilter === 'scale3' && (eq.maxScale || 0) < 30) return false;
-        if (quakeFilter === 'selectedPref' || quakeFilter === 'hokkaido') {
-          const hasPref = (item.points || []).some((p) => p.pref === selPref);
-          if (!hasPref) return false;
-        }
-        return true;
-      });
+      const filtered = quakeDataList.filter((item) => quakeMatchesFilter(item, quakeFilter, city, selPref, nowMs));
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<p class="py-8 text-center text-sm text-slate-400">条件に一致する地震情報はありません。</p>`;
+        const resetBtn = quakeFilter !== 'all'
+          ? '<div class="mt-2"><button type="button" id="quakeFilterResetBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">すべて表示</button></div>'
+          : '';
+        listEl.innerHTML = `<div class="py-8 text-center text-sm text-slate-400"><p>条件に一致する地震情報はありません。</p>${resetBtn}</div>`;
+        const rb = document.getElementById('quakeFilterResetBtn');
+        if (rb) {
+          rb.addEventListener('click', () => {
+            quakeFilter = 'all';
+            renderQuakeList();
+          });
+        }
         if (quakeMapMode === 'all') renderQuakeOverviewOnMap([]);
         return;
       }
@@ -11684,7 +12359,25 @@
         renderQuakeOnMap(activeItem);
       }
 
+      const isRecentItem = (item) => {
+        const t = parseQuakeTimeMs((item.earthquake && item.earthquake.time) || item.time);
+        return Number.isFinite(t) && (nowMs - t) <= 24 * 3600000;
+      };
+      const showSep = quakeFilter !== 'recent24' && filtered.some(isRecentItem) && filtered.some((x) => !isRecentItem(x));
+      let sepState = '';
+
       filtered.forEach((item) => {
+        if (showSep) {
+          const bucket = isRecentItem(item) ? 'recent' : 'older';
+          if (bucket !== sepState) {
+            sepState = bucket;
+            const sep = document.createElement('div');
+            sep.className = 'quake-list-sep';
+            sep.textContent = bucket === 'recent' ? '直近24時間以内' : '24時間以前';
+            listEl.appendChild(sep);
+          }
+        }
+
         const eq = item.earthquake || {};
         const hypo = eq.hypocenter || {};
         const maxScale = eq.maxScale || 0;
@@ -11697,13 +12390,15 @@
         const relStr = fmtQuakeRelative(parseQuakeTimeMs(rawTime));
         const magStr = fmtQuakeMag(hypo.magnitude);
         const depthStr = fmtQuakeDepth(hypo.depth);
-        const distPart = (impact.distKm !== null ? ` ・ ${city.name}から約${impact.distKm}km` : '') + (item._reports > 1 ? ` ・ 発表${item._reports}回をまとめて表示` : '');
+        const distTag = impact.distKm !== null ? `<span>${escapeHtml(cityName)}から約${impact.distKm}km</span>` : '';
+        const reportTag = item._reports > 1 ? `<span class="quake-report-tag">まとめ${item._reports}報</span>` : '';
+        const topAreas = quakeTopAreasSummary(item, 3);
 
         let localBadge = '';
         if (impact.cityScale > 0) {
-          localBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200">${escapeHtml(city.name)} 震度${scaleToText(impact.cityScale)}</span>`;
+          localBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200">${escapeHtml(cityName)} 震度${escapeHtml(scaleToText(impact.cityScale))}</span>`;
         } else if (impact.prefScale > 0) {
-          localBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(impact.pref)} 最大震度${scaleToText(impact.prefScale)}</span>`;
+          localBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(impact.pref)} 最大震度${escapeHtml(scaleToText(impact.prefScale))}</span>`;
         }
 
         const row = document.createElement('div');
@@ -11712,15 +12407,22 @@
           : 'py-3 px-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center justify-between gap-2 transition';
 
         row.innerHTML = `
-          <button type="button" class="select-quake-btn flex-1 text-left flex items-center gap-3 min-w-0">
-            <span class="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center font-bold text-sm ${scaleToBadgeClass(maxScale)}">${scaleToText(maxScale)}</span>
-            <div class="min-w-0">
+          <button type="button" class="select-quake-btn flex-1 text-left flex items-start gap-3 min-w-0">
+            ${quakeScaleBadgeHtml(maxScale)}
+            <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-bold text-sm text-slate-900 dark:text-white truncate">${escapeHtml(hypo.name || '震源調査中')}</span>
+                <span class="quake-row-name">${escapeHtml(hypo.name || '震源調査中')}</span>
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${tInfo.badgeCls}">${tInfo.label}</span>
                 ${localBadge}
               </div>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${timeStr}${relStr ? `（${relStr}）` : ''} ・ ${magStr} ・ ${depthStr}${escapeHtml(distPart)}</p>
+              <div class="quake-meta-row">
+                <span>${escapeHtml(timeStr)}${relStr ? `（${escapeHtml(relStr)}）` : ''}</span>
+                <span>${escapeHtml(magStr)}</span>
+                <span>${escapeHtml(depthStr)}</span>
+                ${distTag}
+                ${reportTag}
+              </div>
+              ${topAreas ? `<p class="quake-areas-preview">${escapeHtml(topAreas.text)}</p>` : ''}
             </div>
           </button>
           <button type="button" class="detail-quake-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 shrink-0">
@@ -11747,6 +12449,11 @@
     function openQuakeModal(item) {
       const eq = item.earthquake || {};
       const hypo = eq.hypocenter || {};
+      const city = cities.find((c) => c.id === selectedCityId) || cities[0];
+      const selPref = resolveCityPref(city);
+      const impact = getCityQuakeImpact(item, city);
+      const points = item.points || [];
+
       document.getElementById('quakeModalTitle').textContent = hypo.name || '地震詳細（震源調査中）';
       document.getElementById('quakeModalSub').textContent =
         `${eq.time || ''} / 最大震度 ${scaleToText(eq.maxScale)} / ${fmtQuakeMag(hypo.magnitude)} / ${fmtQuakeDepth(hypo.depth)}`;
@@ -11763,30 +12470,118 @@
       `;
       body.appendChild(tsunamiBox);
 
-      const points = item.points || [];
+      if (city) {
+        const impactBox = document.createElement('div');
+        impactBox.className = 'quake-modal-impact';
+        let leftHtml = '';
+        if (impact.cityScale > 0) {
+          leftHtml = `<span><strong>${escapeHtml(city.name)}</strong> の観測</span><span class="quake-scale-pill ${scaleToBadgeClass(impact.cityScale)}">震度${escapeHtml(scaleToText(impact.cityScale))}</span>`;
+        } else if (impact.prefScale > 0) {
+          leftHtml = `<span><strong>${escapeHtml(city.name)}</strong> での観測なし（${escapeHtml(selPref)} 最大震度${escapeHtml(scaleToText(impact.prefScale))}）</span>`;
+        } else {
+          leftHtml = `<span><strong>${escapeHtml(city.name)}</strong> での揺れ観測なし</span>`;
+        }
+        const distHtml = impact.distKm !== null ? `<span class="text-[11px] opacity-80">震源から約${impact.distKm}km</span>` : '';
+        impactBox.innerHTML = `<div class="flex items-center gap-2 flex-wrap">${leftHtml}</div>${distHtml}`;
+        body.appendChild(impactBox);
+      }
+
       if (points.length === 0) {
         const emptyP = document.createElement('p');
         emptyP.className = 'text-slate-500';
         emptyP.textContent = '各地の震度データはありません。';
         body.appendChild(emptyP);
-      } else {
-        const grouped = {};
-        points.forEach((p) => {
-          const k = p.pref || 'その他';
-          if (!grouped[k]) grouped[k] = [];
-          grouped[k].push(p);
-        });
-        Object.entries(grouped).forEach(([pref, list]) => {
-          const div = document.createElement('div');
-          div.className = 'rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3 space-y-1';
-          const itemsStr = list.slice(0, 12).map((p) => `${escapeHtml(p.addr)}（震度${scaleToText(p.scale)}）`).join('、');
-          div.innerHTML = `
-            <p class="font-bold text-xs text-sky-700 dark:text-sky-300">${escapeHtml(pref)}</p>
-            <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">${itemsStr}${list.length > 12 ? ` ほか${list.length - 12}地点` : ''}</p>
-          `;
-          body.appendChild(div);
-        });
+        openModal('quakeModal');
+        return;
       }
+
+      const headRow = document.createElement('div');
+      headRow.className = 'quake-modal-head-row';
+      headRow.innerHTML = `
+        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">観測地点（計 ${points.length}地点）</span>
+        <div class="quake-mode-group" role="group" aria-label="震度一覧の並び順">
+          <button type="button" class="quake-modal-mode-btn" data-qmodal-mode="scale" aria-pressed="${quakeModalMode === 'scale'}">震度順</button>
+          <button type="button" class="quake-modal-mode-btn" data-qmodal-mode="pref" aria-pressed="${quakeModalMode === 'pref'}">都道府県別</button>
+        </div>
+      `;
+      body.appendChild(headRow);
+
+      const listHost = document.createElement('div');
+      listHost.id = 'quakeModalPoints';
+      listHost.className = 'space-y-2.5';
+      body.appendChild(listHost);
+
+      const formatPtChips = (list, showPref, showScale) => list.map((p) => {
+        const hit = quakeCityPointHit(p, city, selPref);
+        const prefShort = String(p.pref || '').replace(/[都府県]$/, '');
+        const rawAddr = String(p.addr || '').trim();
+        const addrLabel = showPref && prefShort && !rawAddr.startsWith(prefShort) && p.pref !== rawAddr
+          ? `${prefShort} ${rawAddr}`
+          : rawAddr;
+        const scPart = showScale ? `（${escapeHtml(scaleToText(p.scale))}）` : '';
+        return `<span class="quake-pt-item${hit ? ' quake-pt-hit' : ''}">${escapeHtml(addrLabel || p.pref || '')}${scPart}</span>`;
+      }).join('');
+
+      const renderPointGroups = () => {
+        listHost.innerHTML = '';
+        headRow.querySelectorAll('.quake-modal-mode-btn').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.dataset.qmodalMode === quakeModalMode));
+        });
+        const INITIAL = 12;
+        if (quakeModalMode === 'scale') {
+          const groups = quakeGroupPointsByScale(points, selPref);
+          groups.forEach((g) => {
+            const div = document.createElement('div');
+            div.className = 'quake-modal-group';
+            const headPts = g.points.slice(0, INITIAL);
+            const restPts = g.points.slice(INITIAL);
+            const moreHtml = restPts.length > 0
+              ? `<details class="quake-more-details"><summary>ほか${restPts.length}地点をすべて表示</summary><div class="quake-pt-list">${formatPtChips(restPts, true, false)}</div></details>`
+              : '';
+            div.innerHTML = `
+              <div class="quake-modal-group-head">
+                <span class="quake-scale-pill ${scaleToBadgeClass(g.scale)}">震度${escapeHtml(scaleToText(g.scale))}</span>
+                <span class="quake-modal-group-cnt">${g.points.length}地点</span>
+              </div>
+              <div class="quake-pt-list">${formatPtChips(headPts, true, false)}</div>
+              ${moreHtml}
+            `;
+            listHost.appendChild(div);
+          });
+        } else {
+          const groups = quakeGroupPointsByPref(points, selPref);
+          groups.forEach((g) => {
+            const div = document.createElement('div');
+            div.className = 'quake-modal-group';
+            const headPts = g.points.slice(0, INITIAL);
+            const restPts = g.points.slice(INITIAL);
+            const moreHtml = restPts.length > 0
+              ? `<details class="quake-more-details"><summary>ほか${restPts.length}地点をすべて表示</summary><div class="quake-pt-list">${formatPtChips(restPts, false, true)}</div></details>`
+              : '';
+            div.innerHTML = `
+              <div class="quake-modal-group-head">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-xs text-sky-700 dark:text-sky-300">${escapeHtml(g.pref)}</span>
+                  <span class="quake-scale-pill ${scaleToBadgeClass(g.maxScale)}">最大 震度${escapeHtml(scaleToText(g.maxScale))}</span>
+                </div>
+                <span class="quake-modal-group-cnt">${g.points.length}地点</span>
+              </div>
+              <div class="quake-pt-list">${formatPtChips(headPts, false, true)}</div>
+              ${moreHtml}
+            `;
+            listHost.appendChild(div);
+          });
+        }
+      };
+
+      headRow.querySelectorAll('.quake-modal-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          quakeModalMode = btn.dataset.qmodalMode === 'pref' ? 'pref' : 'scale';
+          renderPointGroups();
+        });
+      });
+
+      renderPointGroups();
       openModal('quakeModal');
     }
 
@@ -21767,7 +22562,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.88';
+    const BOARD_VERSION = 'v22.89';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

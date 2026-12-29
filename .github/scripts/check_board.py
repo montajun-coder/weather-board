@@ -1562,6 +1562,144 @@ def test_radar(page, width, assets):
     print(f'{width}px radar display, timeline, settings and dialog OK',flush=True)
 
 
+def test_quake(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    # 震度5弱（45）が震度5強と同じ赤系、震度6弱以上（55）が紫系になり、scaleToTextの戻り値は維持される（v22.89）
+    got=page.evaluate("""() => ({
+      t45: scaleToText(45),
+      c45: scaleToBadgeClass(45).includes('bg-rose-600'),
+      c55: scaleToBadgeClass(55).includes('quake-sc-6'),
+      bg45: scaleToColors(45).bg,
+      bg55: scaleToColors(55).bg,
+    })""")
+    check(got=={'t45':'5弱','c45':True,'c55':True,'bg45':'#e11d48','bg55':'#7e22ce'},f'quake scale colors {got}')
+    # モックデータを投入して地震タブへ切替（外部APIへのfetchを抑止）
+    info=page.evaluate("""() => {
+      const city=getSelectedCity()||cities[0];
+      const pref=resolveCityPref(city);
+      const otherPref=pref==='宮城県'?'岩手県':'宮城県';
+      const fmt=(ms)=>{
+        const d=new Date(ms),p=(n)=>String(n).padStart(2,'0');
+        return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+      };
+      const now=Date.now();
+      const extra=[];
+      for(let i=1;i<=15;i++){
+        extra.push({pref:otherPref,addr:`テスト観測点${i}町`,scale:30});
+      }
+      const mock=[
+        {
+          id:'mock-q1',
+          time:fmt(now-2*3600e3),
+          issue:{type:'DetailScale',time:fmt(now-2*3600e3)},
+          earthquake:{
+            time:fmt(now-2*3600e3),
+            maxScale:45,
+            domesticTsunami:'None',
+            hypocenter:{name:'テスト沖地震',magnitude:5.8,depth:30,latitude:42.5,longitude:142.0}
+          },
+          points:[
+            {pref,addr:`${city.name}テスト区`,scale:30},
+            {pref,addr:'別市町村A',scale:45},
+            {pref:otherPref,addr:'他県B市',scale:40},
+            ...extra
+          ]
+        },
+        {
+          id:'mock-q2',
+          time:fmt(now-10*3600e3),
+          issue:{type:'DetailScale',time:fmt(now-10*3600e3)},
+          earthquake:{
+            time:fmt(now-10*3600e3),
+            maxScale:20,
+            domesticTsunami:'None',
+            hypocenter:{name:'テスト遠地地震',magnitude:3.5,depth:50,latitude:38.3,longitude:141.5}
+          },
+          points:[{pref:otherPref,addr:'遠地観測点',scale:20}]
+        },
+        {
+          id:'mock-q3',
+          time:fmt(now-36*3600e3),
+          issue:{type:'DetailScale',time:fmt(now-36*3600e3)},
+          earthquake:{
+            time:fmt(now-36*3600e3),
+            maxScale:40,
+            domesticTsunami:'None',
+            hypocenter:{name:'テスト前日地震',magnitude:4.9,depth:20,latitude:41.8,longitude:140.7}
+          },
+          points:[{pref,addr:'県内別地区Z町',scale:40}]
+        }
+      ];
+      quakeFilter='all';
+      quakeModalMode='scale';
+      quakeMapMode='single';
+      quakeTsunamiList=[];
+      quakeDataList=mergeQuakeReports(mock);
+      selectedQuakeId=quakeDataList[0].id;
+      quakeLoaded=true;
+      switchTab('quake');
+      renderQuakeList();
+      return {cityName:city.name,pref};
+    }""")
+    expect(q('#quakeLatestBox')).to_be_visible()
+    expect(q('#quakeLatestBox')).to_contain_text('テスト沖地震')
+    expect(q('#quakeLatestBox')).to_contain_text('5弱')
+    expect(q('#quakeLatestBox')).to_contain_text(f"{info['cityName']}の観測")
+    expect(q('#quakeList .quake-list-sep')).to_have_text(['直近24時間以内','24時間以前'])
+    expect(q('#quakeList .select-quake-btn')).to_have_count(3)
+    expect(q('.qfilter-btn[data-qfilter="all"] .qfilter-cnt')).to_have_text('3')
+    expect(q('.qfilter-btn[data-qfilter="recent24"] .qfilter-cnt')).to_have_text('2')
+    expect(q('#quakeCityFilterBtn .qfilter-cnt')).to_have_text('1')
+    expect(q('#quakePrefFilterBtn .qfilter-cnt')).to_have_text('2')
+    expect(q('.qfilter-btn[data-qfilter="scale3"] .qfilter-cnt')).to_have_text('2')
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'{width}px quake overflow')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'320px quake overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    # 5種のフィルタ動作
+    q('.qfilter-btn[data-qfilter="recent24"]').click()
+    expect(q('#quakeList .select-quake-btn')).to_have_count(2)
+    q('#quakeCityFilterBtn').click()
+    expect(q('#quakeList .select-quake-btn')).to_have_count(1)
+    q('#quakePrefFilterBtn').click()
+    expect(q('#quakeList .select-quake-btn')).to_have_count(2)
+    q('.qfilter-btn[data-qfilter="scale3"]').click()
+    expect(q('#quakeList .select-quake-btn')).to_have_count(2)
+    q('.qfilter-btn[data-qfilter="all"]').click()
+    expect(q('#quakeList .select-quake-btn')).to_have_count(3)
+    # 詳細モーダル：震度順デフォルト、選択都市ハイライト、12地点超の展開、都道府県別切替
+    q('#quakeLatestDetailBtn').click()
+    expect(q('#quakeModal')).to_be_visible()
+    expect(q('.quake-modal-mode-btn[data-qmodal-mode="scale"]')).to_have_attribute('aria-pressed','true')
+    expect(q('#quakeModalPoints .quake-modal-group').first).to_contain_text('震度5弱')
+    expect(q('#quakeModalPoints .quake-pt-hit')).to_have_count(1)
+    expect(q('#quakeModalPoints .quake-more-details')).to_have_count(1)
+    q('#quakeModalPoints .quake-more-details > summary').click()
+    expect(q('#quakeModalPoints .quake-more-details[open]')).to_have_count(1)
+    expect(q('#quakeModalPoints .quake-more-details')).to_contain_text('テスト観測点15町')
+    q('.quake-modal-mode-btn[data-qmodal-mode="pref"]').click()
+    expect(q('.quake-modal-mode-btn[data-qmodal-mode="pref"]')).to_have_attribute('aria-pressed','true')
+    expect(q('#quakeModalPoints .quake-modal-group').first).to_contain_text(info['pref'])
+    if width==390:
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'390px quake modal overflow')
+    q('#quakeModalClose').click()
+    expect(q('#quakeModal')).to_be_hidden()
+    # 状態クリーンアップ
+    page.evaluate("""() => {
+      quakeLoaded=false;
+      quakeDataList=[];
+      quakeTsunamiList=[];
+      quakeFilter='all';
+      quakeModalMode='scale';
+      quakeMapMode='single';
+      selectedQuakeId=null;
+      switchTab('forecast');
+    }""")
+    print(f'{width}px quake tab, filters, scale colors and modal OK',flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     assets=leaflet_assets()
@@ -1601,6 +1739,7 @@ def smoke(version):
             test_charts(page,w)
             test_radar(page,w,assets)
             test_places(page,w,assets)
+            test_quake(page,w)
             check(not errors, str(errors))
             print(f'{w}x{h} OK', flush=True)
             ctx.close()
