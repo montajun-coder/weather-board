@@ -1312,6 +1312,8 @@
     html.dark .road-cond-banner[data-level="mid"] {border-left-color:#fbbf24;background:rgba(245,158,11,0.16)}
     .road-cond-banner[data-level="high"] {border-left-color:#e11d48;background:rgba(225,29,72,0.10)}
     html.dark .road-cond-banner[data-level="high"] {border-left-color:#fb7185;background:rgba(225,29,72,0.20)}
+    .road-cond-banner[data-level="unknown"] {border-left-color:#64748b;background:rgba(100,116,139,0.12)}
+    .road-cond-banner[data-level="unknown"] .road-cond-pill {background:#475569}
     .road-cond-pill {display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:700;background:#047857;color:#fff;white-space:nowrap;flex-shrink:0}
     .road-cond-banner[data-level="mid"] .road-cond-pill {background:#b45309}
     .road-cond-banner[data-level="high"] .road-cond-pill {background:#be123c}
@@ -4847,7 +4849,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.93 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.94 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -14236,7 +14238,7 @@
       const data = city ? weatherDataByCity[city.id] : null;
       const am = city ? amedasLatestByCity[city.id] : null;
       if (!data) {
-        el.dataset.level = 'ok';
+        el.dataset.level = 'unknown';
         el.innerHTML = `<span class="road-cond-pill">確認中</span><span class="road-cond-text">${escapeHtml(city ? city.name : '')}の気象データ取得後に路面コンディションを表示します。</span>`;
         return;
       }
@@ -14247,6 +14249,11 @@
       const effSnow = am && am.snow != null ? wxValue(am.snow) : null;
       const assess = evaluateWinterAndPressureConditions(data, effTemp, effPrecip, collectRecentAmedasObs(city, 12), wxJmaNextLow(city, data));
 
+      // 氷点下で雪が積もっている日は、雪が降っていなくても「通常」にしない（v22.94）。積雪はアメダス、なければモデルの今の値
+      const nowIso = String(cur.time || '').slice(0, 13), hi = nowIso ? (data.hourly?.time || []).findIndex((t) => t.slice(0, 13) === nowIso) : -1;
+      const modelSnow = hi >= 0 ? wxValue(data.hourly?.snow_depth?.[hi], 0) : null;
+      const snowOn = effSnow !== null ? effSnow >= 1 : modelSnow !== null && modelSnow >= 0.01;
+      const packed = effTemp !== null && effTemp <= 0 && (snowOn || effPrecip > 0);
       let level = 'ok';
       let pill = '通常';
       let msg = '大きな路面・強風リスクは見られません。';
@@ -14258,18 +14265,23 @@
         msg = effWind >= 12
           ? `風速 ${effWind.toFixed(1)}m/s。横風・吹き溜まり・視界不良に警戒してください。`
           : `今夜〜明朝 ${assess.nightSnow.badge}。除雪・交通乱れに警戒してください。`;
-      } else if (assess.ice?.level === 'mid' || assess.nightSnow?.level === 'mid' || effWind >= 8 || effPrecip >= 1) {
+      } else if (assess.ice?.level === 'mid' || assess.nightSnow?.level === 'mid' || packed || effWind >= 8 || effPrecip >= 1) {
         level = 'mid';
         pill = assess.ice?.level === 'mid' ? '凍結注意'
           : assess.nightSnow?.level === 'mid' ? '降雪注意'
+            : packed ? '圧雪・凍結'
             : effWind >= 8 ? '強風注意' : '雨・路面';
         if (assess.ice?.level === 'mid') msg = '路面が濡れて冷え込む見込みです。夜間・早朝の凍結に注意。';
         else if (assess.nightSnow?.level === 'mid') msg = `今夜〜明朝 ${assess.nightSnow.badge}。朝の路面・除雪に注意。`;
+        else if (packed) msg = (snowOn ? '氷点下で雪が積もっています。' : '氷点下で雪などが降っています。') + '圧雪や凍結した路面に注意。' + (effWind >= 8 ? '風も強く、地吹雪・視界不良に注意。' : '');
         else if (effWind >= 8) msg = `風速 ${effWind.toFixed(1)}m/s。横風や地吹雪・飛来物に注意。`;
         else msg = `降水 ${effPrecip.toFixed(1)}mm/h。視界低下・スリップに注意。`;
       } else if (effPrecip > 0) {
         pill = '湿潤路面';
         msg = `降水 ${effPrecip.toFixed(1)}mm/h。車間距離を広めにとってください。`;
+      } else if (effTemp === null || effWind === null) {
+        level = 'unknown'; pill = '情報不足';
+        msg = '気温か風の値を読めないため、判断できません。道路情報を確かめてください。';
       }
 
       const metaParts = [];
@@ -17871,7 +17883,7 @@
         strip.innerHTML = `<span class="wss-label">🏗️ ${escapeHtml(wxDayNames[r.dayIdx])}の現場</span>${wxBadge(r.status)}<span class="wss-text">${escapeHtml(text + partial)}</span><span class="wss-go">現場へ ›</span>`;
         strip.hidden = false;
       }
-      setTabStatusDot('site', r.status === 'ng' ? 'high' : r.status === 'caution' ? 'mid' : '');
+      setTabStatusDot('site', r.status === 'stop' ? 'high' : r.status === 'caution' ? 'mid' : '');
       if (activeTab !== 'site') wxLoadSiteJma().then((ok) => { const x = weatherDataByCity[selectedCityId]; if (ok && x) runRenderStep('現在の天気', () => renderCurrentCard(getSelectedCity(), x, { skipJmaWarning: true })); }).catch(() => {});
     }
 
@@ -18937,7 +18949,7 @@
     (function wxSlogSheetSetup() {
       const dlg = wxEl('slogSheetDlg');
       if (!dlg) return;
-      let last = null, seq = 0, busy = false;
+      let last = null, seq = 0, busy = false, autoNote = false, pageTitle = ''; // autoNote: まだ手を入れていない定型文。観測値が届いたら作り直す
       const showMemoEl = wxEl('slogSheetShowMemo'), allDaysEl = wxEl('slogSheetAllDays'), noteEl = wxEl('slogSheetNoteEdit');
       const aiDelayBtn = wxEl('slogSheetAiDelay'), aiReportBtn = wxEl('slogSheetAiReport'), unmarkBtn = wxEl('slogSheetUnmark');
       const aiMsg = wxEl('slogSheetAiMsg');
@@ -18951,7 +18963,13 @@
         aiReportBtn.disabled = busy || !last.rainReady;
         unmarkBtn.disabled = !noteEl.value.includes('※');
       }
-      refreshSlogSheet = () => { if (dlg.open) draw(); };
+      const autoMsg = () => { aiMsg.textContent = slogWx.days ? '定型文を自動入力しています（必要に応じてAI作成や手直しができます）' : slogWx.err ? slogWx.err + '。雨量や風速は入っていません' : '観測値を読み込み中です。届いたら説明文にも入ります'; };
+      refreshSlogSheet = () => {
+        if (!dlg.open) return;
+        const city = getSelectedCity(), g = city && siteLog[city.id];
+        if (autoNote && g && !busy) { noteEl.value = defaultNote(g); autoMsg(); }
+        draw();
+      };
       function defaultNote(g) {
         const range = slogRange(g), st = slogStats(g, range);
         const kind = st.stop > 0 ? 'delay' : 'report';
@@ -18965,7 +18983,7 @@
         if (kind === 'delay' && !b.stop) { aiMsg.textContent = '中止の記録がありません'; return; }
         if (kind === 'report' && b.rainSum === null) { aiMsg.textContent = '観測値を読み込み中です。少し待ってから押してください'; return; }
         const my = ++seq;
-        busy = true; aiMsg.textContent = '文章を作っています…'; draw();
+        busy = true; autoNote = false; aiMsg.textContent = '文章を作っています…'; draw();
         const r = await wbnApi('/api/site-report', b).catch(() => ({ ok: false, error: '通信できませんでした' }));
         if (my !== seq) return;
         busy = false;
@@ -18982,42 +19000,35 @@
         if (!g) return;
         seq++; busy = false;
         const existing = slogDraft && slogDraft.cid === city.id && slogDraft.text ? slogDraft.text : '';
+        autoNote = !existing;
         noteEl.value = existing || defaultNote(g);
-        aiMsg.textContent = existing ? '画面で作成した説明文を引き継ぎました（ここで編集できます）' : '定型文を自動入力しています（必要に応じてAI作成や手直しができます）';
+        if (existing) aiMsg.textContent = '画面で作成した説明文を引き継ぎました（ここで編集できます）'; else autoMsg();
         wxEl('slogSheetShare').hidden = !navigator.share;
         draw();
+        pageTitle = document.title;
+        document.body.classList.add('slog-printing'); // 印刷のときだけ効く。端末によっては紙面があとから作られるので、時間では戻さない（v22.94）
         dlg.showModal();
       };
       showMemoEl.addEventListener('change', draw);
       allDaysEl.addEventListener('change', draw);
       noteEl.addEventListener('input', () => {
+        autoNote = false;
         if (slogDraft && slogDraft.cid === selectedCityId) slogDraft.text = noteEl.value;
         draw();
       });
       aiDelayBtn.addEventListener('click', () => runAi('delay'));
       aiReportBtn.addEventListener('click', () => runAi('report'));
       unmarkBtn.addEventListener('click', () => {
+        autoNote = false;
         noteEl.value = noteEl.value.replace(/※/g, '');
         if (slogDraft && slogDraft.cid === selectedCityId) { slogDraft.text = noteEl.value; renderSlogDraft(); }
         draw();
       });
       wxEl('slogSheetClose').addEventListener('click', () => dlg.close());
-      dlg.addEventListener('close', () => { if (slogDraft && slogDraft.cid === selectedCityId) renderSlogDraft(); });
+      dlg.addEventListener('close', () => { document.body.classList.remove('slog-printing'); if (pageTitle) document.title = pageTitle; if (slogDraft && slogDraft.cid === selectedCityId) renderSlogDraft(); });
       wxEl('slogSheetPrint').addEventListener('click', () => {
-        const prevTitle = document.title;
-        if (last?.title) document.title = last.title;
-        document.body.classList.add('slog-printing');
-        let cleaned = false;
-        const done = () => {
-          if (cleaned) return;
-          cleaned = true;
-          document.body.classList.remove('slog-printing');
-          document.title = prevTitle;
-          window.removeEventListener('afterprint', done);
-        };
-        window.addEventListener('afterprint', done);
+        if (last?.title) document.title = last.title; // PDFのファイル名になる。閉じたときに戻す
         window.print();
-        setTimeout(done, 1500);
       });
       wxEl('slogSheetCopy').addEventListener('click', async () => {
         if (!last) return;
@@ -19170,12 +19181,10 @@
         dlg.showModal();
       });
       wxEl('kyClose').addEventListener('click', () => dlg.close());
+      dlg.addEventListener('close', () => document.body.classList.remove('ky-printing'));
       wxEl('kyPrint').addEventListener('click', () => {
-        document.body.classList.add('ky-printing');
-        const done = () => { document.body.classList.remove('ky-printing'); window.removeEventListener('afterprint', done); };
-        window.addEventListener('afterprint', done);
+        document.body.classList.add('ky-printing'); // 印刷のときだけ効く。閉じたときに外す（v22.94）
         window.print();
-        setTimeout(done, 1500);
       });
       wxEl('kyCopy').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(kyText()); msg('コピーしました'); } catch (e) { msg('コピーできませんでした'); }
@@ -23139,7 +23148,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.93';
+    const BOARD_VERSION = 'v22.94';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
