@@ -1638,7 +1638,8 @@ def test_quake(page,width):
       quakeDataList=mergeQuakeReports(mock);
       selectedQuakeId=quakeDataList[0].id;
       quakeLoaded=true;
-      switchTab('quake');
+      document.getElementById('quakeLoading').classList.add('hidden');
+      setActiveTab('quake');
       renderQuakeList();
       return {cityName:city.name,pref};
     }""")
@@ -1695,7 +1696,7 @@ def test_quake(page,width):
       quakeModalMode='scale';
       quakeMapMode='single';
       selectedQuakeId=null;
-      switchTab('forecast');
+      setActiveTab('forecast');
     }""")
     print(f'{width}px quake tab, filters, scale colors and modal OK',flush=True)
 
