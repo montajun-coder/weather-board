@@ -1701,6 +1701,80 @@ def test_quake(page,width):
     print(f'{width}px quake tab, filters, scale colors and modal OK',flush=True)
 
 
+def test_forecast_ux(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    # 未使用だった #weatherAlerts が削除され、レーダー外部リンクが下部へ移動している（v22.90）
+    check(q('#weatherAlerts').count()==0,'dead #weatherAlerts removed')
+    check(q('#radarCard .r-play a').count()==0,'radar external links moved out of toolbar')
+    check(q('#radarCard .r-ext-links a').count()==3,'radar external links present in footer')
+    # 上部1行の現場判断バー（#wxSiteStrip）：通常版で表示・簡易版で非表示・クリックで現場タブへ
+    page.evaluate("wxPreview(weatherDataByCity[selectedCityId])")
+    expect(q('#wxSiteStrip')).to_be_visible()
+    q('#modeSimpleBtn').click()
+    expect(q('#wxSiteStrip')).to_be_hidden()
+    q('#modeFullBtn').click()
+    expect(q('#wxSiteStrip')).to_be_visible()
+    q('#wxSiteStrip').click()
+    expect(q('#tab-site')).to_be_visible()
+    page.evaluate("setActiveTab('forecast')")
+    expect(q('#tab-forecast')).to_be_visible()
+    # 瞬間風速チップ（#wxNowGust）：10m/s以上かつ風速+1.5m/s以上で表示、通常時は非表示
+    page.evaluate("wxNowValues(weatherDataByCity[selectedCityId], 5.0, 70, null, 0, 13.5)")
+    expect(q('#wxNowWind')).to_have_text('5.0')
+    expect(q('#wxNowGust')).to_be_visible()
+    expect(q('#wxNowGust')).to_contain_text('13.5')
+    # 雨雲接近1行チップ（#wxSkyRainChip）
+    page.evaluate("""() => {
+      const t=new Date();
+      syncSkyRainChip({text:'07:35ごろから降水の予想',jump:3},[
+        {time:t,idx:0,value:0},{time:t,idx:1,value:0},{time:t,idx:2,value:0},{time:t,idx:3,value:2}
+      ]);
+    }""")
+    expect(q('#wxSkyRainChip')).to_be_visible()
+    expect(q('#wxSkyRainChip')).to_contain_text('07:35ごろから降水')
+    # 今日の注意（#todayAlerts）：警戒項目クリックで折りたたみカードを開き、注意なし時は data-calm="true"
+    was_folded = page.evaluate("""() => {
+      const c=wxEl('conditionDetailCard');
+      const was=c ? c.classList.contains('is-folded') : true;
+      if(c && !was){
+        const b=c.querySelector(':scope .card-fold-btn');
+        if(b) b.click();
+      }
+      renderTodayAlerts({ice:{level:'high',text:'テスト凍結',src:'モデル'},pressure:{level:'low'},nightSnow:{level:'low',cm:0}},2,0);
+      return was;
+    }""")
+    check(q('#todayAlerts').get_attribute('data-calm') is None,'active alert not calm')
+    if width==390:
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),'320px forecast UX overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    q('#todayAlerts button.ta-item[data-target="conditionDetailCard"]').click()
+    check(not page.evaluate("wxEl('conditionDetailCard').classList.contains('is-folded')"),'alert opened conditionDetailCard')
+    # その他指標サブ折りたたみ（#condExtraDetails）
+    check(not page.evaluate("wxEl('condExtraDetails').open"),'condExtraDetails starts closed')
+    q('#condExtraDetails > summary').click()
+    expect(q('#detailPressure')).to_be_visible()
+    q('#condExtraDetails > summary').click()
+    # クリーンアップ：平常状態へ戻す
+    page.evaluate("""was => {
+      const c=wxEl('conditionDetailCard');
+      if(was && c && !c.classList.contains('is-folded')){
+        const b=c.querySelector(':scope .card-fold-btn');
+        if(b) b.click();
+      }
+      wxNowValues(weatherDataByCity[selectedCityId], 5.0, 70, null, 0, 7.0);
+      syncSkyRainChip(null);
+      renderTodayAlerts({ice:{level:'low'},pressure:{level:'low'},nightSnow:{level:'low',cm:0}},2,0);
+    }""", was_folded)
+    expect(q('#wxNowGust')).to_be_hidden()
+    expect(q('#wxSkyRainChip')).to_be_hidden()
+    expect(q('#todayAlerts')).to_have_attribute('data-calm','true')
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),f'{width}px forecast UX overflow')
+    page.evaluate("renderCurrentCard(getSelectedCity(), weatherDataByCity[selectedCityId], { skipJmaWarning: true })")
+    print(f'{width}px forecast UX polish, site strip, gust, rain chip and alerts OK',flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     assets=leaflet_assets()
@@ -1730,6 +1804,7 @@ def smoke(version):
             page.reload()
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
+            test_forecast_ux(page,w)
             test_city_scenes(page,w)
             test_gallery(page,w)
             test_board_layout(page,w)
