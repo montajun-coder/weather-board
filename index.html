@@ -1106,6 +1106,28 @@
     .bm-nav-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     .bm-nav-row select {font-size:13px;font-weight:400;padding:8px 4px;border:1px solid var(--line);border-radius:8px;background:var(--card,transparent);color:var(--ink);min-width:0}
 
+    /* 全体UX強化（v22.93）：タブ異常ドット・自動更新バー・文字大きめ・屋外くっきり */
+    #mainTabsNav .tab-btn,#navMoreBtn,#moreTabs button {position:relative}
+    #mainTabsNav .tab-btn[data-status-dot]::after,#navMoreBtn[data-status-dot]::after,#moreTabs button[data-status-dot]::after {content:"";position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:9999px;border:1.5px solid #fff;pointer-events:none}
+    html.dark #mainTabsNav .tab-btn[data-status-dot]::after,html.dark #navMoreBtn[data-status-dot]::after,html.dark #moreTabs button[data-status-dot]::after {border-color:#0d1d34}
+    #mainTabsNav .tab-btn[data-status-dot="high"]::after,#navMoreBtn[data-status-dot="high"]::after,#moreTabs button[data-status-dot="high"]::after {background:#e11d48}
+    #mainTabsNav .tab-btn[data-status-dot="mid"]::after,#navMoreBtn[data-status-dot="mid"]::after,#moreTabs button[data-status-dot="mid"]::after {background:#f59e0b}
+    #updateToast {position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:47;display:flex;align-items:center;gap:8px;width:min(calc(100vw - 20px),420px);padding:8px 8px 8px 14px;border-radius:14px;background:#0b3b5c;color:#fff;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,0.38)}
+    #updateToast[hidden] {display:none!important}
+    #updateToast > span {flex:1 1 auto;min-width:0}
+    #updateToast .ut-reload {flex:none;min-height:36px;padding:0 12px;border-radius:10px;background:#0ea5e9;color:#fff;font-size:12.5px;font-weight:700}
+    #updateToast .ut-reload:hover {background:#0284c7}
+    #updateToast .ut-close {flex:none;min-width:36px;min-height:36px;border-radius:10px;color:#fff;font-size:15px}
+    @media (min-width:640px) {
+      #updateToast {bottom:18px}
+    }
+    html.font-lg {font-size:112%}
+    html.outdoor-contrast {--ink:#07131f;--mute:#243b53;--line:#8fa6ba;--soft:#e6f0f7;--sea:#025474}
+    html.dark.outdoor-contrast {--ink:#ffffff;--mute:#d8e7f7;--line:#5b7b9a;--soft:#09182b;--sea:#9be8ff}
+    html.outdoor-contrast .card {border:1.5px solid var(--line)!important;box-shadow:none!important}
+    html.outdoor-contrast .text-slate-400,html.outdoor-contrast .text-slate-500 {color:var(--mute)!important}
+    html.dark.outdoor-contrast .dark\:text-slate-400,html.dark.outdoor-contrast .dark\:text-slate-500 {color:var(--mute)!important}
+
     /* ===== PC・配色の見直し（v22.31）===== */
     /* 文字と背景のコントラスト：通常の文字は4.5:1以上に */
     .bg-sky-600,#navMoreBtn[aria-pressed=true] {background-color:#0369a1!important}
@@ -2716,6 +2738,11 @@
     <p class="ms-cap">設定</p><div class="ms-grid" id="moreSettings"></div>
   </dialog>
   <div id="navHint" hidden role="status"><span>過去・月報、リンク集、設定、都市比較は、下の「その他」に移りました。</span><button type="button" id="navHintClose" aria-label="閉じる">✕</button></div>
+  <div id="updateToast" hidden role="status" aria-live="polite">
+    <span id="updateToastText">新しい版が利用できます</span>
+    <button type="button" id="updateToastReload" class="ut-reload">更新</button>
+    <button type="button" id="updateToastClose" class="ut-close" aria-label="閉じる">✕</button>
+  </div>
   <dialog id="siteEditDlg" class="site-dlg" aria-labelledby="siteEditTitle">
     <div class="site-dlg-head"><h2 id="siteEditTitle">現場の情報を直す</h2><button type="button" data-close aria-label="閉じる">✕</button></div>
     <form id="editForm" autocomplete="off">
@@ -2974,6 +3001,18 @@
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
             <span id="themeIcon"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l-1-1"/></svg></span>
             <span id="themeLabel">ライト</span>
+          </button>
+          <button id="fontSizeToggleBtn" type="button" aria-pressed="false"
+            title="画面全体の文字サイズを切り替えます"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            <svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h12v2M10 5v14M7 19h6M16 11h5M18.5 11v8"/></svg>
+            <span id="fontSizeLabel">文字サイズ: 標準</span>
+          </button>
+          <button id="contrastToggleBtn" type="button" aria-pressed="false"
+            title="屋外や雪面で見やすい高コントラスト表示に切り替えます"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+            <svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18"/></svg>
+            <span id="contrastLabel">屋外くっきり: OFF</span>
           </button>
           <button id="sceneMotion" type="button" aria-pressed="true" title="雨・雪・霧の背景アニメーションを切替"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-[#11223a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
@@ -4808,7 +4847,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.92 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.93 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5212,9 +5251,22 @@
     let hourList=initialUiState.hourList===true;
     let sceneMotion=initialUiState.sceneMotion!==false;
     let tenTrendOpen=initialUiState.tenTrendOpen===true;
-    let selectedCityId = (initialUiState.selectedCityId && cities.some((c) => c.id === initialUiState.selectedCityId))
-      ? initialUiState.selectedCityId
-      : (cities[0]?.id || 'sapporo');
+    let fontLarge = Boolean(initialUiState.fontLarge);
+    let outdoorContrast = Boolean(initialUiState.outdoorContrast);
+    const urlParams = (() => {
+      try { return new URLSearchParams(window.location.search); } catch (e) { return new URLSearchParams(); }
+    })();
+    const urlCityParam = urlParams.get('city');
+    const urlTabParam = urlParams.get('tab');
+    const urlActionParam = urlParams.get('action');
+    const matchedUrlCity = urlCityParam
+      ? cities.find((c) => c.id === urlCityParam || c.name === urlCityParam)
+      : null;
+    let selectedCityId = matchedUrlCity
+      ? matchedUrlCity.id
+      : (initialUiState.selectedCityId && cities.some((c) => c.id === initialUiState.selectedCityId))
+        ? initialUiState.selectedCityId
+        : (cities[0]?.id || 'sapporo');
     let activeTab = 'forecast';
     let obsDayMode = 'today';
     let obsIntervalMode = 'hourly';
@@ -5236,9 +5288,7 @@
     let quakeDataList = [];
     let quakeLoaded = false;
     let lastFetchedAt = null;
-    const urlModeParam = (() => {
-      try { return new URLSearchParams(window.location.search).get('mode'); } catch (e) { return null; }
-    })();
+    const urlModeParam = urlParams.get('mode');
     let simpleMode = urlModeParam === 'simple'
       ? true
       : (urlModeParam === 'full' || urlModeParam === 'normal')
@@ -5598,9 +5648,35 @@
           radarSpeedMs,
           autoRefreshEnabled,
           showRadarCityPins, radarPinMode,
-          simpleMode
+          simpleMode,
+          fontLarge,
+          outdoorContrast
         }));
       } catch (e) {}
+    }
+
+    function applyDisplayPrefs() {
+      const root = document.documentElement;
+      root.classList.toggle('font-lg', !!fontLarge);
+      root.classList.toggle('outdoor-contrast', !!outdoorContrast);
+      const fsBtn = document.getElementById('fontSizeToggleBtn');
+      const fsLbl = document.getElementById('fontSizeLabel');
+      if (fsBtn) fsBtn.setAttribute('aria-pressed', String(!!fontLarge));
+      if (fsLbl) fsLbl.textContent = `文字サイズ: ${fontLarge ? '大きめ' : '標準'}`;
+      const ctBtn = document.getElementById('contrastToggleBtn');
+      const ctLbl = document.getElementById('contrastLabel');
+      if (ctBtn) ctBtn.setAttribute('aria-pressed', String(!!outdoorContrast));
+      if (ctLbl) ctLbl.textContent = `屋外くっきり: ${outdoorContrast ? 'ON' : 'OFF'}`;
+    }
+    function toggleFontLarge() {
+      fontLarge = !fontLarge;
+      applyDisplayPrefs();
+      saveUiState();
+    }
+    function toggleOutdoorContrast() {
+      outdoorContrast = !outdoorContrast;
+      applyDisplayPrefs();
+      saveUiState();
     }
 
     // 表示上の目安。日付のない時刻だけでは鮮度を判定しない。
@@ -6787,6 +6863,33 @@
       }
     }
 
+    const tabStatusDots = {};
+    function syncNavMoreDot() {
+      const moreBtn = document.getElementById('navMoreBtn');
+      if (!moreBtn) return;
+      let rank = 0;
+      document.querySelectorAll('#mainTabsNav .tab-btn').forEach((btn) => {
+        if (btn.dataset.navHide !== 'true') return;
+        const lv = tabStatusDots[btn.dataset.tab];
+        if (lv === 'high') rank = Math.max(rank, 2);
+        else if (lv === 'mid') rank = Math.max(rank, 1);
+      });
+      if (rank === 2) moreBtn.dataset.statusDot = 'high';
+      else if (rank === 1) moreBtn.dataset.statusDot = 'mid';
+      else delete moreBtn.dataset.statusDot;
+    }
+    function setTabStatusDot(tab, level) {
+      const lv = (level === 'high' || level === 'mid') ? level : '';
+      if (lv) tabStatusDots[tab] = lv;
+      else delete tabStatusDots[tab];
+      const btn = document.querySelector(`#mainTabsNav .tab-btn[data-tab="${tab}"]`);
+      if (btn) {
+        if (lv) btn.dataset.statusDot = lv;
+        else delete btn.dataset.statusDot;
+      }
+      syncNavMoreDot();
+    }
+
     function setActiveTab(tabName) {
       wxEl('openBoardMenu').hidden=tabName!=='forecast';
       wxEl('dockJump').parentElement.hidden=true;
@@ -7796,6 +7899,7 @@
         span.textContent = name;
         return span;
       }));
+      setTabStatusDot('forecast', state === 'warning' ? 'high' : state === 'advisory' ? 'mid' : '');
     }
 
     // 気象台が警報・注意報に付ける見出し（「〇日夕方まで暴風雪に警戒」など、いつまで・何に注意かが書かれる）
@@ -12209,6 +12313,12 @@
         }
         if (bannerEl) bannerEl.classList.add('hidden');
       }
+      const maxScale24 = recent24.reduce((m, it) => Math.max(m, (it.earthquake && it.earthquake.maxScale) || 0), 0);
+      const cityHit24 = recent24.some((it) => quakeMatchesFilter(it, 'selectedCity', city, selPref, nowMs));
+      const quakeDot = (activeAreas.length > 0 || maxScale24 >= 40)
+        ? 'high'
+        : (maxScale24 >= 30 || cityHit24) ? 'mid' : '';
+      setTabStatusDot('quake', quakeDot);
     }
 
     function updateQuakeMapModeUi() {
@@ -13809,6 +13919,8 @@
         autoRefreshEnabled,
         showRadarCityPins, radarPinMode,
         simpleMode,
+        fontLarge,
+        outdoorContrast,
         cities,
         roadLiveCameras,
         workThresholds,
@@ -13903,6 +14015,9 @@
         }
         if (typeof parsed.periodView==='boolean') periodView=parsed.periodView;
         if ('hourList' in parsed) hourList=parsed.hourList===true;
+        if (typeof parsed.fontLarge==='boolean') fontLarge=parsed.fontLarge;
+        if (typeof parsed.outdoorContrast==='boolean') outdoorContrast=parsed.outdoorContrast;
+        if (typeof parsed.fontLarge==='boolean' || typeof parsed.outdoorContrast==='boolean') applyDisplayPrefs();
         if(typeof parsed.sceneMotion==='boolean'){sceneMotion=parsed.sceneMotion;syncSceneMotion();}
         if ('tenTrendOpen' in parsed) tenTrendOpen=parsed.tenTrendOpen===true;
         if (parsed.metPrefs) {
@@ -14165,6 +14280,7 @@
 
       el.dataset.level = level;
       el.innerHTML = `<span class="road-cond-pill">${escapeHtml(pill)}</span><span class="road-cond-text">${escapeHtml(msg)}</span><span class="road-cond-meta">${escapeHtml(metaParts.join(' ・ '))}</span>`;
+      setTabStatusDot('road', level === 'high' ? 'high' : level === 'mid' ? 'mid' : '');
     }
 
     function renderRoadSection() {
@@ -17755,6 +17871,7 @@
         strip.innerHTML = `<span class="wss-label">🏗️ ${escapeHtml(wxDayNames[r.dayIdx])}の現場</span>${wxBadge(r.status)}<span class="wss-text">${escapeHtml(text + partial)}</span><span class="wss-go">現場へ ›</span>`;
         strip.hidden = false;
       }
+      setTabStatusDot('site', r.status === 'ng' ? 'high' : r.status === 'caution' ? 'mid' : '');
       if (activeTab !== 'site') wxLoadSiteJma().then((ok) => { const x = weatherDataByCity[selectedCityId]; if (ok && x) runRenderStep('現在の天気', () => renderCurrentCard(getSelectedCity(), x, { skipJmaWarning: true })); }).catch(() => {});
     }
 
@@ -23022,7 +23139,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.92';
+    const BOARD_VERSION = 'v22.93';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -23506,8 +23623,18 @@
       window.matchMedia('(max-width: 639px), (max-width: 1024px) and (orientation: portrait)').addEventListener('change', () => setOpen(false));
     })();
 
+    document.getElementById('fontSizeToggleBtn')?.addEventListener('click', toggleFontLarge);
+    document.getElementById('contrastToggleBtn')?.addEventListener('click', toggleOutdoorContrast);
+
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.dataset.tab === activeTab) {
+          if (window.scrollY > 4) {
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          }
+          return;
+        }
         const prevY = window.scrollY;
         if (btn.dataset.tab==='site') wxResetSelection();
         if (btn.dataset.tab==='forecast' && weatherDataByCity[selectedCityId]) renderHourlyStrip(weatherDataByCity[selectedCityId]);
@@ -23809,6 +23936,7 @@
       const order=['forecast',...(boardPrefs.navTabs||NAV_TAB_DEFAULT)];
       document.querySelectorAll('#mainTabsNav .tab-btn').forEach(b=>{const i=order.indexOf(b.dataset.tab);b.style.setProperty('--nav-order',i<0?20:i);});
       updateNavMore();
+      syncNavMoreDot();
     }
     function updateNavMore(){
       const btn=wxEl('navMoreBtn'),label=wxEl('navMoreLabel');
@@ -23832,6 +23960,8 @@
       transfer:'M4 8h13l-3-3M20 16H7l3 3',
       download:'M12 4v11M7 10l5 5 5-5M5 20h14',
       theme:'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z',
+      textsize:'M4 7V5h12v2M10 5v14M7 19h6M16 11h5M18.5 11v8',
+      contrast:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18',
       motion:'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9',
       refresh:'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
       info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 11v6M12 7h.01'
@@ -23864,6 +23994,40 @@
       b.onclick=()=>{fn();setTimeout(sync,50);};
       return b;
     }
+    const UPDATE_DISMISS_KEY='wb_update_dismissed';
+    let lastUpdateCheckAt=0;
+    function compareBoardVersion(a,b){
+      const pa=String(a||'').replace(/^v/i,'').split('.').map(n=>Number(n)||0);
+      const pb=String(b||'').replace(/^v/i,'').split('.').map(n=>Number(n)||0);
+      const len=Math.max(pa.length,pb.length);
+      for(let i=0;i<len;i++){
+        const d=(pa[i]||0)-(pb[i]||0);
+        if(d!==0)return d;
+      }
+      return 0;
+    }
+    function showUpdateToast(nextVer){
+      const el=document.getElementById('updateToast');
+      const txt=document.getElementById('updateToastText');
+      if(!el||!nextVer)return;
+      try{if(localStorage.getItem(UPDATE_DISMISS_KEY)===nextVer)return;}catch(e){}
+      el.dataset.version=nextVer;
+      if(txt)txt.textContent=`新しい版（${nextVer}）が利用できます`;
+      el.hidden=false;
+    }
+    async function checkBoardUpdateBanner(){
+      if(!/^https?:$/i.test(location.protocol))return;
+      if(navigator.onLine===false)return;
+      const now=Date.now();
+      if(lastUpdateCheckAt&&(now-lastUpdateCheckAt)<30*60000)return;
+      lastUpdateCheckAt=now;
+      try{
+        const r=await fetch(`${location.href.split('#')[0].split('?')[0]}?v=${now}`,{cache:'no-store'});
+        if(!r.ok)return;
+        const m=(await r.text()).match(/const BOARD_VERSION = '([^']+)'/);
+        if(m&&compareBoardVersion(m[1],BOARD_VERSION)>0)showUpdateToast(m[1]);
+      }catch(e){}
+    }
     // バージョンの確認：公開中のページを読み直して、新しい版があれば更新を勧める
     function moreVersion(){
       const b=moreItem(`ボード ${BOARD_VERSION}`,'info',()=>{},'','押すと最新版か確かめます');
@@ -23875,9 +24039,7 @@
           const r=await fetch(`${location.href.split('#')[0].split('?')[0]}?v=${Date.now()}`,{cache:'no-store'});
           const m=(await r.text()).match(/const BOARD_VERSION = '([^']+)'/);
           if(!m)throw new Error('no version');
-          const num=v=>v.replace(/^v/,'').split('.').map(Number);
-          const [a1,a2]=num(m[1]),[c1,c2]=num(BOARD_VERSION);
-          if(a1>c1||(a1===c1&&a2>c2)){b.dataset.next='1';sm.textContent=`新しい版 ${m[1]} があります。押すと更新します`;b.classList.add('is-current');}
+          if(compareBoardVersion(m[1],BOARD_VERSION)>0){b.dataset.next='1';sm.textContent=`新しい版 ${m[1]} があります。押すと更新します`;b.classList.add('is-current');}
           else sm.textContent='最新版です';
         }catch(e){sm.textContent='確かめられませんでした（通信を確かめてください）';}
       };
@@ -23888,7 +24050,9 @@
       const tabs=wxEl('moreTabs');
       tabs.replaceChildren(...[...document.querySelectorAll('#mainTabsNav .tab-btn')].filter(b=>!keep.has(b.dataset.tab)).map(b=>{
         const svg=b.querySelector('svg')?.cloneNode(true);
-        return moreItem(b.querySelector('.tab-label-long')?.textContent||b.dataset.tab,svg,()=>b.click(),b.dataset.tab===activeTab?'is-current':'');
+        const item=moreItem(b.querySelector('.tab-label-long')?.textContent||b.dataset.tab,svg,()=>b.click(),b.dataset.tab===activeTab?'is-current':'');
+        if(tabStatusDots[b.dataset.tab])item.dataset.statusDot=tabStatusDots[b.dataset.tab];
+        return item;
       }));
       const click=id=>()=>wxEl(id)?.click();
       const goTab=(t,then)=>()=>{if(activeTab!==t)document.querySelector(`#mainTabsNav .tab-btn[data-tab="${t}"]`)?.click();setTimeout(then,80);};
@@ -23907,6 +24071,8 @@
         moreItem('設定の引継ぎ','transfer',click('openSettingsTransferBtn'),'','書き出し・読み込み'),
         moreItem('ダウンロード','download',click('openDownloadBtn')),
         moreToggle('ダーク表示','theme',()=>document.documentElement.classList.contains('dark'),click('themeToggleBtn')),
+        moreToggle('文字大きめ','textsize',()=>fontLarge,toggleFontLarge,on=>on?'大きめ':'標準'),
+        moreToggle('屋外くっきり','contrast',()=>outdoorContrast,toggleOutdoorContrast),
         moreToggle('背景の動き','motion',()=>/ON/.test(wxEl('sceneMotionLabel')?.textContent||''),click('sceneMotion'),on=>on?'ON':(/端末/.test(wxEl('sceneMotionLabel')?.textContent||'')?'OFF（端末）':'OFF')),
         moreToggle('自動更新','refresh',()=>typeof autoRefreshEnabled!=='undefined'&&autoRefreshEnabled,click('autoRefreshToggleBtn'),on=>on?'ON（15分）':'OFF'),
         moreVersion()
@@ -23924,6 +24090,13 @@
       wxEl('moreNavEditBtn')?.addEventListener('click',openNavTabsEditor);
       wxEl('moreSheetClose').addEventListener('click',()=>wxEl('moreSheet').close());
       wxEl('moreSheet').addEventListener('click',e=>{if(e.target===wxEl('moreSheet'))wxEl('moreSheet').close();});
+      wxEl('updateToastReload')?.addEventListener('click',()=>location.reload());
+      wxEl('updateToastClose')?.addEventListener('click',()=>{
+        const el=document.getElementById('updateToast');
+        if(!el)return;
+        if(el.dataset.version){try{localStorage.setItem(UPDATE_DISMISS_KEY,el.dataset.version);}catch(e){}}
+        el.hidden=true;
+      });
       wxEl('cityLocTile').addEventListener('click',()=>wxEl('useCurrentLocationBtn')?.click());
       applyNavTabs();
       // 初回だけ、ボタンの移動先を知らせる（スマホの通常版のみ）
@@ -23945,6 +24118,7 @@
       setupFreshness();
       setupBoard();
       initTheme();
+      applyDisplayPrefs();
       applySimpleMode(simpleMode, false);
       syncRadarDisplay();
       syncRadarInk();
@@ -23954,10 +24128,22 @@
       syncRadarPinsToggleBtn();
       syncRadarNowBtn();
       resetAutoRefreshTimer();
-      setActiveTab('forecast');
+      const validTabs = ['forecast', 'wxmap', 'observations', 'history', 'moon', 'quake', 'road', 'site'];
+      const initialTab = (!simpleMode && urlTabParam && validTabs.includes(urlTabParam))
+        ? urlTabParam
+        : (!simpleMode && urlActionParam === 'ky' ? 'site' : 'forecast');
+      setActiveTab(initialTab);
       setupMobileNav();
-      loadAllWeather(false);
+      Promise.resolve(loadAllWeather(false)).finally(() => {
+        if (!simpleMode && urlActionParam === 'ky') {
+          setTimeout(() => wxEl('siteKyBtn')?.click(), 100);
+        }
+      });
       shareFromHash(); // 現場のリンクで開かれたとき（天気タブに切り替わったあとで見る）
+      setTimeout(checkBoardUpdateBanner, 5000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkBoardUpdateBanner();
+      });
     });
 
     /* ===== 通知・観測の記録（v22.34）=====
