@@ -31,6 +31,10 @@ def static_checks():
         size = 'x'.join(str(int.from_bytes(data[i:i+4], 'big')) for i in (16,20))
         check(data[:8] == b'\x89PNG\r\n\x1a\n' and size == icon['sizes'], name)
         FILES.append(name)
+    shortcuts = manifest.get('shortcuts')
+    check(isinstance(shortcuts, list) and len(shortcuts) >= 1, 'manifest shortcuts がありません')
+    for sc in shortcuts:
+        check(bool(sc.get('name')) and str(sc.get('url', '')).startswith('./'), f'shortcut が不正です: {sc}')
     for name in FILES:
         check((ROOT / name).stat().st_size > 0, name)
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
@@ -1979,6 +1983,73 @@ def test_other_tabs(page,width):
     print(f'{width}px other 5 tabs (road/wxmap/obs/history/moon) and v22.92 nav OK',flush=True)
 
 
+def test_global_ux(page,width):
+    from playwright.sync_api import expect
+    q=page.locator
+    # 1. タブ異常・注意ドットバッジ
+    page.evaluate("""() => {
+      setTabStatusDot('forecast', 'high');
+      setTabStatusDot('site', 'mid');
+      setTabStatusDot('wxmap', 'high');
+    }""")
+    check(q('#mainTabsNav .tab-btn[data-tab="forecast"]').get_attribute('data-status-dot') == 'high', 'forecast high dot')
+    check(q('#mainTabsNav .tab-btn[data-tab="site"]').get_attribute('data-status-dot') == 'mid', 'site mid dot')
+    check(q('#mainTabsNav .tab-btn[data-tab="wxmap"]').get_attribute('data-status-dot') == 'high', 'wxmap high dot')
+    if width == 390:
+        check(q('#navMoreBtn').get_attribute('data-status-dot') == 'high', 'more btn reflects hidden wxmap dot')
+        q('#navMoreBtn').click()
+        expect(q('#moreSheet')).to_be_visible()
+        check(q('#moreTabs button', has_text='天気図').first.get_attribute('data-status-dot') == 'high', 'moreTabs item shows dot')
+        q('#moreSheetClose').click()
+        expect(q('#moreSheet')).to_be_hidden()
+    page.evaluate("() => { ['forecast','site','wxmap','quake','road'].forEach(t => setTabStatusDot(t, '')); }")
+    check(q('#mainTabsNav .tab-btn[data-status-dot]').count() == 0, 'dots cleared')
+    check(q('#navMoreBtn').get_attribute('data-status-dot') is None, 'more dot cleared')
+
+    # 2. アクティブタブ再タップで先頭へ戻る
+    page.evaluate("window.scrollTo(0, 450)")
+    check(page.evaluate("window.scrollY > 100"), 'scrolled down before re-tap')
+    q('#mainTabsNav .tab-btn[data-tab="forecast"]').click()
+    page.wait_for_function("() => window.scrollY < 40")
+
+    # 3. バージョン比較 & 自動更新お知らせバー
+    cmp_ok = page.evaluate("""() => (
+      compareBoardVersion('v22.94', 'v22.93') > 0 &&
+      compareBoardVersion('v23.0', 'v22.99') > 0 &&
+      compareBoardVersion('v22.93', 'v22.93') === 0 &&
+      compareBoardVersion('v22.92', 'v22.93') < 0
+    )""")
+    check(cmp_ok, 'compareBoardVersion ordering')
+    page.evaluate("() => { localStorage.removeItem('wb_update_dismissed'); showUpdateToast('v99.9'); }")
+    expect(q('#updateToast')).to_be_visible()
+    expect(q('#updateToastText')).to_contain_text('v99.9')
+    q('#updateToastClose').click()
+    expect(q('#updateToast')).to_be_hidden()
+    check(page.evaluate("localStorage.getItem('wb_update_dismissed') === 'v99.9'"), 'dismissed version saved')
+    page.evaluate("showUpdateToast('v99.9')")
+    expect(q('#updateToast')).to_be_hidden()
+    page.evaluate("localStorage.removeItem('wb_update_dismissed')")
+
+    # 4. 文字大きめ & 屋外くっきり表示
+    page.evaluate("() => { fontLarge = false; outdoorContrast = false; applyDisplayPrefs(); toggleFontLarge(); toggleOutdoorContrast(); }")
+    check(page.evaluate("document.documentElement.classList.contains('font-lg')"), 'font-lg applied')
+    check(page.evaluate("document.documentElement.classList.contains('outdoor-contrast')"), 'outdoor-contrast applied')
+    if width == 390:
+        q('#navMoreBtn').click()
+        expect(q('#moreSheet')).to_be_visible()
+        expect(q('#moreSettings button', has_text='文字大きめ')).to_be_visible()
+        expect(q('#moreSettings button', has_text='屋外くっきり')).to_be_visible()
+        q('#moreSheetClose').click()
+        page.set_viewport_size({'width':320,'height':720})
+        check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), '320px font-lg/contrast overflow')
+        page.set_viewport_size({'width':390,'height':844})
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{width}px font-lg/contrast overflow')
+    page.evaluate("() => { toggleFontLarge(); toggleOutdoorContrast(); }")
+    check(not page.evaluate("document.documentElement.classList.contains('font-lg')"), 'font-lg removed')
+    check(not page.evaluate("document.documentElement.classList.contains('outdoor-contrast')"), 'outdoor-contrast removed')
+    print(f'{width}px global UX (status dots, re-tap top, update toast, font-lg/contrast) OK',flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     assets=leaflet_assets()
@@ -2010,6 +2081,7 @@ def smoke(version):
             test_forecast(page,w)
             test_forecast_ux(page,w)
             test_other_tabs(page,w)
+            test_global_ux(page,w)
             test_city_scenes(page,w)
             test_gallery(page,w)
             test_board_layout(page,w)
