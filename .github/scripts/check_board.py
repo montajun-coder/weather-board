@@ -1734,13 +1734,15 @@ def test_forecast_ux(page,width):
     expect(q('#wxSkyRainChip')).to_be_visible()
     expect(q('#wxSkyRainChip')).to_contain_text('07:35ごろから降水')
     # 今日の注意（#todayAlerts）：警戒項目クリックで折りたたみカードを開き、注意なし時は data-calm="true"
-    page.evaluate("""() => {
+    was_folded = page.evaluate("""() => {
       const c=wxEl('conditionDetailCard');
-      if(c && !c.classList.contains('is-folded')){
+      const was=c ? c.classList.contains('is-folded') : true;
+      if(c && !was){
         const b=c.querySelector(':scope .card-fold-btn');
         if(b) b.click();
       }
       renderTodayAlerts({ice:{level:'high',text:'テスト凍結',src:'モデル'},pressure:{level:'low'},nightSnow:{level:'low',cm:0}},2,0);
+      return was;
     }""")
     check(q('#todayAlerts').get_attribute('data-calm') is None,'active alert not calm')
     if width==390:
@@ -1755,11 +1757,16 @@ def test_forecast_ux(page,width):
     expect(q('#detailPressure')).to_be_visible()
     q('#condExtraDetails > summary').click()
     # クリーンアップ：平常状態へ戻す
-    page.evaluate("""() => {
+    page.evaluate("""was => {
+      const c=wxEl('conditionDetailCard');
+      if(was && c && !c.classList.contains('is-folded')){
+        const b=c.querySelector(':scope .card-fold-btn');
+        if(b) b.click();
+      }
       wxNowValues(weatherDataByCity[selectedCityId], 5.0, 70, null, 0, 7.0);
       syncSkyRainChip(null);
       renderTodayAlerts({ice:{level:'low'},pressure:{level:'low'},nightSnow:{level:'low',cm:0}},2,0);
-    }""")
+    }""", was_folded)
     expect(q('#wxNowGust')).to_be_hidden()
     expect(q('#wxSkyRainChip')).to_be_hidden()
     expect(q('#todayAlerts')).to_have_attribute('data-calm','true')
@@ -1797,6 +1804,7 @@ def smoke(version):
             page.reload()
             check(page.evaluate("document.documentElement.classList.contains('dark')") != before, 'テーマ保存')
             test_forecast(page,w)
+            test_forecast_ux(page,w)
             test_city_scenes(page,w)
             test_gallery(page,w)
             test_board_layout(page,w)
@@ -1808,7 +1816,6 @@ def smoke(version):
             test_radar(page,w,assets)
             test_places(page,w,assets)
             test_quake(page,w)
-            test_forecast_ux(page,w)
             check(not errors, str(errors))
             print(f'{w}x{h} OK', flush=True)
             ctx.close()
