@@ -4217,7 +4217,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.85 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.86 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -12729,6 +12729,7 @@
         roadLiveCameras,
         workThresholds,
         siteCriteria,
+        siteWorks,
         siteLog
       };
     }
@@ -12864,6 +12865,18 @@
         if (parsed.siteCriteria && typeof parsed.siteCriteria === 'object') {
           siteCriteria = sanitizeSiteCriteria(parsed.siteCriteria);
           saveSiteCriteria();
+        }
+        if (parsed.siteWorks && typeof parsed.siteWorks === 'object' && !Array.isArray(parsed.siteWorks)) {
+          const validSiteIds = new Set(validCities.filter((c) => c.kind === 'site').map((c) => c.id));
+          const allowedWorks = Object.keys(KY_WORKS);
+          const nextWorks = {};
+          for (const [id, list] of Object.entries(parsed.siteWorks)) {
+            if (validSiteIds.has(id) && Array.isArray(list)) {
+              nextWorks[id] = allowedWorks.filter((k) => list.includes(k));
+            }
+          }
+          siteWorks = nextWorks;
+          try { localStorage.setItem(SITE_WORKS_KEY, JSON.stringify(siteWorks)); } catch (e) { /* noop */ }
         }
         if (parsed.theme === 'dark' || parsed.theme === 'light') {
           applyTheme(parsed.theme);
@@ -15183,11 +15196,14 @@
     // 雷は数値の定めがないため「雷の予想・雷注意報で中止検討」、暑さは熱中症対策の対象（気温31℃以上）を注意にする
     const WX_STORM_GUST = 30;
     // 日の出・日没・市民薄明（現地の時刻を小数の時で返す）
-    function wxSunFor(dateStr) {
+    function wxSunFor(dateStr, data = null) {
       const city = getSelectedCity();
       if (!city || typeof SunCalc === 'undefined' || !dateStr) return null;
-      const t = SunCalc.getSunTimes(new Date(`${dateStr}T12:00:00`), city.lat, city.lon);
-      const h = (d) => d instanceof Date && !isNaN(d) ? ((d.getTime() / 3600e3 + 9) % 24 + 24) % 24 : null;
+      const [y, m, d] = String(dateStr).split('-').map(Number);
+      if (!y || !m || !d) return null;
+      const t = SunCalc.getSunTimes(new Date(y, m - 1, d, 12, 0, 0), city.lat, city.lon);
+      const offH = (wxValue(data?.utc_offset_seconds) ?? 9 * 3600) / 3600;
+      const h = (dt) => dt instanceof Date && !isNaN(dt) ? ((dt.getTime() / 3600e3 + offH) % 24 + 24) % 24 : null;
       return { rise: h(t.sunrise), set: h(t.sunset), dawn: h(t.dawn), dusk: h(t.dusk) };
     }
     function wxHm(h) { if (h === null || h === undefined) return '—'; const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; }
@@ -15585,7 +15601,7 @@
       const missing = new Set();
       const summer = wxWbgtSeason(data, dateStr);
       result.summer = summer;
-      const sun = wxSunFor(dateStr);
+      const sun = wxSunFor(dateStr, data);
       result.sun = sun;
       const city = getSelectedCity();
       const jt = wxJmaDayTemp(city, data, dateStr), jThunder = wxJmaThunder(city, dateStr);
@@ -20867,17 +20883,17 @@
         const mark=w.kind==='手動'?' ✎':w.kind==='要確認'&&w.text!=='要確認'?' 要確認':w.diff?' ！':w.far?' ◇':'';
         return '<tr><th class="'+tone(i)+'" scope="row">'+(i+1)+'（'+pbWeek(d)+'）</th><td>'+pbIcon(w.main,19)+escapeHtml(w.text||'—')+'<small>'+mark+'</small></td>'+(src.site?'<td style="text-align:left">'+escapeHtml(pbActText(log,d)||'—')+'</td>':'')+cells+(wb?(v=>'<td>'+(v?v.max.toFixed(1)+'<small> '+v.at+'時</small>':'—')+'</td><td>'+(v?v.h28:'—')+'</td>')(rows[i]?pbWbDay(wb,d,src):null):'')+'</tr>';
       }).join('')+'</tbody></table>';
-      const w=items[dates.indexOf(pbFocus)],raw=mode==='raw';
-      wxEl('pbSelection').innerHTML='<b>'+pbFocus+'（'+pbWeek(pbFocus)+'）</b>　'+pbIcon(w.main)+escapeHtml(w.text||'—')+' <small>'+w.kind+'</small>';
-      wxEl('pbReason').textContent=w.why+(src.site&&pbActText(log,pbFocus,true)?'　／　記録：'+pbActText(log,pbFocus,true):'');
-      wxEl('pbEditor').hidden=raw;
-      wxEl('pbRawHint').hidden=!raw;
+      const w=pbFocus?items[dates.indexOf(pbFocus)]:null,raw=mode==='raw';
+      wxEl('pbSelection').innerHTML=w?'<b>'+pbFocus+'（'+pbWeek(pbFocus)+'）</b>　'+pbIcon(w.main)+escapeHtml(w.text||'—')+' <small>'+w.kind+'</small>':'';
+      wxEl('pbReason').textContent=w?w.why+(src.site&&pbActText(log,pbFocus,true)?'　／　記録：'+pbActText(log,pbFocus,true):''):'';
+      wxEl('pbEditor').hidden=raw||!w;
+      wxEl('pbRawHint').hidden=!raw||!w;
       wxEl('pbEditStatus').textContent='';
-      const current=pbManual(src,pbFocus);
+      const current=pbFocus?pbManual(src,pbFocus):'';
       wxEl('pbUndo').disabled=!current;
       wxEl('pbFree').value=current&&!Object.hasOwn(pbTypes,current)?current:'';
       for(const b of wxEl('pbEditor').querySelectorAll('[data-weather]'))b.setAttribute('aria-pressed',String(current===b.dataset.weather));
-      const row=src.rows[pbFocus];
+      const row=pbFocus?src.rows[pbFocus]:null;
       wxEl('pbOriginal').innerHTML=row?'<dl>'+pbKeys.map(f=>{
         const c=row[f],v=c?.value??'—';
         return '<div><dt>'+pbFields[f][0]+'</dt><dd>'+escapeHtml(v)+(Number.isFinite(c?.num)&&v!=='--'?' '+pbFields[f][1]:'')+(c?.note?' <small>'+escapeHtml(c.note)+'</small>':'')+'</dd></div>';
@@ -21519,7 +21535,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.85';
+    const BOARD_VERSION = 'v22.86';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;

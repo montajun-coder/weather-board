@@ -552,9 +552,10 @@ async function sitePlan(lat, lon, th, wbgt = null, rules = [], place = null) {
   const at = (hh) => idx.get(`${day}T${String(hh).padStart(2, "0")}:00`);
   const val = (arr, i) => { const v = Number(arr?.[i]); return i === undefined || !Number.isFinite(v) ? null : v; };
   const jma = place ? await siteJma(place, day, j.elevation, th.workEnd).catch(() => null) : null;
+  const dayAfter = jstParts(Date.now() + 2 * 86400e3).day;
   const slots = [];
   for (let hh = th.workStart; hh < th.workEnd; hh++) {
-    const i = at(hh), e = at(hh + 1) ?? idx.get(`${jstParts(Date.now() + 2 * 86400e3).day}T00:00`);
+    const i = at(hh), e = hh === 23 ? (at(24) ?? idx.get(`${dayAfter}T00:00`)) : at(hh + 1);
     const s = { hh, temp: val(h.temperature_2m, i), wind: val(h.wind_speed_10m, i), gust: val(h.wind_gusts_10m, e), rain: val(h.rain, e), code: val(h.weather_code, e),
       rh: val(h.relative_humidity_2m, i), sr: val(h.shortwave_radiation, e) };
     const tModel = s.temp, tj = jma?.at(hh) ?? null; // 暑さ指数の推定は、湿度と組になるモデルの気温で計算する
