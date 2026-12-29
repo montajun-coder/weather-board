@@ -1083,6 +1083,12 @@
     #moreSheet h2 {font-size:17px;font-weight:700}
     #moreSheet .ms-head button {width:44px;height:44px;border-radius:12px;font-size:18px}
     #moreSheet .ms-cap {font-size:12px;font-weight:700;color:var(--sea);margin:10px 2px 6px;letter-spacing:.04em}
+    #moreSheet .ms-cap-row {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 6px}
+    #moreSheet .ms-cap-row .ms-cap {margin:0}
+    #moreSheet .ms-cap-btn {display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:9999px;font-size:11.5px;font-weight:650;color:var(--sea);background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+    #moreSheet .ms-cap-btn:hover {background:rgba(14,165,233,0.12)}
+    .wx-inline-jump {display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 10px;border-radius:8px;font-size:11.5px;font-weight:650;color:var(--sea);background:var(--soft);border:1px solid var(--line);transition:background-color .15s}
+    .wx-inline-jump:hover {background:rgba(14,165,233,0.12)}
     #moreSheet .ms-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     #moreSheet .ms-grid button {display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px;font-weight:650;text-align:left;line-height:1.3}
     #moreSheet .ms-grid button.is-current {border-color:#0284c7;box-shadow:inset 0 0 0 1px #0284c7}
@@ -2634,7 +2640,7 @@
     #registeredCityList p.text-xs {white-space:normal}
     /* 指で押す端末では、小さいボタンの高さを36px以上にする */
     @media (max-width:767px),(pointer:coarse) {
-      #tab-wxmap button,#tab-wxmap a.px-2\.5,#radarCard a.px-2\.5,#tab-observations button.px-3,#tab-history button,#tab-history select,#tab-moon #moonPrevMonth,#moonTodayBtn,#moonNextMonth,.quake-mode-btn,.qfilter-btn,#quakeMapDetailBtn,#quakeRefreshBtn,.detail-quake-btn,#quakeLatestMapBtn,#quakeLatestDetailBtn,.quake-modal-mode-btn,#wxSkyRainChip,#wxSiteStrip,#todayAlerts button.ta-item,.r-ext-links a,#wxmapZoomBtn,#wxmapZoomClose,.obs-tool-btn,#obsCopyTsvBtn,#histCopyBtn,.road-sub-links a,#reportDayToday,#reportDayYesterday,#currentMoonChip,#currentRoadChip,#linksChips button,.wx-th-link,#cityManagerClose,#settingsTransferClose,#downloadClose,#resetCitiesBtn,#registeredCityList button,#pbLink {min-height:36px}
+      #tab-wxmap button,#tab-wxmap a.px-2\.5,#radarCard a.px-2\.5,#tab-observations button.px-3,#tab-history button,#tab-history select,#tab-moon #moonPrevMonth,#moonTodayBtn,#moonNextMonth,.quake-mode-btn,.qfilter-btn,#quakeMapDetailBtn,#quakeRefreshBtn,.detail-quake-btn,#quakeLatestMapBtn,#quakeLatestDetailBtn,.quake-modal-mode-btn,#wxSkyRainChip,#wxSiteStrip,#todayAlerts button.ta-item,.r-ext-links a,#wxmapZoomBtn,#wxmapZoomClose,.obs-tool-btn,#obsCopyTsvBtn,#histCopyBtn,.road-sub-links a,#radarWxmapBtn,#condWxmapBtn,#moreNavEditBtn,#reportDayToday,#reportDayYesterday,#currentMoonChip,#currentRoadChip,#linksChips button,.wx-th-link,#cityManagerClose,#settingsTransferClose,#downloadClose,#resetCitiesBtn,#registeredCityList button,#pbLink {min-height:36px}
       #tab-wxmap button,#registeredCityList button,#cityManagerClose,#settingsTransferClose,#downloadClose {min-width:36px}
       #tab-wxmap a.px-2\.5,#radarCard a.px-2\.5,#pbLink {display:inline-flex;align-items:center}
       .note-summary,#histTenYearSummary,#wxDayChecksSum,#tab-site summary.text-xs,#pbPlace > summary,#pbManage > summary,#pbHelp > summary {padding-top:8px!important;padding-bottom:8px!important}
@@ -2704,7 +2710,8 @@
   </dialog>
   <dialog id="moreSheet" aria-labelledby="moreSheetTitle">
     <div class="ms-head"><h2 id="moreSheetTitle">その他</h2><button type="button" id="moreSheetClose" aria-label="閉じる">✕</button></div>
-    <p class="ms-cap">画面</p><div class="ms-grid" id="moreTabs"></div>
+    <div class="ms-cap-row"><p class="ms-cap">画面</p><button type="button" id="moreNavEditBtn" class="ms-cap-btn">📌 下のバーを変更</button></div>
+    <div class="ms-grid" id="moreTabs"></div>
     <p class="ms-cap">便利機能</p><div class="ms-grid" id="moreTools"></div>
     <p class="ms-cap">設定</p><div class="ms-grid" id="moreSettings"></div>
   </dialog>
@@ -3533,6 +3540,7 @@
         </div>
 
         <div class="r-ext-links">
+          <button type="button" id="radarWxmapBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-900/40 text-sky-700 dark:text-sky-200 border border-sky-200/80 dark:border-sky-700/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition">🗺 天気図・概況 →</button>
           <span class="r-ext-cap">外部サイト</span>
           <a href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener noreferrer"
             title="気象庁のナウキャスト（雨雲の動き）を開きます" aria-label="気象庁 ナウキャストを開く"
@@ -3625,6 +3633,7 @@
               <span id="condPressureBadge" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">--</span>
             </div>
             <p id="condPressureText" class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">--</p>
+            <button type="button" id="condWxmapBtn" class="wx-inline-jump">🗺 天気図・気圧配置を見る →</button>
           </div>
         </div>
 
@@ -4799,7 +4808,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.91 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.92 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -5167,7 +5176,9 @@
     const boardFolds=['snowStrip','snowPlan','wxBrief','wxToday','wxTomorrow','radarSettings'];
     // スマホの下のナビ：天気と「その他」は固定、間の3つを選べる
     const NAV_TAB_CHOICES=['wxmap','observations','history','moon','quake','road','site'];
-    const NAV_TAB_DEFAULT=['wxmap','quake','road'];
+    const NAV_TAB_PREV_DEFAULT=['wxmap','quake','road'];
+    const NAV_TAB_DEFAULT=['site','quake','road'];
+    const NAV_TABS_V=2;
     function boardPreferences(input={}){
       const keys=Object.keys(boardCards);
       const valid=(list,allowed)=>Array.isArray(list)?Array.from(new Set(list.filter(k=>allowed.includes(k)))):[];
@@ -5178,7 +5189,14 @@
         order:fresh?[...keys]:[...new Set([...valid(input?.order,keys),...keys])],
         hidden:valid(input?.hidden,keys),
         season:['auto','winter','warm'].includes(input?.season)?input.season:'auto',
-        navTabs:(()=>{const v=valid(input?.navTabs,NAV_TAB_CHOICES);return v.length===3?v:[...NAV_TAB_DEFAULT];})(),
+        navTabsV:NAV_TABS_V,
+        navTabs:(()=>{
+          const v=valid(input?.navTabs,NAV_TAB_CHOICES);
+          if(v.length!==3)return [...NAV_TAB_DEFAULT];
+          const isPrevDef=v.every((t,i)=>t===NAV_TAB_PREV_DEFAULT[i]);
+          if(input?.navTabsV!==NAV_TABS_V&&isPrevDef)return [...NAV_TAB_DEFAULT];
+          return v;
+        })(),
         pinned:valid(input?.pinned,cities.map(c=>c.id)),
         expanded:valid(input?.expanded,boardFolds)
       };
@@ -7110,6 +7128,7 @@
         boardPrefs.hidden=draft.hidden;
         const seasonChanged=boardPrefs.season!==draft.season;
         boardPrefs.season=draft.season;
+        boardPrefs.navTabsV=NAV_TABS_V;
         boardPrefs.navTabs=[...draft.navTabs];
         saveUiState();
         applyNavTabs();
@@ -22743,6 +22762,8 @@
     /* ===== イベント登録 ===== */
     document.getElementById('currentMoonChip').addEventListener('click', () => setActiveTab('moon'));
     document.getElementById('currentRoadChip').addEventListener('click', () => setActiveTab('road'));
+    document.getElementById('radarWxmapBtn')?.addEventListener('click', () => setActiveTab('wxmap'));
+    document.getElementById('condWxmapBtn')?.addEventListener('click', () => setActiveTab('wxmap'));
     document.getElementById('roadLiveForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const titleInput = document.getElementById('roadLiveTitleInput');
@@ -23001,7 +23022,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.91';
+    const BOARD_VERSION = 'v22.92';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -23881,7 +23902,7 @@
       );
       wxEl('moreSettings').replaceChildren(
         moreItem('天気の表示設定','sliders',click('boardSettings'),'','カードの並び・季節'),
-        moreItem('下のナビの画面','nav',()=>{wxEl('boardSettings')?.click();setTimeout(()=>{const n=wxEl('bmNav0');if(n){n.scrollIntoView({block:'center'});n.focus({preventScroll:true});}},150);},'','3つまで選べます'),
+        moreItem('下のナビの画面','nav',openNavTabsEditor,'','3つまで選べます'),
         moreItem('都市・現場の登録','city',click('openCityManagerBtn'),'','追加・削除'),
         moreItem('設定の引継ぎ','transfer',click('openSettingsTransferBtn'),'','書き出し・読み込み'),
         moreItem('ダウンロード','download',click('openDownloadBtn')),
@@ -23893,8 +23914,14 @@
       const d=wxEl('moreSheet');
       if(!d.open)d.showModal();
     }
+    function openNavTabsEditor(){
+      wxEl('moreSheet')?.close();
+      wxEl('boardSettings')?.click();
+      setTimeout(()=>{const n=wxEl('bmNav0');if(n){n.scrollIntoView({block:'center'});n.focus({preventScroll:true});}},150);
+    }
     function setupMobileNav(){
       wxEl('navMoreBtn').addEventListener('click',openMoreSheet);
+      wxEl('moreNavEditBtn')?.addEventListener('click',openNavTabsEditor);
       wxEl('moreSheetClose').addEventListener('click',()=>wxEl('moreSheet').close());
       wxEl('moreSheet').addEventListener('click',e=>{if(e.target===wxEl('moreSheet'))wxEl('moreSheet').close();});
       wxEl('cityLocTile').addEventListener('click',()=>wxEl('useCurrentLocationBtn')?.click());

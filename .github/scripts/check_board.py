@@ -1926,7 +1926,57 @@ def test_other_tabs(page,width):
 
     page.evaluate("setActiveTab('forecast')")
     expect(q('#tab-forecast')).to_be_visible()
-    print(f'{width}px other 5 tabs (road/wxmap/obs/history/moon) OK',flush=True)
+
+    # 6. モバイル下部ナビ既定（現場）・移行・天気図導線（v22.92）
+    nav_check = page.evaluate("""() => ({
+      def: NAV_TAB_DEFAULT,
+      migrated: boardPreferences({layoutV:2, navTabs:['wxmap','quake','road']}).navTabs,
+      custom: boardPreferences({layoutV:2, navTabs:['wxmap','observations','quake']}).navTabs,
+      pinnedOld: boardPreferences({layoutV:2, navTabsV:2, navTabs:['wxmap','quake','road']}).navTabs
+    })""")
+    check(nav_check['def'] == ['site','quake','road'], f"NAV_TAB_DEFAULT mismatch: {nav_check['def']}")
+    check(nav_check['migrated'] == ['site','quake','road'], f"migration failed: {nav_check['migrated']}")
+    check(nav_check['custom'] == ['wxmap','observations','quake'], f"custom nav overwritten: {nav_check['custom']}")
+    check(nav_check['pinnedOld'] == ['wxmap','quake','road'], f"explicit old default overwritten: {nav_check['pinnedOld']}")
+    if width == 390:
+        expect(q('#mainTabsNav .tab-btn[data-tab="site"]')).to_be_visible()
+        check(q('#mainTabsNav .tab-btn[data-tab="wxmap"]').get_attribute('data-nav-hide') == 'true', 'wxmap moved to moreSheet on mobile default')
+        q('#navMoreBtn').click()
+        expect(q('#moreSheet')).to_be_visible()
+        expect(q('#moreTabs button').first).to_contain_text('天気図')
+        expect(q('#moreNavEditBtn')).to_be_visible()
+        q('#moreNavEditBtn').click()
+        expect(q('#boardMenu')).to_be_visible()
+        expect(q('#bmNav0')).to_be_visible()
+        q('#bmClose').click()
+        expect(q('#boardMenu')).to_be_hidden()
+    # 天気タブ内の天気図ショートカット（レーダー下部・気圧アラート）
+    check(q('#radarCard .r-ext-links a').count() == 3, 'radar external link count preserved')
+    q('#radarWxmapBtn').scroll_into_view_if_needed()
+    q('#radarWxmapBtn').click()
+    expect(q('#tab-wxmap')).to_be_visible()
+    page.evaluate("setActiveTab('forecast')")
+    expect(q('#tab-forecast')).to_be_visible()
+    was_cond_folded = page.evaluate("""() => {
+      const c = wxEl('conditionDetailCard');
+      const was = c ? c.classList.contains('is-folded') : false;
+      if (was) { const b = c.querySelector(':scope .card-fold-btn'); if (b) b.click(); }
+      return was;
+    }""")
+    q('#condWxmapBtn').scroll_into_view_if_needed()
+    q('#condWxmapBtn').click()
+    expect(q('#tab-wxmap')).to_be_visible()
+    page.evaluate("""was => {
+      setActiveTab('forecast');
+      const c = wxEl('conditionDetailCard');
+      if (was && c && !c.classList.contains('is-folded')) {
+        const b = c.querySelector(':scope .card-fold-btn');
+        if (b) b.click();
+      }
+    }""", was_cond_folded)
+    expect(q('#tab-forecast')).to_be_visible()
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{width}px nav/wxmap jump overflow')
+    print(f'{width}px other 5 tabs (road/wxmap/obs/history/moon) and v22.92 nav OK',flush=True)
 
 
 def smoke(version):
