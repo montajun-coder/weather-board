@@ -18462,7 +18462,8 @@
           ${wxCheckTable(checks)}
           <p class="wx-check-foot">${escapeHtml(wxThresholdOrigin(th))}。<button type="button" class="wx-th-link">基準を変える</button><button type="button" class="wx-th-link wx-th-all" aria-expanded="false">基準の一覧</button></p>
           ${s.wbgtSrc ? `<p class="wx-check-foot">${wxWbgtCredit(s.wbgtSrc)}</p>` : ''}</details>`;
-        detail.querySelector('.wx-hour-more').addEventListener('toggle', (e) => wxHourOpen(e.currentTarget.open));
+        // toggle は遅れて届き、その間に描き直すと閉じてしまうので、押した瞬間に覚える
+        detail.querySelector('.wx-hour-more > summary').addEventListener('click', (e) => wxHourOpen(!e.currentTarget.parentNode.open));
         detail.querySelector('.wx-th-link').addEventListener('click', wxOpenThresholds);
         detail.querySelector('.wx-th-all').addEventListener('click', (e) => wxShowThresholdList(e.currentTarget));
       }

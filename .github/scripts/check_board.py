@@ -2088,9 +2088,8 @@ def test_site_judgement(page,width):
     q('#siteToday [data-act="quick"][data-v="work"]').click()
     check(page.evaluate("siteLog.site_check1.days[slogToday()].act")=='work', 'today record')
     expect(q('#siteToday [data-act="quick"][data-v="work"]')).to_have_attribute('aria-pressed','true')
-    q('#wxHourDetail .wx-hour-more > summary').click()
-    expect(q('#wxHourDetail .wx-check')).to_be_visible()
-    page.evaluate("renderTimeline(weatherDataByCity[selectedCityId])")
+    # 押した直後に描き直しても、開いたまま
+    page.evaluate("() => { document.querySelector('#wxHourDetail .wx-hour-more > summary').click(); renderTimeline(weatherDataByCity[selectedCityId]); }")
     expect(q('#wxHourDetail .wx-check')).to_be_visible()
     # 地震後の点検は、登録した現場の市町村名で突き合わせる
     page.evaluate("""() => {
