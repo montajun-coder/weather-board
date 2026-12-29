@@ -1136,7 +1136,7 @@
     /* 現場：作業しやすい時間帯・連絡文（v22.39） */
     #siteBestWindow {margin-top:4px;font-weight:600;color:var(--sea)}
     .site-draft-row {display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
-    #siteDraftBtn,#siteKyBtn,#siteDraftCopy {min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:650;font-size:14px;color:var(--ink)}
+    #siteDraftBtn,#siteKyBtn,#siteEvidenceBtn,#siteDraftCopy {min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:650;font-size:14px;color:var(--ink)}
     #siteDraft {margin-top:8px;display:flex;flex-direction:column;gap:8px}
     #siteDraft[hidden] {display:none}
     #siteDraft label {display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
@@ -3948,7 +3948,7 @@
           <div id="wxTrack" class="wx-track" role="group" aria-label="時間を選択"></div>
           <div id="wxHourDetail" aria-live="polite"></div>
           <p class="wx-note">○ 基準内　△ 注意　× 中止検討　？ 判定不能　－ 参考（判定に使わない）。基準の出どころ：法令／通達／指針／ボード独自（法令に数値がないもの）／自分で設定</p>
-          <div class="site-draft-row"><button type="button" id="siteDraftBtn" aria-controls="siteDraft">📋 連絡文を作る</button><button type="button" id="siteKyBtn" aria-haspopup="dialog">🦺 KY用の1枚</button></div>
+          <div class="site-draft-row"><button type="button" id="siteDraftBtn" aria-controls="siteDraft">📋 連絡文を作る</button><button type="button" id="siteKyBtn" aria-haspopup="dialog">🦺 KY用の1枚</button><button type="button" id="siteEvidenceBtn" aria-haspopup="dialog">📄 根拠1枚シート</button></div>
           <div id="siteDraft" hidden>
             <label>現場名（この端末の中だけで使います）<input type="text" id="siteDraftPlace" maxlength="40" placeholder="例：〇〇地区 B-1"></label>
             <textarea id="siteDraftText" rows="7" aria-label="連絡文の下書き"></textarea>
@@ -4255,7 +4255,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.87 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.88 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -17661,6 +17661,16 @@
         try { await navigator.clipboard.writeText(last.text); flash('コピーしました'); } catch (e) { flash('コピーできませんでした'); }
       });
       wxEl('slogSheetShare').addEventListener('click', () => { if (last) navigator.share?.({ title: last.title, text: last.text }).catch(() => {}); });
+      wxEl('siteEvidenceBtn')?.addEventListener('click', () => {
+        const city = getSelectedCity();
+        if (city && siteLog[city.id]) { openSlogSheet(); return; }
+        const card = wxEl('siteLogCard');
+        if (card) {
+          card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          const inp = wxEl('slogStart');
+          if (inp) setTimeout(() => inp.focus({ preventScroll: true }), 350);
+        }
+      });
     })();
     (function wxDraftSetup() {
       const KEY = 'wb_site_draft_place_v1';
@@ -21757,7 +21767,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.87';
+    const BOARD_VERSION = 'v22.88';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
