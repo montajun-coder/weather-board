@@ -34,6 +34,12 @@ export class Store extends DurableObject {
   async del(key) { await this.ctx.storage.delete(key); return true; }
   async list(prefix, limit = 500) { return Object.fromEntries(await this.ctx.storage.list({ prefix, limit })); }
   async getMany(keys) { return Object.fromEntries(await this.ctx.storage.get(keys)); }
+  async patchSub(key, expectedUpdated, patch) {
+    const cur = await this.ctx.storage.get(key);
+    if (!cur || (expectedUpdated != null && cur.updated !== expectedUpdated)) return false;
+    await this.ctx.storage.put(key, { ...cur, ...patch });
+    return true;
+  }
 }
 const store = (env) => env.STORE.get(env.STORE.idFromName("main"));
 
@@ -97,16 +103,14 @@ async function vapidHeader(endpoint, keys) {
 //   RESEND_KEY と MAIL_TO（Resend の API キーと宛先。MAIL_FROM を省くと Resend の試験用の差出人で自分宛てにだけ送れる）
 // 端末が何台あっても同じ内容が重ならないよう、「転送もする」をオンにした端末の通知だけを転送する。
 // Slack・Google Chat の URL は、ボードの通知設定から端末ごとに登録することもできる（裏方の保管庫に保存。リポジトリには残らない）
-let ENV = {};
-let LAST_RELAY = null;
 const SLACK_RE = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_\/-]{10,200}$/;
 const GCHAT_RE = /^https:\/\/chat\.googleapis\.com\/v1\/spaces\/[A-Za-z0-9_-]+\/messages\?[A-Za-z0-9_=&%.-]{10,400}$/;
 function cleanRelayUrls(u) {
   u = u || {};
   return { slack: SLACK_RE.test(String(u.slack || "")) ? String(u.slack) : "", gchat: GCHAT_RE.test(String(u.gchat || "")) ? String(u.gchat) : "" };
 }
-const relayTargets = (env = ENV) => ({ slack: !!env.SLACK_WEBHOOK, gchat: !!env.GCHAT_WEBHOOK, mail: !!(env.RESEND_KEY && env.MAIL_TO) });
-async function relay(msg, url, env = ENV, own = {}) {
+const relayTargets = (env = {}) => ({ slack: !!env.SLACK_WEBHOOK, gchat: !!env.GCHAT_WEBHOOK, mail: !!(env.RESEND_KEY && env.MAIL_TO) });
+async function relay(msg, url, env = {}, own = {}) {
   env = { ...env, SLACK_WEBHOOK: own.slack || env.SLACK_WEBHOOK, GCHAT_WEBHOOK: own.gchat || env.GCHAT_WEBHOOK };
   const text = `${msg.title}\n${msg.body || ""}${url ? `\n${url}` : ""}`;
   const post = (u, body, headers = {}) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json; charset=UTF-8", ...headers }, body: JSON.stringify(body) })
@@ -121,10 +125,11 @@ async function relay(msg, url, env = ENV, own = {}) {
       subject: msg.title, text,
     }, { Authorization: `Bearer ${env.RESEND_KEY}` }).then((x) => ["mail", x]));
   }
-  LAST_RELAY = Object.fromEntries(await Promise.all(jobs));
-  return LAST_RELAY;
+  return Object.fromEntries(await Promise.all(jobs));
 }
-async function sendPush(st, id, rec, msg) {
+async function sendPush(st, id, rec, msg, env = {}) {
+  if (rec.dead) return { status: 410, relay: null, dead: true };
+  if (!isValidPushEndpoint(rec.sub?.endpoint)) { rec.dead = true; await st.del("sub:" + id); await st.del("msg:" + id); return { status: 400, relay: null, dead: true }; }
   const box = (await st.get("msg:" + id)) || [];
   box.unshift({ ...msg, url: msg.url || rec.page || "https://montajun-coder.github.io/weather-board/", ts: Date.now() });
   await st.put("msg:" + id, box.slice(0, 5));
@@ -133,9 +138,10 @@ async function sendPush(st, id, rec, msg) {
     method: "POST",
     headers: { Authorization: await vapidHeader(rec.sub.endpoint, keys), TTL: "21600", Urgency: msg.urgent ? "high" : "normal", "Content-Length": "0" },
   });
-  if (res.status === 404 || res.status === 410) { await st.del("sub:" + id); await st.del("msg:" + id); }
-  if (rec.prefs?.relay) await relay(msg, msg.url || rec.page, ENV, rec.relayUrls || {}).catch(() => {});
-  return res.status;
+  const dead = res.status === 404 || res.status === 410;
+  if (dead) { rec.dead = true; await st.del("sub:" + id); await st.del("msg:" + id); }
+  const rel = rec.prefs?.relay ? await relay(msg, msg.url || rec.page, env, rec.relayUrls || {}).catch(() => null) : null;
+  return { status: res.status, relay: rel, dead };
 }
 
 function cleanPlace(p) {
@@ -240,10 +246,10 @@ function warnHeadlines(reports, place, active) {
     });
   return out.slice(0, 3);
 }
-async function checkWarnings(st, subs) {
+async function checkWarnings(st, subs, env = {}) {
   const byOffice = {};
   for (const [key, rec] of subs) {
-    if (!rec.prefs.warn || !rec.place.officeCode || !rec.place.areaCode) continue;
+    if (rec.dead || !rec.prefs.warn || !rec.place.officeCode || !rec.place.areaCode) continue;
     let reports = byOffice[rec.place.officeCode];
     if (reports === undefined) {
       try { reports = byOffice[rec.place.officeCode] = await getJson(`${JMA}/warning/data/r8/${rec.place.officeCode}.json`); }
@@ -254,8 +260,9 @@ async function checkWarnings(st, subs) {
     const now = activeWarnings(reports, rec.place).filter((w) => w.level >= minLevel);
     const before = rec.warnState || null;
     const nowCodes = now.map((w) => w.code);
-    rec.warnState = { codes: nowCodes, at: Date.now() };
-    if (!before) { await st.put(key, rec); continue; } // first check after registering: remember, don't announce
+    const nextWarn = { codes: nowCodes, at: Date.now() };
+    rec.warnState = nextWarn;
+    if (!before) { await st.patchSub(key, rec.updated, { warnState: nextWarn }); continue; } // first check after registering: remember, don't announce
     const added = now.filter((w) => !before.codes.includes(w.code));
     const hadWarning = before.codes.some((c) => (WARN_CODES[c] || [0, 2])[1] >= 3);
     const hasWarning = now.some((w) => w.level >= 3);
@@ -266,16 +273,16 @@ async function checkWarnings(st, subs) {
         title: `${top.level >= 4 ? "🟣" : top.level >= 3 ? "🔴" : "🟡"} ${where}：${added.map((w) => w.name).join("・")}`,
         body: `発表中：${now.map((w) => w.name).join("・")}`,
         tag: "warn", urgent: top.level >= 3,
-      });
+      }, env);
     } else if (hadWarning && !hasWarning) {
-      await sendPush(st, key.slice(4), rec, { title: `✅ ${where}：警報は解除されました`, body: now.length ? `発表中：${now.map((w) => w.name).join("・")}` : "発表中の警報・注意報はありません", tag: "warn" });
+      await sendPush(st, key.slice(4), rec, { title: `✅ ${where}：警報は解除されました`, body: now.length ? `発表中：${now.map((w) => w.name).join("・")}` : "発表中の警報・注意報はありません", tag: "warn" }, env);
     }
-    await st.put(key, rec);
+    if (!rec.dead) await st.patchSub(key, rec.updated, { warnState: nextWarn });
   }
 }
 
 // ---------------- earthquakes ----------------
-async function checkQuakes(st, subs) {
+async function checkQuakes(st, subs, env = {}) {
   let list;
   try { list = await getJson(`${JMA}/quake/data/list.json`); } catch (e) { return; }
   const events = (Array.isArray(list) ? list : []).filter((q) => q && q.eid && Array.isArray(q.int) && /震源・震度/.test(q.ttl || ""));
@@ -286,7 +293,7 @@ async function checkQuakes(st, subs) {
   if (!seen.length) return; // first run: only remember what is already there
   for (const q of fresh.slice(0, 3)) {
     for (const [key, rec] of subs) {
-      if (!rec.prefs.quake || !rec.place.areaCode) continue;
+      if (rec.dead || !rec.prefs.quake || !rec.place.areaCode) continue;
       const pref = String(rec.place.areaCode).slice(0, 2);
       const p = q.int.find((x) => String(x.code) === pref);
       if (!p) continue;
@@ -298,7 +305,7 @@ async function checkQuakes(st, subs) {
         title: `🌏 地震 最大震度${shindoLabel(q.maxi)}（${q.anm || "震源不明"}）`,
         body: [here ? `${rec.place.areaLabel || rec.place.name}：震度${shindoLabel(here)}` : `${rec.place.areaLabel || rec.place.name} の震度は未発表`, q.mag ? `M${q.mag}` : ""].filter(Boolean).join("・"),
         tag: "quake-" + q.eid, urgent: shindoRank(here || p.maxi) >= shindoRank("4"),
-      });
+      }, env);
     }
   }
 }
@@ -326,20 +333,20 @@ async function morningMessage(rec, warnReports) {
   }
   return { title: `☀ ${p.areaLabel || p.name} 今日の天気${tArea?.area?.name ? `（気温は${tArea.area.name}）` : ""}`, body: lines.filter(Boolean).join("\n") || "予報を取得できませんでした", tag: "morning" };
 }
-async function checkMorning(st, subs, t) {
+async function checkMorning(st, subs, t, env = {}) {
   const now = jstParts(t);
   const warnCache = {};
   for (const [key, rec] of subs) {
     const m = rec.prefs.morning;
-    if (!m || !rec.place.officeCode || rec.lastMorning === now.day) continue;
+    if (rec.dead || !m || !rec.place.officeCode || rec.lastMorning === now.day) continue;
     const [h, mi] = m.split(":").map(Number), at = h * 60 + mi;
     if (now.mins < at || now.mins >= at + 30) continue; // within 30 minutes after the chosen time (cron runs every 10)
     try {
       if (warnCache[rec.place.officeCode] === undefined) warnCache[rec.place.officeCode] = await getJson(`${JMA}/warning/data/r8/${rec.place.officeCode}.json`).catch(() => null);
       const msg = await morningMessage(rec, warnCache[rec.place.officeCode]);
       rec.lastMorning = now.day;
-      await st.put(key, rec);
-      await sendPush(st, key.slice(4), rec, msg);
+      await st.patchSub(key, rec.updated, { lastMorning: now.day });
+      await sendPush(st, key.slice(4), rec, msg, env);
     } catch (e) {}
   }
 }
@@ -634,26 +641,26 @@ function siteMessage(rec, p, warns) {
   ].filter(Boolean).join("\n");
   return { title: `🏗 明日${mo}/${dd}の現場：${head}（${rec.place.areaLabel || rec.place.name}）`, body, tag: "site" };
 }
-async function checkSite(st, subs, t) {
+async function checkSite(st, subs, t, env = {}) {
   const now = jstParts(t);
   const warnCache = {};
   let wbgtCache;
   for (const [key, rec] of subs) {
     const s = rec.prefs.site;
-    if (!s || rec.place.lat === null || rec.lastSite === now.day) continue;
+    if (rec.dead || !s || rec.place.lat === null || rec.lastSite === now.day) continue;
     const at = Number(s.slice(0, 2)) * 60;
     if (now.mins < at || now.mins >= at + 30) continue;
     try {
-      rec.lastSite = now.day;
-      await st.put(key, rec);
       const m = Number(now.day.slice(5, 7));
       if (wbgtCache === undefined && m >= 4 && m <= 10) wbgtCache = await wbgtAll().catch(() => null);
       const p = await sitePlan(rec.place.lat, rec.place.lon, rec.prefs.th, rec.place.amedas ? wbgtPick(wbgtCache, [rec.place.amedas]) : null, rec.prefs.rules || [], rec.place);
       if (!p) continue;
+      rec.lastSite = now.day;
+      await st.patchSub(key, rec.updated, { lastSite: now.day });
       const oc = rec.place.officeCode;
       if (oc && warnCache[oc] === undefined) warnCache[oc] = await getJson(`${JMA}/warning/data/r8/${oc}.json`).catch(() => null);
       const warns = oc && warnCache[oc] ? activeWarnings(warnCache[oc], rec.place).filter((w) => w.level >= 3 || w.name === "雷注意報") : [];
-      await sendPush(st, key.slice(4), rec, siteMessage(rec, p, warns));
+      await sendPush(st, key.slice(4), rec, siteMessage(rec, p, warns), env);
     } catch (e) {}
   }
 }
@@ -689,18 +696,19 @@ function snowQuality(meanT) {
   if (meanT <= -6) return "軽い雪";
   return "";
 }
-async function checkSnow(st, subs, t) {
+async function checkSnow(st, subs, t, env = {}) {
   const now = jstParts(t);
   for (const [key, rec] of subs) {
     const s = rec.prefs.snow;
-    if (!s || rec.place.lat === null || rec.lastSnow === now.day) continue;
+    if (rec.dead || !s || rec.place.lat === null || rec.lastSnow === now.day) continue;
     const [h, mi] = s.split(":").map(Number), at = h * 60 + mi;
     if (now.mins < at || now.mins >= at + 30) continue;
     try {
-      rec.lastSnow = now.day;
-      await st.put(key, rec);
       const p = await snowPlan(rec.place.lat, rec.place.lon);
-      if (!p || p.total < rec.prefs.snowMin) continue;
+      if (!p) continue;
+      rec.lastSnow = now.day;
+      await st.patchSub(key, rec.updated, { lastSnow: now.day });
+      if (p.total < rec.prefs.snowMin) continue;
       const level = p.total >= rec.prefs.snowMin * 2 ? "多め" : "必要";
       const q = snowQuality(p.meanT);
       await sendPush(st, key.slice(4), rec, {
@@ -709,7 +717,7 @@ async function checkSnow(st, subs, t) {
           p.peak > 0 ? `降雪のピーク ${p.peakAt}時台（毎時${p.peak}cm）` : "",
           [p.seven !== null ? `明朝7時 ${Math.round(p.seven * 10) / 10}℃` : "", q].filter(Boolean).join("・")].filter(Boolean).join("\n"),
         tag: "snow",
-      });
+      }, env);
     } catch (e) {}
   }
 }
@@ -786,10 +794,11 @@ async function recordDaily(st, ids, ymd) {
 }
 // 作業時間（ws〜we時）だけの観測値：予報の判定と比べるために使う（v22.80）。風と気温は各時の始まり、雨は終わりの時刻の値。
 // 気温が1℃以下の時間の降水は雪とみなし、雨量には入れない
-function workSummary(h, ws, we) {
+function workSummary(h, ws, we, prevH = null) {
   const w = [], t = [], r = [];
   for (let x = ws; x < we; x++) {
-    const a = h?.[String(x).padStart(2, "0")], b = h?.[String(x + 1).padStart(2, "0")];
+    const a = x === 0 ? (h?.["00"] || prevH?.["24"]) : h?.[String(x).padStart(2, "0")];
+    const b = h?.[String(x + 1).padStart(2, "0")];
     if (Number.isFinite(a?.[3])) w.push(a[3]);
     if (Number.isFinite(a?.[0])) t.push(a[0]);
     if (Number.isFinite(b?.[1]) && !(b[0] !== null && b[0] <= 1)) r.push(b[1]);
@@ -802,13 +811,22 @@ async function siteWeather(st, id, from, to, hours = null) {
   for (let t = Date.parse(`${from.slice(0, 4)}-${from.slice(4, 6)}-${from.slice(6, 8)}T00:00:00Z`), end = Date.parse(`${to.slice(0, 4)}-${to.slice(4, 6)}-${to.slice(6, 8)}T00:00:00Z`); t <= end && ymds.length < 400; t += 86400e3) {
     ymds.push(new Date(t).toISOString().slice(0, 10).replace(/-/g, ""));
   }
+  const prevYmd = (ymd) => new Date(Date.parse(`${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}T00:00:00Z`) - 86400e3).toISOString().slice(0, 10).replace(/-/g, "");
   const log = (await st.get("ad:" + id)) || {};
   const cut70 = jstParts(Date.now() - 69 * 86400e3).ymd;
   const cut35 = jstParts(Date.now() - 35 * 86400e3).ymd; // 作業時間だけの値は、直近35日まで
-  const need = ymds.filter((y) => (!log[y] && y >= cut70) || (hours && y >= cut35));
-  const got = need.length ? await st.getMany(need.map((y) => "am:" + y)) : {};
+  const needSet = new Set();
+  ymds.forEach((y) => {
+    if ((!log[y] && y >= cut70) || (hours && y >= cut35)) needSet.add(y);
+    if (hours && hours[0] === 0 && y >= cut35) {
+      const py = prevYmd(y);
+      if (py >= cut70) needSet.add(py);
+    }
+  });
+  const got = needSet.size ? await st.getMany([...needSet].map((y) => "am:" + y)) : {};
   return ymds.map((ymd) => {
-    const hr = got["am:" + ymd]?.[id], w = hours && hr && ymd >= cut35 ? { w: workSummary(hr, hours[0], hours[1]) } : {};
+    const hr = got["am:" + ymd]?.[id], prevHr = hours?.[0] === 0 ? got["am:" + prevYmd(ymd)]?.[id] : null;
+    const w = hours && (hr || prevHr) && ymd >= cut35 ? { w: workSummary(hr, hours[0], hours[1], prevHr) } : {};
     if (log[ymd]) return { date: ymd, ...Object.fromEntries(AD_KEYS.map((k, i) => [k, log[ymd][i]])), ...w };
     const sum = daySummary(hr);
     return sum ? { date: ymd, ...sum, ...w } : { date: ymd, hours: 0 };
@@ -1016,8 +1034,8 @@ async function hwEvents() {
   return out;
 }
 const hwLine = (e) => `${e.road} ${e.title}${e.dir ? `（${e.dir}）` : ""}${e.reason ? ` ${e.reason}` : ""}`.slice(0, 80);
-async function checkHighway(st, subs, env) {
-  const targets = subs.filter(([, r]) => r.prefs.hw && r.hwKeyHash);
+async function checkHighway(st, subs, env = {}) {
+  const targets = subs.filter(([, r]) => !r.dead && r.prefs.hw && r.hwKeyHash);
   if (!targets.length || !env.HIGHWAY_KEY) return;
   const want = await sha256hex(env.HIGHWAY_KEY);
   let ev;
@@ -1025,14 +1043,14 @@ async function checkHighway(st, subs, env) {
   // 読めているかだけを残す（内容は残さない）
   await st.put("jarticStat", { t: Date.now(), ok: ev.jartic.ok, at: ev.jartic.at || 0, n: ev.jartic.items.length, error: ev.jartic.error || "" });
   for (const [key, rec] of targets) {
-    if (rec.hwKeyHash !== want) continue; // 鍵を変えたら、登録し直した端末だけに送る
+    if (rec.dead || rec.hwKeyHash !== want) continue; // 鍵を変えたら、登録し直した端末だけに送る
     const roads = rec.prefs.hwRoads || [];
     const mine = [...ev.entries()].filter(([, e]) => !roads.length || roads.includes(e.road));
     const cur = new Map(mine);
     const info = rec.hwInfo || {};
     if (!rec.hwSeen) { // はじめての確認は、今ある分を覚えるだけ（一覧はボードで見られる）
       rec.hwSeen = [...cur.keys()]; rec.hwMiss = {}; rec.hwInfo = Object.fromEntries(mine.map(([k, e]) => [k, hwLine(e)]));
-      await st.put(key, rec);
+      await st.patchSub(key, rec.updated, { hwSeen: rec.hwSeen, hwMiss: rec.hwMiss, hwInfo: rec.hwInfo });
       continue;
     }
     const seen = new Set(rec.hwSeen), miss = rec.hwMiss || {};
@@ -1048,17 +1066,18 @@ async function checkHighway(st, subs, env) {
     try {
       if (added.length) {
         const labels = [...new Set(added.map(([, e]) => e.label))].join("・");
-        await sendPush(st, key.slice(4), rec, { title: `🚧 高速道路：${labels}`, body: added.slice(0, 4).map(([, e]) => hwLine(e)).join("\n") + (added.length > 4 ? `\nほか${added.length - 4}件` : ""), tag: "hw", urgent: true });
+        await sendPush(st, key.slice(4), rec, { title: `🚧 高速道路：${labels}`, body: added.slice(0, 4).map(([, e]) => hwLine(e)).join("\n") + (added.length > 4 ? `\nほか${added.length - 4}件` : ""), tag: "hw", urgent: true }, env);
       }
-      if (cleared.length) {
-        await sendPush(st, key.slice(4), rec, { title: "✅ 高速道路：解除", body: cleared.slice(0, 4).map((k) => info[k] || k.split("#")[1]).join("\n") + (cleared.length > 4 ? `\nほか${cleared.length - 4}件` : ""), tag: "hw-clear" });
+      if (!rec.dead && cleared.length) {
+        await sendPush(st, key.slice(4), rec, { title: "✅ 高速道路：解除", body: cleared.slice(0, 4).map((k) => info[k] || k.split("#")[1]).join("\n") + (cleared.length > 4 ? `\nほか${cleared.length - 4}件` : ""), tag: "hw-clear" }, env);
       }
     } catch (e) {}
+    if (rec.dead) continue;
     for (const k of cleared) delete info[k];
     rec.hwSeen = [...new Set([...cur.keys(), ...[...seen].filter((k) => !cur.has(k) && !cleared.includes(k))])];
     rec.hwMiss = miss;
     rec.hwInfo = Object.fromEntries(Object.entries(info).filter(([k]) => rec.hwSeen.includes(k)));
-    await st.put(key, rec);
+    await st.patchSub(key, rec.updated, { hwSeen: rec.hwSeen, hwMiss: rec.hwMiss, hwInfo: rec.hwInfo });
   }
 }
 function sameKey(a, b) {
@@ -1345,7 +1364,8 @@ async function hitokoto(st, env, q) {
   const parse = (raw) => { const t = raw.replace(/\s*\n+\s*/g, " ").trim().slice(0, 120); return t ? { value: t, plain: t } : null; };
   // 今の日付・時刻の数字（「20日」「15時台」など）は材料の外でも使ってよい
   const hh = Math.floor(now.mins / 60), [, mo, dd] = now.day.split("-").map(Number);
-  const w = await aiWrite(st, key, "hitokoto", prompt, { maxOutputTokens: 200 }, parse, lines.join("\n"), { warns: warns.map((x) => x.name), extraNums: [mo, dd, dd + 1, hh],
+  const [, mo2, dd2] = jstParts(Date.now() + 86400e3).day.split("-").map(Number);
+  const w = await aiWrite(st, key, "hitokoto", prompt, { maxOutputTokens: 200 }, parse, lines.join("\n"), { warns: warns.map((x) => x.name), extraNums: [mo, dd, mo2, dd2, hh],
     check: (x) => [...toHalf(x).matchAll(/(\d{1,2})時[^。、]{0,8}℃/g)].some((m) => Number(m[1]) !== hh) ? ["予想気温に時刻をつけている（朝の最低・日中の最高として書く）"] : [] });
   if (!w.ok) return w;
   const rec = { text: w.value, model: w.model, at: Date.now(), warns: warns.map((x) => x.name), checked: true };
@@ -1553,6 +1573,16 @@ async function mapLink(u) {
   return { ok: false, error: "短縮リンクの行き先が分かりませんでした" };
 }
 
+function isValidPushEndpoint(raw) {
+  let u;
+  try { u = new URL(String(raw || "")); } catch (e) { return false; }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return false;
+  const h = u.hostname.toLowerCase();
+  return h === "fcm.googleapis.com" || h === "android.googleapis.com"
+    || h === "updates.push.services.mozilla.com" || h.endsWith(".push.services.mozilla.com")
+    || h.endsWith(".push.apple.com") || h.endsWith(".notify.windows.com");
+}
+
 // ---------------- HTTP ----------------
 async function handle(request, env) {
   const url = new URL(request.url);
@@ -1653,6 +1683,7 @@ async function handle(request, env) {
   const rec = await st.get(key);
   if (action === "status") return json({ ok: true, registered: !!rec, place: rec?.place || null, prefs: rec?.prefs || null });
   if (action === "subscribe") {
+    if (!isValidPushEndpoint(endpoint)) return json({ ok: false, error: "通知の宛先が対応していない形式です" }, 400);
     if (!body.sub?.keys) return json({ ok: false, error: "購読情報が足りません" }, 400);
     if (!rec && Object.keys(await st.list("sub:", MAX_SUBS + 1)).length >= MAX_SUBS) return json({ ok: false, error: "登録できる端末の上限に達しています" }, 429);
     const place = cleanPlace(body.place);
@@ -1682,38 +1713,36 @@ async function handle(request, env) {
   }
   if (action === "test") {
     if (!rec) return json({ ok: false, error: "この端末の通知が登録されていません。いったんオフにしてからオンにしてください" }, 404);
+    if (!isValidPushEndpoint(rec.sub?.endpoint)) return json({ ok: false, error: "通知の宛先が対応していない形式です" }, 400);
     let msg;
     try {
       const reports = await getJson(`${JMA}/warning/data/r8/${rec.place.officeCode}.json`).catch(() => null);
       msg = await morningMessage(rec, reports);
       msg.title = "🔔 テスト通知：" + msg.title.replace(/^☀\s*/, "");
     } catch (e) { msg = { title: "🔔 テスト通知", body: "通知は届いています（予報の取得には失敗しました）", tag: "test" }; }
-    LAST_RELAY = null;
-    const status = await sendPush(st, id, rec, msg);
-    return json({ ok: status >= 200 && status < 300, status, relay: LAST_RELAY, error: status >= 300 ? `通知サービスが受け付けませんでした（HTTP ${status}）` : "" });
+    const { status, relay: rel } = await sendPush(st, id, rec, msg, env);
+    return json({ ok: status >= 200 && status < 300, status, relay: rel, error: status >= 300 ? `通知サービスが受け付けませんでした（HTTP ${status}）` : "" });
   }
   return json({ ok: false, error: "Not Found" }, 404);
 }
 
 export default {
   async fetch(request, env) {
-    ENV = env;
     try { return await handle(request, env); }
     catch (e) { return json({ ok: false, error: String(e && e.message || e) }, 500); }
   },
   async scheduled(event, env, ctx) {
-    ENV = env;
     const st = store(env);
     if (event.cron === "25 * * * *") { ctx.waitUntil(recordAmedas(st, event.scheduledTime).catch(() => {})); return; }
     ctx.waitUntil((async () => {
       const subs = Object.entries(await st.list("sub:", MAX_SUBS));
       if (!subs.length) return;
       for (const [, rec] of subs) { rec.place = cleanPlace(rec.place); rec.prefs = cleanPrefs(rec.prefs); }
-      await checkWarnings(st, subs).catch(() => {});
-      await checkQuakes(st, subs).catch(() => {});
-      await checkMorning(st, subs, event.scheduledTime).catch(() => {});
-      await checkSnow(st, subs, event.scheduledTime).catch(() => {});
-      await checkSite(st, subs, event.scheduledTime).catch(() => {});
+      await checkWarnings(st, subs, env).catch(() => {});
+      await checkQuakes(st, subs, env).catch(() => {});
+      await checkMorning(st, subs, event.scheduledTime, env).catch(() => {});
+      await checkSnow(st, subs, event.scheduledTime, env).catch(() => {});
+      await checkSite(st, subs, event.scheduledTime, env).catch(() => {});
       await checkHighway(st, subs, env).catch(() => {});
     })());
   },

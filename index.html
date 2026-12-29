@@ -4217,7 +4217,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.84 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.85 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -20569,6 +20569,7 @@
       if(pbAllBusy||!pbValid(month))return;
       const on=new Set([...wxEl('pbAllPick').querySelectorAll('input:checked')].map(i=>i.dataset.site)),sites=pbAllSites().filter(c=>on.has(c.id));
       if(!sites.length)return;
+      for(const [id,w] of [...pbWbStore])if(id.endsWith('@'+month)&&!w.task&&!w.days&&!w.none)pbWbStore.delete(id); // 読めなかった暑さ指数は、やり直すときに読み直す
       const seq=++pbAllSeq,note=wxEl('pbAllNote');
       pbAllBusy=true;pbAllGot={month,items:[]};
       pbAllShow();
@@ -21518,7 +21519,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.84';
+    const BOARD_VERSION = 'v22.85';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
