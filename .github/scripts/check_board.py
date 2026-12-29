@@ -2050,6 +2050,85 @@ def test_global_ux(page,width):
     print(f'{width}px global UX (status dots, re-tap top, update toast, font-lg/contrast) OK',flush=True)
 
 
+def test_site_judgement(page,width):
+    """現場タブの中止検討・判定不能・真冬の道路・地震後の点検と、並び順・文字大きめ（v22.95）"""
+    from playwright.sync_api import expect
+    q=page.locator
+    page.goto(BASE)
+    expect(q('h1')).to_be_visible()
+    page.evaluate("""() => {
+      window.__mk = (w, gust, temp, depth, gap) => {
+        const n = new Date(Date.now() + 9 * 36e5); n.setUTCHours(0, 0, 0, 0);
+        const t = [], d = [];
+        for (let i = -24; i < 240; i++) t.push(new Date(n.getTime() + i * 36e5).toISOString().slice(0, 16));
+        for (let i = -1; i < 9; i++) d.push(new Date(n.getTime() + i * 864e5).toISOString().slice(0, 10));
+        const f = (v) => t.map(() => v), k = (v) => d.map(() => v), x = (v) => gap ? null : v;
+        return { utc_offset_seconds: 32400, boardFetchedAt: Date.now(),
+          current: { time: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 16), temperature_2m: temp, apparent_temperature: temp, precipitation: 0, rain: 0, snowfall: 0, wind_speed_10m: w, wind_gusts_10m: gust, wind_direction_10m: 300, weather_code: 3, relative_humidity_2m: 60, pressure_msl: 1012 },
+          hourly: { time: t, temperature_2m: f(x(temp)), apparent_temperature: f(x(temp)), precipitation: f(x(0)), rain: f(x(0)), snowfall: f(x(0)), snow_depth: f(depth), pressure_msl: f(1012), wind_speed_10m: f(x(w)), wind_gusts_10m: f(x(gust)), wind_direction_10m: f(300), weather_code: f(x(3)), relative_humidity_2m: f(60), precipitation_probability: f(0) },
+          daily: { time: d, weather_code: k(x(3)), temperature_2m_max: k(x(temp)), temperature_2m_min: k(x(temp)), precipitation_sum: k(x(0)), snowfall_sum: k(x(0)), wind_speed_10m_max: k(x(w)), precipitation_probability_max: k(0) } };
+      };
+      const site = { id: 'site_check1', name: '点検用の現場', jobNo: '', kind: 'site', lat: 43.0767, lon: 142.84, officeCode: '014030', muniName: '新得町' };
+      cities.push(site);
+      for (const c of cities) weatherDataByCity[c.id] = __mk(2, 4, 5, 0);
+      selectedCityId = site.id; lastFetchedAt = new Date();
+      wxSiteQuake = { ok: true, at: Date.now(), list: [] };
+      window.__show = (...a) => { const d = weatherDataByCity[selectedCityId] = __mk(...a); wxPreview(d); setActiveTab('site'); renderSiteSection(); };
+    }""")
+    dot=lambda tab: q(f'#mainTabsNav .tab-btn[data-tab="{tab}"]').get_attribute('data-status-dot')
+    for args,level,mark in (('12,20,5,0','high','中止検討'),('9,12,5,0','mid','注意'),('2,4,5,0,true','unknown','判定不能'),('2,4,5,0',None,'基準内')):
+        page.evaluate(f"__show({args})")
+        expect(q('#wxWorkPreview')).to_contain_text(mark)
+        check(dot('site')==level, f'site dot {mark}: {dot("site")}')
+        check(page.evaluate("wxEl('wxSiteStrip').dataset.status")=={'high':'stop','mid':'caution','unknown':'unknown',None:'ok'}[level], f'site strip {mark}')
+    # 判定 → 今日の記録 → 作業ごとの目安 → 登録・同期 の順
+    order=page.evaluate("['wxWorkPreview','wxTrack','wxHourDetail','siteToday','wxWorks','siteLogCard','siteRegCard'].map(id => wxEl(id).getBoundingClientRect().top)")
+    check(order==sorted(order) and len(set(order))==len(order), f'site tab order {order}')
+    q('#siteToday [data-act="start-today"]').click()
+    q('#siteToday [data-act="quick"][data-v="work"]').click()
+    check(page.evaluate("siteLog.site_check1.days[slogToday()].act")=='work', 'today record')
+    expect(q('#siteToday [data-act="quick"][data-v="work"]')).to_have_attribute('aria-pressed','true')
+    q('#wxHourDetail .wx-hour-more > summary').click()
+    expect(q('#wxHourDetail .wx-check')).to_be_visible()
+    page.evaluate("renderTimeline(weatherDataByCity[selectedCityId])")
+    expect(q('#wxHourDetail .wx-check')).to_be_visible()
+    # 地震後の点検は、登録した現場の市町村名で突き合わせる
+    page.evaluate("""() => {
+      const now = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 19).replace(/-/g, '/').replace('T', ' ');
+      window.__q = (addr, scale) => { wxSiteQuake = { ok: true, at: Date.now(), list: [{ time: now, earthquake: { time: now, maxScale: scale, hypocenter: {} }, points: [{ pref: '北海道', addr, scale }] }] }; return wxSiteExtraRules(1).map((r) => r.level).join(); };
+    }""")
+    check(page.evaluate("__q('新得町２条', 40)")=='caution' and page.evaluate("__q('新得町２条', 45)")=='stop', 'site quake rule')
+    check(page.evaluate("__q('十勝清水町南４条', 50)")=='' and page.evaluate("__q('新得町２条', 30)")=='', 'site quake rule other town / small')
+    check(page.evaluate("quakeMuniHit('札幌北区太平','札幌市') && quakeMuniHit('北見市常呂町','北見市北見') && quakeMuniHit('十勝清水町南４条','清水町') && !quakeMuniHit('江別市緑町','札幌市') && !quakeMuniHit('釧路市清水町','清水町') && !quakeMuniHit('新得町２条','')"), 'quake municipality match')
+    page.evaluate("wxSiteQuake = { ok: true, at: Date.now(), list: [] }")
+    # 真冬の道路：氷点下で雪があれば注意。値がなければ「？」
+    road=lambda a: page.evaluate(f"(() => {{ const c = getSelectedCity(); weatherDataByCity[c.id] = __mk({a}); delete amedasLatestByCity[c.id]; renderRoadCondBanner(c); return [wxEl('roadCondBanner').dataset.level, wxEl('roadCondBanner').innerText]; }})()")
+    lv,txt=road('2,4,-7,0.2')
+    check(lv=='mid' and '圧雪・凍結' in txt and dot('road')=='mid', f'winter road {lv} {txt}')
+    lv,txt=road('null,null,null,0')
+    check(lv=='unknown' and '情報不足' in txt and dot('road')=='unknown', f'unknown road {lv} {txt}')
+    lv,txt=road('2,4,8,0')
+    check(lv=='ok' and dot('road') is None, f'dry road {lv} {txt}')
+    if width==390:
+        page.evaluate("() => { ['forecast','site','wxmap','quake','road'].forEach((t) => setTabStatusDot(t, '')); setTabStatusDot('wxmap', 'unknown'); }")
+        check(q('#navMoreBtn').get_attribute('data-status-dot')=='unknown', 'more btn unknown mark')
+        page.evaluate("setTabStatusDot('quake', 'mid'); setTabStatusDot('wxmap', 'mid')")
+        check(q('#navMoreBtn').get_attribute('data-status-dot')=='mid', 'more btn mid over unknown')
+    # 文字大きめ：現場タブの文字がすべて大きくなり、はみ出さない
+    small=page.evaluate("""() => {
+      setActiveTab('site'); __show(9, 12, 5, 0);
+      const el = [...document.querySelectorAll('#tab-site *')].filter((e) => e.getClientRects().length && !e.closest('svg') && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+      const size = () => el.map((e) => parseFloat(getComputedStyle(e).fontSize));
+      document.documentElement.classList.remove('font-lg'); const a = size();
+      document.documentElement.classList.add('font-lg'); const b = size();
+      return { n: el.length, same: el.filter((e, i) => b[i] <= a[i] + 0.2).map((e) => e.className || e.tagName).slice(0, 5), min: Math.min(...a) };
+    }""")
+    check(small['n']>100 and not small['same'] and small['min']>=11.5, f'site font {small}')
+    check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'{width}px site font-lg overflow')
+    page.evaluate("document.documentElement.classList.remove('font-lg')")
+    print(f'{width}px site judgement (stop/unknown/quake), winter road, order and large text OK',flush=True)
+
+
 def smoke(version):
     from playwright.sync_api import sync_playwright, expect
     assets=leaflet_assets()
@@ -2093,6 +2172,7 @@ def smoke(version):
             test_radar(page,w,assets)
             test_places(page,w,assets)
             test_quake(page,w)
+            test_site_judgement(page,w)
             check(not errors, str(errors))
             print(f'{w}x{h} OK', flush=True)
             ctx.close()

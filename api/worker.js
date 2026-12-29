@@ -297,8 +297,7 @@ async function checkQuakes(st, subs, env = {}) {
       const pref = String(rec.place.areaCode).slice(0, 2);
       const p = q.int.find((x) => String(x.code) === pref);
       if (!p) continue;
-      const city = (p.city || []).find((c) => String(c.code) === String(rec.place.areaCode));
-      const here = city ? city.maxi : "";
+      const here = quakeHere(q, rec.place.areaCode);
       const hit = (here && shindoRank(here) >= shindoRank(rec.prefs.quakeMin)) || shindoRank(p.maxi) >= shindoRank("5-");
       if (!hit) continue;
       await sendPush(st, key.slice(4), rec, {
@@ -308,6 +307,20 @@ async function checkQuakes(st, subs, env = {}) {
       }, env);
     }
   }
+}
+
+// 地震の一覧の市町村コードと、予報区のコードを突き合わせる。同じでない所が2とおりある（v22.94 まで一致せず、通知が届かなかった）
+// ・北見市など：予報区は 0120801（北見）・0120802（常呂）に分かれるが、地震は 0120800
+// ・札幌市などの政令市：予報区は 0110000（市全体）だが、地震は区ごとの 0110100〜0111000
+const SEIREI = ["01100", "04100", "11100", "12100", "14100", "14130", "14150", "15100", "22100", "22130", "23100", "26100", "27100", "27140", "28100", "33100", "34100", "40100", "40130", "43100"];
+function quakeHere(q, areaCode) {
+  const m5 = String(areaCode || "").slice(0, 5);
+  if (!/^\d{5}$/.test(m5)) return "";
+  const n = Number(m5), next = Math.min(n + 30, ...SEIREI.map(Number).filter((x) => x > n));
+  const same = (c) => { const x = String(c).slice(0, 5); return x === m5 || (SEIREI.includes(m5) && Number(x) > n && Number(x) < next); };
+  let max = "";
+  for (const p of q?.int || []) for (const c of p.city || []) if (same(c.code) && shindoRank(c.maxi) > shindoRank(max || "x")) max = String(c.maxi);
+  return max;
 }
 
 // ---------------- morning forecast ----------------
@@ -618,9 +631,22 @@ async function sitePlan(lat, lon, th, wbgt = null, rules = [], place = null) {
   if (jma?.early?.length) dayWhy.push({ lv: 1, text: `警報級の可能性（気象庁：${jma.early.map((e) => `${e.kind}〔${e.lv}〕`).join("・")}）` });
   return { day, slots, dayWhy, dayRain, daySnow };
 }
-function siteMessage(rec, p, warns) {
+// 直近24時間に、その市町村で震度4以上を観測したか。ボードの「明日」の判定と同じく△（作業前に点検）とする
+// 戻り値：震度の文字（なければ ""）。市町村コードがない・一覧を読めないときは null（未確認）
+function siteQuakeAfter(list, place, now = Date.now()) {
+  if (!Array.isArray(list) || !place?.areaCode) return null;
+  let max = "";
+  for (const q of list) {
+    const at = Date.parse(q?.at || q?.rdt || "");
+    if (!(at >= now - 24 * 3600e3 && at <= now + 3600e3)) continue;
+    const here = quakeHere(q, place.areaCode);
+    if (shindoRank(here) > shindoRank(max || "x")) max = here;
+  }
+  return shindoRank(max) >= shindoRank("4") ? shindoLabel(max) : "";
+}
+function siteMessage(rec, p, warns, quake = "") {
   const mark = ["○", "△", "×"];
-  const dayLv = Math.max(0, ...p.dayWhy.map((x) => x.lv));
+  const dayLv = Math.max(0, quake ? 1 : 0, ...p.dayWhy.map((x) => x.lv));
   const lv = Math.max(dayLv, ...p.slots.map((x) => x.level));
   const am = p.slots.filter((x) => x.hh < 12), pm = p.slots.filter((x) => x.hh >= 12);
   const part = (arr, name) => arr.length ? `${name}${mark[Math.max(dayLv, ...arr.map((x) => x.level))]}` : "";
@@ -636,6 +662,7 @@ function siteMessage(rec, p, warns) {
   const head = ["基準内", "注意", "中止検討"][lv];
   const body = [
     [part(am, "午前"), part(pm, "午後")].filter(Boolean).join(" ") + (reasons.length ? "｜" + reasons.join("・") : ""),
+    quake ? `震度${quake}の地震後：作業前に足場・地山を点検` : quake === null ? "地震情報は未確認です" : "",
     best && lv ? `作業しやすい：${best.from}〜${best.to}時` : "",
     warns.length ? `発表中：${warns.map((w) => w.name).join("・")}` : "",
     "参考の目安です。最終判断は気象庁の発表と現地で。",
@@ -645,7 +672,7 @@ function siteMessage(rec, p, warns) {
 async function checkSite(st, subs, t, env = {}) {
   const now = jstParts(t);
   const warnCache = {};
-  let wbgtCache;
+  let wbgtCache, quakeList;
   for (const [key, rec] of subs) {
     const s = rec.prefs.site;
     if (rec.dead || !s || rec.place.lat === null || rec.lastSite === now.day) continue;
@@ -661,7 +688,8 @@ async function checkSite(st, subs, t, env = {}) {
       const oc = rec.place.officeCode;
       if (oc && warnCache[oc] === undefined) warnCache[oc] = await getJson(`${JMA}/warning/data/r8/${oc}.json`).catch(() => null);
       const warns = oc && warnCache[oc] ? activeWarnings(warnCache[oc], rec.place).filter((w) => w.level >= 3 || w.name === "雷注意報") : [];
-      await sendPush(st, key.slice(4), rec, siteMessage(rec, p, warns), env);
+      if (quakeList === undefined) quakeList = await getJson(`${JMA}/quake/data/list.json`).catch(() => null);
+      await sendPush(st, key.slice(4), rec, siteMessage(rec, p, warns, siteQuakeAfter(quakeList, rec.place, t)), env);
     } catch (e) {}
   }
 }

@@ -97,7 +97,7 @@
     #radarExpand svg { width:16px; height:16px; }
     #radarCard button:focus-visible, #radarCard summary:focus-visible { outline:2px solid #0ea5e9; outline-offset:2px; }
     #radarCard #radarSettings { margin-top:5px; color:var(--r-ink); }
-    #radarSettings > summary.note-summary { font-size:12px; min-height:32px; color:inherit; }
+    #radarSettings > summary.note-summary { font-size:calc(12px*var(--fs,1)); min-height:32px; color:inherit; }
     #radarSettings button, #radarCard .r-play button { min-height:32px; }
     .r-levels { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:2px 20px; }
     .r-levels label { display:grid; grid-template-columns:4em minmax(0,1fr) 3.5em; align-items:center; gap:8px; font-size:12px; font-weight:650; }
@@ -504,7 +504,7 @@
       user-select: none;
     }
     .note-details > summary.note-summary::-webkit-details-marker { display: none; }
-    .note-details > summary.note-summary::after { content: '▾'; font-size: 10px; transition: transform .15s; }
+    .note-details > summary.note-summary::after { content: '▾'; font-size:calc(max(10px,var(--fmin,0px))*var(--fs,1)); transition: transform .15s; }
     .note-details[open] > summary.note-summary::after { transform: rotate(180deg); }
     .note-details > summary.note-summary:hover { color: #0284c7; }
     html.dark .note-details > summary.note-summary { color: #94a3b8; }
@@ -663,93 +663,93 @@
     #currentRegionBadge a {text-decoration:underline}
     .wx-temp {gap:15px;line-height:1.1;margin:10px 0 7px}
     .wx-temp strong {font-size:clamp(50px,10vw,68px);font-weight:500;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-    .wx-temp sup {font-size:22px;vertical-align:top;top:6px;line-height:1.3;margin-left:3px}
+    .wx-temp sup {font-size:calc(22px*var(--fs,1));vertical-align:top;top:6px;line-height:1.3;margin-left:3px}
     #currentCondition {font-size:16px;font-weight:700}
-    #wxFeel {font-size:13px;display:block;margin-top:6px}
+    #wxFeel {font-size:calc(13px*var(--fs,1));display:block;margin-top:6px}
     #wxFeel .wx-range {white-space:nowrap;font-variant-numeric:tabular-nums}
     #wxFeel .wx-range b {font-weight:700}
     #wxFeel .wx-range.is-max b {color:#ffb4b4}
     #wxFeel .wx-range.is-min b {color:#9fd8ff}
     #wxFeel .wx-range-sep {margin:0 6px;opacity:.6}
-    #wxFeel .wx-range small {font-size:10px;opacity:.85;margin-left:1px}
-    #wxFeel .wx-range-head {display:block;font-size:11px;opacity:.8;margin-bottom:1px}
+    #wxFeel .wx-range small {font-size:calc(max(10px,var(--fmin,0px))*var(--fs,1));opacity:.85;margin-left:1px}
+    #wxFeel .wx-range-head {display:block;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));opacity:.8;margin-bottom:1px}
     @media (max-width:639px) {#wxFeel .wx-range {display:block} #wxFeel .wx-range-sep {display:none}}
     .wx-links {margin-top:10px;gap:6px}
-    .wx-links a {min-height:30px;display:inline-flex;align-items:center;background:#092848a1;border:1px solid #d6edff5c;border-radius:9px;padding:4px 9px;color:white;font-size:12px;font-weight:600}
+    .wx-links a {min-height:30px;display:inline-flex;align-items:center;background:#092848a1;border:1px solid #d6edff5c;border-radius:9px;padding:4px 9px;color:white;font-size:calc(12px*var(--fs,1));font-weight:600}
     .wx-links a:hover {background:#0d345d}
-    .wx-heading {justify-content:space-between;flex-wrap:wrap;color:var(--mute);font-size:12px;margin:13px 0 8px}
-    .wx-heading b {color:var(--ink);font-size:14px}
-    .wx-metrics {gap:0;padding:11px 0;border-radius:14px;background:var(--soft);font-size:12px;color:var(--mute)}
+    .wx-heading {justify-content:space-between;flex-wrap:wrap;color:var(--mute);font-size:calc(12px*var(--fs,1));margin:13px 0 8px}
+    .wx-heading b {color:var(--ink);font-size:calc(14px*var(--fs,1))}
+    .wx-metrics {gap:0;padding:11px 0;border-radius:14px;background:var(--soft);font-size:calc(12px*var(--fs,1));color:var(--mute)}
     .wx-metrics > div {flex:1;text-align:center;min-width:0}
     .wx-metrics > div + div {border-left:1px solid var(--line)}
     .wx-metrics strong {display:block;color:var(--ink);font-size:clamp(16px,4vw,21px);font-weight:650;font-variant-numeric:tabular-nums;line-height:1.4}
-    .wx-metrics small {font-size:11px;font-weight:500;margin-left:2px}
-    .wx-jump {width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink)}
-    .wx-jump b {color:var(--sea);font-size:12px;white-space:nowrap}
-    #wxWorkPreview {overflow-wrap:anywhere;color:var(--ink);font-size:14px}
-    #wxWorkPreview small {font-size:12px;color:var(--mute);display:block;margin-top:3px}
+    .wx-metrics small {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));font-weight:500;margin-left:2px}
+    .wx-jump {width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:calc(13px*var(--fs,1));color:var(--ink)}
+    .wx-jump b {color:var(--sea);font-size:calc(12px*var(--fs,1));white-space:nowrap}
+    #wxWorkPreview {overflow-wrap:anywhere;color:var(--ink);font-size:calc(14px*var(--fs,1))}
+    #wxWorkPreview small {font-size:calc(12px*var(--fs,1));color:var(--mute);display:block;margin-top:3px}
     #mainObsPanel > div:first-child > div:last-child {margin-top:0;display:grid;flex:1}
     .wx-tomorrow {margin-top:12px}
     #siteTimeline {scroll-margin-top:90px;min-width:0;color:var(--ink);font-variant-numeric:tabular-nums}
     .wx-days {gap:4px;border-radius:12px;background:var(--soft);padding:4px}
-    .wx-days button {flex:1;padding:9px 2px;border-radius:9px;font-size:13px;font-weight:600}
+    .wx-days button {flex:1;padding:9px 2px;border-radius:9px;font-size:calc(13px*var(--fs,1));font-weight:600}
     .wx-days button[aria-pressed=true] {color:#fff;background:#086c8c}
-    .wx-state {font-weight:700;display:inline-block;padding:3px 7px;border-radius:7px;font-size:12px;white-space:nowrap}
+    .wx-state {font-weight:700;display:inline-block;padding:3px 7px;border-radius:7px;font-size:calc(12px*var(--fs,1));white-space:nowrap}
     [data-level=ok] {--tone:#04735f;--tint:#daf5ec}
     [data-level=caution] {--tone:#884200;--tint:#ffebbb}
     [data-level=stop] {--tone:#ac1d3e;--tint:#ffe2e8}
     [data-level=unknown] {--tone:#465871;--tint:#e4eaf2}
     .wx-state {color:var(--tone);background:var(--tint)}
     .wx-track {display:flex;gap:4px;margin:12px 0 8px;overflow:auto;padding-bottom:4px}
-    .wx-track button {flex:1 0 46px;padding:6px 0;font-size:12px;border-radius:8px;background:var(--tint);color:var(--tone);font-weight:700}
+    .wx-track button {flex:1 0 46px;padding:6px 0;font-size:calc(12px*var(--fs,1));border-radius:8px;background:var(--tint);color:var(--tone);font-weight:700}
     .wx-track button[aria-pressed=true] {box-shadow:inset 0 0 0 2px currentColor}
-    .wx-track b {display:block;font-size:16px}
-    .wx-note {font-size:12px;color:var(--mute);line-height:1.6;overflow-wrap:anywhere}
-    #wxHourDetail {padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin:8px 0;font-size:13px}
+    .wx-track b {display:block;font-size:calc(16px*var(--fs,1))}
+    .wx-note {font-size:calc(12px*var(--fs,1));color:var(--mute);line-height:1.6;overflow-wrap:anywhere}
+    #wxHourDetail {padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin:8px 0;font-size:calc(13px*var(--fs,1))}
     #wxHourDetail .wx-heading {margin:0 0 8px}
-    .wx-check {width:100%;max-width:640px;border-collapse:collapse;margin-top:6px;font-size:13px}
+    .wx-check {width:100%;max-width:640px;border-collapse:collapse;margin-top:6px;font-size:calc(13px*var(--fs,1))}
     .wx-check th,.wx-check td {padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
-    .wx-check thead th {border-top:0;font-size:11px;font-weight:600;color:var(--mute);padding-top:0}
+    .wx-check thead th {border-top:0;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));font-weight:600;color:var(--mute);padding-top:0}
     .wx-check tbody th {font-weight:400;border-left:3px solid transparent;padding-left:7px;width:100%}
     .wx-check tbody th b {display:block;font-weight:700;color:var(--ink)}
     .wx-check-j {text-align:right!important;padding-left:8px!important}
     .wx-check tbody tr[data-level=caution] th,.wx-check tbody tr[data-level=stop] th {border-left-color:var(--tone)}
     .wx-check-v {font-weight:700;white-space:nowrap;text-align:right!important;padding-left:8px!important}
-    .wx-check-c {display:block;color:var(--mute);font-size:12px;line-height:1.45}
-    .wx-check tbody th small {display:block;font-size:12px;color:var(--mute);line-height:1.45}
+    .wx-check-c {display:block;color:var(--mute);font-size:calc(12px*var(--fs,1));line-height:1.45}
+    .wx-check tbody th small {display:block;font-size:calc(12px*var(--fs,1));color:var(--mute);line-height:1.45}
     .wx-check tr[data-level=caution] th small,.wx-check tr[data-level=stop] th small {color:var(--tone);font-weight:600}
     .dark .wx-check tr[data-level=caution] th small {color:#fbbf24}
     .dark .wx-check tr[data-level=stop] th small {color:#fb7185}
-    .wx-check-m {display:inline-block;white-space:nowrap;font-weight:700;font-size:12px;padding:2px 6px;border-radius:6px;color:var(--tone);background:var(--tint)}
+    .wx-check-m {display:inline-block;white-space:nowrap;font-weight:700;font-size:calc(12px*var(--fs,1));padding:2px 6px;border-radius:6px;color:var(--tone);background:var(--tint)}
     .wx-check tr[data-level=ref] .wx-check-m {color:var(--mute);background:transparent;font-weight:600}
     .wx-check tr[data-level=ref] .wx-check-v {font-weight:600;color:var(--mute)}
     .wx-check-lead {margin:0;font-weight:600}
-    .wx-works {margin:10px 0 4px;padding:2px 10px 12px;border:1px solid var(--line);border-radius:14px;font-size:13px}
+    .wx-works {margin:10px 0 4px;padding:2px 10px 12px;border:1px solid var(--line);border-radius:14px;font-size:calc(13px*var(--fs,1))}
     .wx-works-scroll {overflow-x:auto}
     .wx-works table {width:100%;border-collapse:separate;border-spacing:1.5px 4px}
-    .wx-works th {text-align:left;font-weight:700;font-size:12px;line-height:1.3;color:var(--ink);min-width:62px}
-    .wx-works thead th {font-size:11px;font-weight:600;color:var(--mute);min-width:0}
+    .wx-works th {text-align:left;font-weight:700;font-size:calc(12px*var(--fs,1));line-height:1.3;color:var(--ink);min-width:62px}
+    .wx-works thead th {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));font-weight:600;color:var(--mute);min-width:0}
     .wx-works thead th:nth-child(n+2) {text-align:center}
     .wx-works td {text-align:center;font-weight:700;border-radius:6px;min-width:20px;height:30px;padding:0;color:var(--tone);background:var(--tint)}
-    .wx-works td.wx-works-all {min-width:30px;font-size:15px;box-shadow:inset 0 0 0 1.5px currentColor}
+    .wx-works td.wx-works-all {min-width:30px;font-size:calc(15px*var(--fs,1));box-shadow:inset 0 0 0 1.5px currentColor}
     .wx-works-why {margin:6px 0 4px;padding:0;list-style:none;line-height:1.55}
     .wx-works-why li {padding:3px 0 3px 8px;border-left:3px solid var(--tone);margin-top:4px;overflow-wrap:anywhere}
     .wx-works details {margin-top:6px}
-    .wx-works summary {min-height:32px;padding:5px 0;cursor:pointer;font-weight:600;font-size:12.5px;color:var(--ink)}
+    .wx-works summary {min-height:32px;padding:5px 0;cursor:pointer;font-weight:600;font-size:calc(12.5px*var(--fs,1));color:var(--ink)}
     .wx-works-chips {display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px}
-    .wx-works-chips button {min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;font-weight:600;color:var(--ink)}
+    .wx-works-chips button {min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:calc(12.5px*var(--fs,1));font-weight:600;color:var(--ink)}
     .wx-works-chips button[aria-pressed=true] {background:#0f766e;border-color:#0f766e;color:#fff}
     .wx-works-diff {margin:0;padding:0;list-style:none}
     .wx-works-diff li {padding:7px 0;border-top:1px solid var(--line);line-height:1.6}
     .wx-works-diff .wx-tag {cursor:default}
     .site-days {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
     .site-days button {min-height:52px;padding:5px 7px;border-radius:9px;text-align:left;color:var(--tone);background:var(--tint);line-height:1.35}
-    .site-days span,.site-days small {display:block;font-size:11px;font-weight:600}
+    .site-days span,.site-days small {display:block;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));font-weight:600}
     .site-days small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .site-days b {display:block;font-size:13.5px}
-    .wx-check-foot {margin:8px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
-    .wx-th-link {margin-left:4px;padding:2px 8px;border:1px solid var(--line);border-radius:7px;font-size:12px;font-weight:600;color:var(--ink)}
-    .wx-tag {display:inline-block;margin:0 0 0 4px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:700;line-height:18px;vertical-align:1px;border:1px solid currentColor;cursor:pointer;white-space:nowrap}
+    .site-days b {display:block;font-size:calc(13.5px*var(--fs,1))}
+    .wx-check-foot {margin:8px 0 0;font-size:calc(12px*var(--fs,1));color:var(--mute);line-height:1.6}
+    .wx-th-link {margin-left:4px;padding:2px 8px;border:1px solid var(--line);border-radius:7px;font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--ink)}
+    .wx-tag {display:inline-block;margin:0 0 0 4px;padding:0 6px;border-radius:999px;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));font-weight:700;line-height:18px;vertical-align:1px;border:1px solid currentColor;cursor:pointer;white-space:nowrap}
     .wx-tag[data-kind=law],.wx-src b[data-kind=law] {color:#fff;background:#1d4ed8;border-color:#1d4ed8}
     .wx-tag[data-kind=notice],.wx-src b[data-kind=notice] {color:#fff;background:#0f766e;border-color:#0f766e}
     .wx-tag[data-kind=guide],.wx-src b[data-kind=guide] {color:#fff;background:#7c3aed;border-color:#7c3aed}
@@ -760,43 +760,43 @@
     .dark .wx-tag[data-kind=site],.dark .wx-src b[data-kind=site] {color:#f9a8d4}
     .wx-sep {color:var(--mute);margin:0 2px}
     .wx-check tr.wx-src-row td {border-top:0;padding-top:0}
-    .wx-src {margin-top:0;padding:6px 8px;border-radius:8px;background:var(--soft);font-size:12px;line-height:1.55;color:var(--ink)}
+    .wx-src {margin-top:0;padding:6px 8px;border-radius:8px;background:var(--soft);font-size:calc(12px*var(--fs,1));line-height:1.55;color:var(--ink)}
     .wx-src p {margin:2px 0}
-    .wx-src b {display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:11px;border:1px solid currentColor}
+    .wx-src b {display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));border:1px solid currentColor}
     .wx-check tbody th small.wx-check-note {font-weight:400;color:var(--mute);font-style:normal}
     .wx-th-list {margin-top:6px}
     /* 調査期間の記録 */
-    .slog {font-size:13px;color:var(--ink)}
-    .slog-help {margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
+    .slog {font-size:calc(13px*var(--fs,1));color:var(--ink)}
+    .slog-help {margin:6px 0 0;font-size:calc(12px*var(--fs,1));color:var(--mute);line-height:1.6}
     .slog-help a {text-decoration:underline}
     .slog-err {color:#be123c}
     .slog-edit[hidden] {display:none!important}
     .slog-form,.slog-edit {display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:8px}
-    .slog label {display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
-    .slog input,.slog select {font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);min-width:0}
+    .slog label {display:flex;flex-direction:column;gap:2px;font-size:calc(12px*var(--fs,1));color:var(--mute)}
+    .slog input,.slog select {font-size:calc(13px*var(--fs,1));padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);min-width:0}
     .slog select option {color:#0f172a}
-    .slog-btn {padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px;font-weight:600;color:var(--ink);background:transparent;min-height:32px}
+    .slog-btn {padding:6px 11px;border:1px solid var(--line);border-radius:9px;font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--ink);background:transparent;min-height:32px}
     .slog-main {background:#0369a1;border-color:#0369a1;color:#fff}
     .slog-off {color:#be123c}
     .dark .slog-off {color:#fda4af}
     .slog-btn.is-on {background:#0369a1;border-color:#0369a1;color:#fff}
-    .slog-head {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12px;color:var(--mute)}
+    .slog-head {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:calc(12px*var(--fs,1));color:var(--mute)}
     .slog-head b {color:var(--ink)}
     .slog-today {margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:6px}
     .slog-quick {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-    .slog-fc {font-size:12px;font-weight:700}
+    .slog-fc {font-size:calc(12px*var(--fs,1));font-weight:700}
     .slog-acc summary {min-height:32px;cursor:pointer;line-height:1.7}
-    .slog-fclist {margin:4px 0;padding:0;list-style:none;font-size:12.5px;line-height:1.7}
+    .slog-fclist {margin:4px 0;padding:0;list-style:none;font-size:calc(12.5px*var(--fs,1));line-height:1.7}
     .slog-fclist li {padding:4px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
     .slog-fc[data-level=ok] {color:#047857} .slog-fc[data-level=caution] {color:#b45309} .slog-fc[data-level=stop] {color:#be123c}
     .dark .slog-fc[data-level=ok] {color:#6ee7b7} .dark .slog-fc[data-level=caution] {color:#fbbf24} .dark .slog-fc[data-level=stop] {color:#fda4af}
     .slog-sum {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
     .slog-sum > div {border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
-    .slog-sum span {font-size:11.5px;color:var(--mute)} .slog-sum b {font-size:16px} .slog-sum small {font-size:11.5px;color:var(--mute);line-height:1.45}
+    .slog-sum span {font-size:calc(max(11.5px,var(--fmin,0px))*var(--fs,1));color:var(--mute)} .slog-sum b {font-size:calc(16px*var(--fs,1))} .slog-sum small {font-size:calc(max(11.5px,var(--fmin,0px))*var(--fs,1));color:var(--mute);line-height:1.45}
     .slog-scroll {overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px;max-height:420px;overflow-y:auto}
-    .slog-table {border-collapse:collapse;width:100%;min-width:620px;font-size:12.5px}
+    .slog-table {border-collapse:collapse;width:100%;min-width:620px;font-size:calc(12.5px*var(--fs,1))}
     .slog-table th,.slog-table td {padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
-    .slog-table thead th {position:sticky;top:0;background:var(--card,#fff);font-size:11.5px;color:var(--mute);z-index:1}
+    .slog-table thead th {position:sticky;top:0;background:var(--card,#fff);font-size:calc(max(11.5px,var(--fmin,0px))*var(--fs,1));color:var(--mute);z-index:1}
     .dark .slog-table thead th {background:#0f1e33}
     .slog-table tbody th small {margin-left:3px;font-weight:400;color:var(--mute)}
     .slog-table tbody th.is-sun {color:#be123c} .slog-table tbody th.is-sat {color:#1d4ed8}
@@ -805,57 +805,57 @@
     .slog-table td.num {text-align:right;font-variant-numeric:tabular-nums}
     .slog-table input[data-f=memo] {width:120px;margin-left:4px}
     .slog-row {display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
-    #slogMsg {font-size:12px;color:var(--mute)}
+    #slogMsg {font-size:calc(12px*var(--fs,1));color:var(--mute)}
     /* KY用の1枚 */
     .ky-dlg {width:min(820px,96vw);max-height:94vh;padding:0;border:0;border-radius:14px;background:#fff;color:#111}
     .ky-dlg::backdrop {background:rgba(15,23,42,.6)}
     .ky-tools {position:sticky;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 14px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;z-index:1}
-    .ky-tools button {padding:6px 12px;border:1px solid #94a3b8;border-radius:9px;font-size:13px;font-weight:600;background:#fff;color:#111;min-height:34px}
+    .ky-tools button {padding:6px 12px;border:1px solid #94a3b8;border-radius:9px;font-size:calc(13px*var(--fs,1));font-weight:600;background:#fff;color:#111;min-height:34px}
     .ky-tools #kyPrint,.ky-tools #slogSheetPrint {background:#0369a1;border-color:#0369a1;color:#fff}
-    #kyMsg,#slogSheetMsg {font-size:12px;color:#334155}
-    .ky-sheet {padding:16px 20px 20px;font-size:13px;line-height:1.5;color:#111;background:#fff}
-    .ky-sheet h2 {margin:0 0 8px;font-size:18px;font-weight:800}
-    .ky-sheet h3 {margin:12px 0 4px;font-size:14px;font-weight:800;border-left:4px solid #0369a1;padding-left:6px}
+    #kyMsg,#slogSheetMsg {font-size:calc(12px*var(--fs,1));color:#334155}
+    .ky-sheet {padding:16px 20px 20px;font-size:calc(13px*var(--fs,1));line-height:1.5;color:#111;background:#fff}
+    .ky-sheet h2 {margin:0 0 8px;font-size:calc(18px*var(--fs,1));font-weight:800}
+    .ky-sheet h3 {margin:12px 0 4px;font-size:calc(14px*var(--fs,1));font-weight:800;border-left:4px solid #0369a1;padding-left:6px}
     .ky-sheet table {border-collapse:collapse;width:100%}
     .ky-sheet th,.ky-sheet td {border:1px solid #94a3b8;padding:4px 6px;text-align:left;vertical-align:top}
     .ky-sheet th {background:#f1f5f9;font-weight:700;white-space:nowrap;width:1%}
     .ky-verdict {margin-top:10px;padding:8px 12px;border:2px solid #64748b;border-radius:10px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
-    .ky-verdict b {font-size:17px}
+    .ky-verdict b {font-size:calc(17px*var(--fs,1))}
     .ky-verdict[data-level=ok] {border-color:#047857;background:#ecfdf5} .ky-verdict[data-level=caution] {border-color:#b45309;background:#fffbeb} .ky-verdict[data-level=stop] {border-color:#be123c;background:#fff1f2}
     .ky-cols {display:grid;grid-template-columns:1fr 1fr;gap:12px}
     @media (max-width:640px){ .ky-cols {grid-template-columns:1fr} }
     .ky-hours tr[data-level=caution] .ky-mark {color:#b45309;font-weight:700} .ky-hours tr[data-level=stop] .ky-mark {color:#be123c;font-weight:700}
     .ky-mark {white-space:nowrap}
-    .ky-work {padding:10px 14px;background:#f8fafc;border-bottom:1px solid #cbd5e1;font-size:13px}
+    .ky-work {padding:10px 14px;background:#f8fafc;border-bottom:1px solid #cbd5e1;font-size:calc(13px*var(--fs,1))}
     .ky-chips {display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
-    .ky-chips button {padding:6px 11px;min-height:34px;border:1px solid #94a3b8;border-radius:999px;background:#fff;color:#111;font-size:12.5px;font-weight:600}
+    .ky-chips button {padding:6px 11px;min-height:34px;border:1px solid #94a3b8;border-radius:999px;background:#fff;color:#111;font-size:calc(12.5px*var(--fs,1));font-weight:600}
     .ky-chips button[aria-pressed=true] {background:#0f766e;border-color:#0f766e;color:#fff}
     .ky-aibar {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-    .ky-aibar button {padding:7px 13px;min-height:36px;border:1px solid #0f766e;border-radius:9px;background:#fff;color:#0f766e;font-size:13px;font-weight:700}
+    .ky-aibar button {padding:7px 13px;min-height:36px;border:1px solid #0f766e;border-radius:9px;background:#fff;color:#0f766e;font-size:calc(13px*var(--fs,1));font-weight:700}
     .ky-aibar button:disabled {opacity:.5}
-    #kyAiMsg,#slogSheetAiMsg {font-size:12px;color:#334155}
+    #kyAiMsg,#slogSheetAiMsg {font-size:calc(12px*var(--fs,1));color:#334155}
     .ky-sheet .ky-risk th {width:auto} .ky-sheet .ky-risk .ky-del {width:36px;text-align:center;padding:0}
     .ky-risk .ky-del button {width:34px;height:34px;color:#be123c}
     /* 中止・悪天候の根拠1枚シート（v22.87） */
     .slog-sheet-opts {display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px}
-    .slog-sheet-opts label {display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#1e293b;cursor:pointer}
+    .slog-sheet-opts label {display:inline-flex;align-items:center;gap:5px;font-size:calc(12.5px*var(--fs,1));color:#1e293b;cursor:pointer}
     .slog-sheet-opts input[type=checkbox] {width:16px;height:16px;accent-color:#0369a1}
-    #slogSheetNoteEdit {width:100%;margin-top:8px;padding:7px 9px;border:1px solid #94a3b8;border-radius:8px;font-size:12.5px;line-height:1.6;color:#111;background:#fff}
+    #slogSheetNoteEdit {width:100%;margin-top:8px;padding:7px 9px;border:1px solid #94a3b8;border-radius:8px;font-size:calc(12.5px*var(--fs,1));line-height:1.6;color:#111;background:#fff}
     .slog-sheet-wrap {overflow-x:auto}
     .slog-sheet .slog-stop-tbl th {width:auto;white-space:nowrap}
     .slog-sheet .slog-stop-tbl td.num {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     .slog-sheet .slog-stop-tbl td.nowrap {white-space:nowrap}
     .slog-sheet .slog-stop-tbl tr.is-stop td {background:#fff1f2}
-    .slog-sheet .slog-note-box {padding:8px 10px;border:1px solid #94a3b8;border-radius:6px;background:#f8fafc;line-height:1.65;font-size:12.5px}
-    .slog-sheet .slog-empty {margin:6px 0;padding:8px 10px;border:1px dashed #94a3b8;border-radius:6px;color:#334155;font-size:12.5px}
+    .slog-sheet .slog-note-box {padding:8px 10px;border:1px solid #94a3b8;border-radius:6px;background:#f8fafc;line-height:1.65;font-size:calc(12.5px*var(--fs,1))}
+    .slog-sheet .slog-empty {margin:6px 0;padding:8px 10px;border:1px dashed #94a3b8;border-radius:6px;color:#334155;font-size:calc(12.5px*var(--fs,1))}
     #slogAi {margin-top:14px}
-    #slogAi textarea {width:100%;font-size:13px;line-height:1.7;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
+    #slogAi textarea {width:100%;font-size:calc(13px*var(--fs,1));line-height:1.7;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
     #wbnBoard .wbn-ai {width:100%;border-collapse:collapse;font-size:12.5px}
     #wbnBoard .wbn-ai th,#wbnBoard .wbn-ai td {padding:5px 4px;border-bottom:1px solid var(--line);text-align:right}
     #wbnBoard .wbn-ai th:first-child {text-align:left}
     .ky-acts {margin:0;padding-left:20px;list-style:disc}
     .ky-sign td {height:30px}
-    .ky-foot {margin:10px 0 0;font-size:11px;color:#475569}
+    .ky-foot {margin:10px 0 0;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));color:#475569}
     @media print {
       @page {margin:12mm}
       body.ky-printing > *:not(#kySheetDlg) {display:none!important}
@@ -875,28 +875,28 @@
       body.slog-printing .slog-sheet-wrap {overflow:visible}
       body.slog-printing .slog-sheet tr {break-inside:avoid}
     }
-    .wb-crit {padding-top:10px;font-size:13px;color:var(--ink)}
+    .wb-crit {padding-top:10px;font-size:calc(13px*var(--fs,1));color:var(--ink)}
     .wb-crit-lead {margin:0 0 6px;line-height:1.6}
-    .wb-crit-help {margin:6px 0 0;font-size:12px;color:var(--mute);line-height:1.6}
-    .wb-crit-sub {margin:10px 0 4px;font-size:12px;font-weight:700}
-    .wb-crit-btn {padding:5px 10px;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:600;color:var(--ink);background:transparent}
+    .wb-crit-help {margin:6px 0 0;font-size:calc(12px*var(--fs,1));color:var(--mute);line-height:1.6}
+    .wb-crit-sub {margin:10px 0 4px;font-size:calc(12px*var(--fs,1));font-weight:700}
+    .wb-crit-btn {padding:5px 10px;border:1px solid var(--line);border-radius:8px;font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--ink);background:transparent}
     .wb-crit-off {color:#be123c}
     .dark .wb-crit-off {color:#fda4af}
     .wb-crit-row {display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
     .wb-crit-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}
-    .wb-crit label {display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
-    .wb-crit input,.wb-crit select {font-size:13px;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);min-width:0}
+    .wb-crit label {display:flex;flex-direction:column;gap:2px;font-size:calc(12px*var(--fs,1));color:var(--mute)}
+    .wb-crit input,.wb-crit select {font-size:calc(13px*var(--fs,1));padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);min-width:0}
     .wb-crit select option {color:#0f172a}
     .wb-crit-rules {display:grid;gap:6px}
     .wb-crit-rule {display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;border:1px solid var(--line);border-radius:9px;border-left:3px solid #be185d}
     .wb-crit-rule input[data-r=value] {width:76px}
     .wb-crit-rule input[data-r=memo] {flex:1 1 180px}
-    .wb-crit-rule button {font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;color:#be123c}
-    .wb-crit-unit {font-size:12px;color:var(--mute);min-width:1.5em}
+    .wb-crit-rule button {font-size:calc(12px*var(--fs,1));padding:4px 8px;border:1px solid var(--line);border-radius:7px;color:#be123c}
+    .wb-crit-unit {font-size:calc(12px*var(--fs,1));color:var(--mute);min-width:1.5em}
     .wb-th-site input {border-color:#be185d!important;box-shadow:inset 3px 0 0 #be185d}
-    .wx-th-list textarea {width:100%;font-size:12px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
+    .wx-th-list textarea {width:100%;font-size:calc(12px*var(--fs,1));line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
     .wx-day-checks {margin:6px 0 4px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-    .wx-day-checks summary {cursor:pointer;font-size:13px;font-weight:600}
+    .wx-day-checks summary {cursor:pointer;font-size:calc(13px*var(--fs,1));font-weight:600}
     [data-level=ref] {--tone:#465871;--tint:transparent}
     .wx-values {display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:4px 12px;margin-top:8px}
     .wx-values span {display:flex;justify-content:space-between;color:var(--mute)}
@@ -912,7 +912,7 @@
       #nowCard {--pad:14px}
       #tab-site > .card {padding:14px}
       #mainTabsNav .tab-btn {font-size:11px;gap:3px}
-      .wx-metrics {font-size:11px}
+      .wx-metrics {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1))}
       .wx-sky {padding-top:14px}
     }
     @media(max-width:639px),(max-width:1024px) and (orientation:portrait) {
@@ -933,26 +933,26 @@
     #nowCard {padding-bottom:4px; container-type:inline-size}
     #wxSky {overflow-wrap:anywhere}
     #wxSky .wx-place {gap:6px 12px;margin-right:17%}
-    #wxStamp {font-size:12px;color:#e2f3ff;font-weight:500}
+    #wxStamp {font-size:calc(12px*var(--fs,1));color:#e2f3ff;font-weight:500}
     #wxSky .wx-temp {margin:10px 0 16px;line-height:1.22}
     #wxSky .wx-temp > div:first-child {white-space:nowrap}
     #wxSky .wx-temp > div:last-child {text-shadow:0 1px 5px #0b2545}
-    #wxSky #wxFeel {font-size:15px}
-    .wx-now {display:flex;align-items:baseline;gap:4px 24px;flex-wrap:wrap;color:#d5eafa;font-size:13px}
+    #wxSky #wxFeel {font-size:calc(15px*var(--fs,1))}
+    .wx-now {display:flex;align-items:baseline;gap:4px 24px;flex-wrap:wrap;color:#d5eafa;font-size:calc(13px*var(--fs,1))}
     .wx-now span {white-space:nowrap}
-    .wx-now b {font-size:18px;color:white;margin-left:5px;font-variant-numeric:tabular-nums}
+    .wx-now b {font-size:calc(18px*var(--fs,1));color:white;margin-left:5px;font-variant-numeric:tabular-nums}
     #wxSky #currentRegionBadge {display:block;margin-top:6px}
     #wxSky #currentRegionBadge:empty {display:none}
     .wx-fold {color:var(--ink);border-bottom:1px solid var(--line)}
     .wx-fold:last-child {border-bottom:0}
-    .wx-fold > summary {list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:12px 0;min-height:49px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+    .wx-fold > summary {list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:12px 0;min-height:49px;font-size:calc(14px*var(--fs,1));font-weight:600;overflow-wrap:anywhere}
     .wx-fold > summary::-webkit-details-marker {display:none}
     .wx-fold > summary::after {content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;flex:none;opacity:.78;transform:rotate(45deg);margin:0 5px 4px auto}
     .wx-fold[open] > summary::after {transform:rotate(225deg);margin-bottom:-4px}
     .wx-fold > summary:focus-visible {outline:2px solid var(--sea);outline-offset:-2px}
-    .wx-more {padding:0 0 14px;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+    .wx-more {padding:0 0 14px;font-size:calc(12px*var(--fs,1));color:var(--mute);overflow-wrap:anywhere}
     #nowCard #currentObservedAt,#nowCard #currentLocMeta,#nowCard #currentObservedAt span,#nowCard #currentLocMeta * {color:var(--mute)!important}
-    #wxPeriod {display:block;color:var(--mute);font-size:13px;font-weight:500}
+    #wxPeriod {display:block;color:var(--mute);font-size:calc(13px*var(--fs,1));font-weight:500}
     #wxHeadline {display:block;font-size:clamp(17px,4.7vw,21px);margin-top:2px;line-height:1.45}
     #wxBrief .wx-note {margin-top:7px}
     #wxToday .wx-jump {border-bottom:0;padding-bottom:0;min-height:44px}
@@ -962,24 +962,24 @@
     #wxDays[hidden] {display:none}
     #wxDays .wd-day {padding:10px 12px 10px var(--pad);min-width:0}
     #wxDays .wd-day + .wd-day {border-left:1px solid var(--line);padding-left:12px;padding-right:var(--pad)}
-    #wxDays .wd-head {font-size:12px;color:var(--mute);font-weight:600}
+    #wxDays .wd-head {font-size:calc(12px*var(--fs,1));color:var(--mute);font-weight:600}
     #wxDays .wd-main {display:flex;align-items:center;gap:8px;margin-top:3px;min-height:34px}
     #wxDays .wd-main svg {flex:0 0 auto}
-    #wxDays .wd-text {font-size:13px;font-weight:650;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
-    #wxDays .wd-temp {font-size:13px;margin-top:4px;color:var(--mute);font-variant-numeric:tabular-nums}
-    #wxDays .wd-temp b {font-size:15px;font-weight:700}
-    #wxDays .wd-temp small {font-size:10px;margin-left:1px}
+    #wxDays .wd-text {font-size:calc(13px*var(--fs,1));font-weight:650;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
+    #wxDays .wd-temp {font-size:calc(13px*var(--fs,1));margin-top:4px;color:var(--mute);font-variant-numeric:tabular-nums}
+    #wxDays .wd-temp b {font-size:calc(15px*var(--fs,1));font-weight:700}
+    #wxDays .wd-temp small {font-size:calc(max(10px,var(--fmin,0px))*var(--fs,1));margin-left:1px}
     #wxDays .wd-temp .is-max {color:#d63555} html.dark #wxDays .wd-temp .is-max {color:#ff8fa3}
     #wxDays .wd-temp .is-min {color:#1d7fcf} html.dark #wxDays .wd-temp .is-min {color:#7cc8ff}
-    #wxDays .wd-pop-cap {font-size:10px;color:var(--mute);margin-top:6px}
+    #wxDays .wd-pop-cap {font-size:calc(max(10px,var(--fmin,0px))*var(--fs,1));color:var(--mute);margin-top:6px}
     #wxDays .wd-pops {display:grid;grid-template-columns:repeat(4,1fr);margin-top:2px;border:1px solid var(--line);border-radius:7px;overflow:hidden;text-align:center;font-variant-numeric:tabular-nums}
     #wxDays .wd-pops div {padding:2px 0 3px}
     #wxDays .wd-pops div + div {border-left:1px solid var(--line)}
-    #wxDays .wd-pops span {display:block;font-size:9.5px;color:var(--mute);line-height:1.3}
-    #wxDays .wd-pops b {display:block;font-size:12px;font-weight:650;color:var(--ink);line-height:1.3}
+    #wxDays .wd-pops span {display:block;font-size:calc(max(9.5px,var(--fmin,0px))*var(--fs,1));color:var(--mute);line-height:1.3}
+    #wxDays .wd-pops b {display:block;font-size:calc(12px*var(--fs,1));font-weight:650;color:var(--ink);line-height:1.3}
     #wxDays .wd-pops .is-wet {background:#1d7fcf22} #wxDays .wd-pops .is-wet b {color:#1d6fb5} html.dark #wxDays .wd-pops .is-wet b {color:#8dd0ff}
     #wxDays .wd-pops .is-na b {color:var(--mute);font-weight:400}
-    #wxDays .wd-src {grid-column:1 / -1;font-size:11px;color:var(--mute);padding:0 var(--pad) 8px;margin-top:-2px}
+    #wxDays .wd-src {grid-column:1 / -1;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));color:var(--mute);padding:0 var(--pad) 8px;margin-top:-2px}
     #wxTomorrow.is-merged {display:none!important}
     #summaryCard[hidden] {display:none!important}
     /* ===== 3段構成（v22.25）===== */
@@ -1010,9 +1010,9 @@
     #dailyForecastList .day-entry .day-cols>span:nth-child(4):not([data-temp=missing]),#dailyMetrics>span:nth-child(1) b {color:var(--t-min)!important}
     #dailyForecastList .day-entry .day-cols>span:nth-child(5):not([data-temp=missing]),#dailyMetrics>span:nth-child(2) b {color:var(--t-max)!important}
     /* 小さすぎる文字を11px以上に */
-    #wxDays .wd-pops span {font-size:11px}
-    #wxTodayPops .wtp-grid span {font-size:11px}
-    #wxFeel .wx-range small,#wxFeel .wx-range-head {font-size:11px}
+    #wxDays .wd-pops span {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1))}
+    #wxTodayPops .wtp-grid span {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1))}
+    #wxFeel .wx-range small,#wxFeel .wx-range-head {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1))}
     #dayBoard .day-labels {font-size:11px!important}
     /* 枠の中の枠を減らす：区切り線だけにする */
     #conditionDetailCard .grid {gap:0 18px!important}
@@ -1087,7 +1087,7 @@
     #moreSheet .ms-cap-row .ms-cap {margin:0}
     #moreSheet .ms-cap-btn {display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:9999px;font-size:11.5px;font-weight:650;color:var(--sea);background:var(--soft);border:1px solid var(--line);white-space:nowrap}
     #moreSheet .ms-cap-btn:hover {background:rgba(14,165,233,0.12)}
-    .wx-inline-jump {display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 10px;border-radius:8px;font-size:11.5px;font-weight:650;color:var(--sea);background:var(--soft);border:1px solid var(--line);transition:background-color .15s}
+    .wx-inline-jump {display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 10px;border-radius:8px;font-size:calc(max(11.5px,var(--fmin,0px))*var(--fs,1));font-weight:650;color:var(--sea);background:var(--soft);border:1px solid var(--line);transition:background-color .15s}
     .wx-inline-jump:hover {background:rgba(14,165,233,0.12)}
     #moreSheet .ms-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     #moreSheet .ms-grid button {display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px;font-weight:650;text-align:left;line-height:1.3}
@@ -1112,6 +1112,7 @@
     html.dark #mainTabsNav .tab-btn[data-status-dot]::after,html.dark #navMoreBtn[data-status-dot]::after,html.dark #moreTabs button[data-status-dot]::after {border-color:#0d1d34}
     #mainTabsNav .tab-btn[data-status-dot="high"]::after,#navMoreBtn[data-status-dot="high"]::after,#moreTabs button[data-status-dot="high"]::after {background:#e11d48}
     #mainTabsNav .tab-btn[data-status-dot="mid"]::after,#navMoreBtn[data-status-dot="mid"]::after,#moreTabs button[data-status-dot="mid"]::after {background:#f59e0b}
+    #mainTabsNav .tab-btn[data-status-dot="unknown"]::after,#navMoreBtn[data-status-dot="unknown"]::after,#moreTabs button[data-status-dot="unknown"]::after {content:"？";top:3px;right:4px;width:15px;height:15px;background:#64748b;color:#fff;font-size:10px;font-weight:700;line-height:12px;text-align:center}
     #updateToast {position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:47;display:flex;align-items:center;gap:8px;width:min(calc(100vw - 20px),420px);padding:8px 8px 8px 14px;border-radius:14px;background:#0b3b5c;color:#fff;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,0.38)}
     #updateToast[hidden] {display:none!important}
     #updateToast > span {flex:1 1 auto;min-width:0}
@@ -1122,6 +1123,19 @@
       #updateToast {bottom:18px}
     }
     html.font-lg {font-size:112%}
+    /* 文字大きめ（v22.95）：現場タブはpx指定の文字が多く、上の指定だけでは大きくならないので、倍率を掛ける */
+    html.font-lg #tab-site,html.font-lg dialog {--fs:1.16}
+    #tab-site {--fmin:12px}
+    #tab-site .text-\[10px\],#tab-site .text-\[11px\] {font-size:calc(12px*var(--fs,1))!important}
+    #tab-site .note-summary,#tab-site .slog-table small {font-size:calc(12px*var(--fs,1))}
+    #tab-site .pb-open {font-size:calc(13px*var(--fs,1))}
+    .site-reg-jump {min-height:36px;padding:5px 11px;border:1px solid var(--line);border-radius:10px;font-size:calc(12px*var(--fs,1));font-weight:600;color:var(--sea);background:transparent}
+    .site-reg-jump[data-bad=true] {color:#b45309;border-color:#d97706}
+    .dark .site-reg-jump[data-bad=true] {color:#fbbf24}
+    .wx-hour-more {margin-top:4px}
+    .wx-hour-more > summary {min-height:32px;line-height:32px;cursor:pointer;font-weight:600;color:var(--sea);font-size:calc(12.5px*var(--fs,1))}
+    .site-today .slog-btn {min-height:42px;padding:8px 14px;font-size:calc(13.5px*var(--fs,1))}
+    .site-today:empty {display:none}
     html.outdoor-contrast {--ink:#07131f;--mute:#243b53;--line:#8fa6ba;--soft:#e6f0f7;--sea:#025474}
     html.dark.outdoor-contrast {--ink:#ffffff;--mute:#d8e7f7;--line:#5b7b9a;--soft:#09182b;--sea:#9be8ff}
     html.outdoor-contrast .card {border:1.5px solid var(--line)!important;box-shadow:none!important}
@@ -1164,12 +1178,12 @@
     /* 現場：作業しやすい時間帯・連絡文（v22.39） */
     #siteBestWindow {margin-top:4px;font-weight:600;color:var(--sea)}
     .site-draft-row {display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
-    #siteDraftBtn,#siteKyBtn,#siteEvidenceBtn,#siteDraftCopy {min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:650;font-size:14px;color:var(--ink)}
+    #siteDraftBtn,#siteKyBtn,#siteEvidenceBtn,#siteDraftCopy {min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:650;font-size:calc(14px*var(--fs,1));color:var(--ink)}
     #siteDraft {margin-top:8px;display:flex;flex-direction:column;gap:8px}
     #siteDraft[hidden] {display:none}
-    #siteDraft label {display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
-    #siteDraft input,#siteDraft textarea {font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);line-height:1.6}
-    #siteDraftMsg {font-size:12px;color:var(--mute)}
+    #siteDraft label {display:flex;flex-direction:column;gap:4px;font-size:calc(12px*var(--fs,1));color:var(--mute)}
+    #siteDraft input,#siteDraft textarea {font-size:calc(14px*var(--fs,1));padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);line-height:1.6}
+    #siteDraftMsg {font-size:calc(12px*var(--fs,1));color:var(--mute)}
 
     /* 高速道路の一覧（v22.40・鍵を入れた端末だけ） */
     .wbx-hwkey {display:flex;flex-direction:column;gap:6px}
@@ -1187,9 +1201,9 @@
     .wbx-hwroads label {display:inline-flex;align-items:center;gap:4px;min-height:36px}
     details.wbx-hw li.is-fav b {color:var(--sea)}
     /* 11px未満が残っていた小さな文字 */
-    #wxSky #wxTodayPops .wtp-grid span,#nowCard #wxDays .wd-pops span,#nowCard #wxDays .wd-temp small,#nowCard #wxDays .wd-pop-cap,#nowCard #wxDays .wd-pop1 small {font-size:11px}
+    #wxSky #wxTodayPops .wtp-grid span,#nowCard #wxDays .wd-pops span,#nowCard #wxDays .wd-temp small,#nowCard #wxDays .wd-pop-cap,#nowCard #wxDays .wd-pop1 small {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1))}
     /* 現在の天気の欄の警報の印（v22.28） */
-    #wxAlertChip {position:relative;z-index:2;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px;max-width:calc(83% - 4px);margin:6px 0 2px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700;line-height:1.35;text-align:left;cursor:pointer;box-shadow:0 1px 4px #0006}
+    #wxAlertChip {position:relative;z-index:2;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px;max-width:calc(83% - 4px);margin:6px 0 2px;padding:4px 10px;border-radius:8px;font-size:calc(13px*var(--fs,1));font-weight:700;line-height:1.35;text-align:left;cursor:pointer;box-shadow:0 1px 4px #0006}
     #wxAlertChip[hidden] {display:none}
     #wxAlertChip[data-level=advisory] {background:#ffd75e;color:#3d2600}
     #wxAlertChip[data-level=warning] {background:#d0213f;color:#fff}
@@ -1228,19 +1242,19 @@
     .src-tag {display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:2px 6px;vertical-align:middle;margin-left:6px;line-height:1.4}
     .src-tag.is-jma {background:var(--soft);color:var(--sea)}
     .src-tag.is-model {background:#8a94a31f;color:var(--mute);border:1px dashed #8a94a366}
-    #wxDays .wd-pop1 {margin-top:8px;font-size:12px;color:var(--mute)}
-    #wxDays .wd-pop1 b {font-size:15px;font-weight:700;color:var(--ink);margin-left:2px}
+    #wxDays .wd-pop1 {margin-top:8px;font-size:calc(12px*var(--fs,1));color:var(--mute)}
+    #wxDays .wd-pop1 b {font-size:calc(15px*var(--fs,1));font-weight:700;color:var(--ink);margin-left:2px}
     #wxDays .wd-pop1.is-wet b {color:#1d6fb5} html.dark #wxDays .wd-pop1.is-wet b {color:#8dd0ff}
-    #wxDays .wd-pop1 small {font-size:10px;margin-left:2px}
+    #wxDays .wd-pop1 small {font-size:calc(max(10px,var(--fmin,0px))*var(--fs,1));margin-left:2px}
     /* 現在カード：今日の降水確率（風景の上） */
     #wxTodayPops {margin-top:8px;max-width:min(340px,calc(100% - 44px))}
     #wxTodayPops[hidden] {display:none!important}
-    #wxTodayPops > p {font-size:11px;color:#d2e9fa;margin:0 0 2px;text-shadow:0 1px 4px #011d39}
+    #wxTodayPops > p {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));color:#d2e9fa;margin:0 0 2px;text-shadow:0 1px 4px #011d39}
     #wxTodayPops .wtp-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #ffffff55;border-radius:8px;overflow:hidden;background:#06213b8c;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);text-align:center;font-variant-numeric:tabular-nums}
     #wxTodayPops .wtp-grid div {padding:2px 0 3px;position:relative}
     #wxTodayPops .wtp-grid div + div {border-left:1px solid #ffffff33}
-    #wxTodayPops .wtp-grid span {display:block;font-size:10px;color:#cfe6fa;line-height:1.3}
-    #wxTodayPops .wtp-grid b {display:block;font-size:13px;font-weight:700;color:#fff;line-height:1.3}
+    #wxTodayPops .wtp-grid span {display:block;font-size:calc(max(10px,var(--fmin,0px))*var(--fs,1));color:#cfe6fa;line-height:1.3}
+    #wxTodayPops .wtp-grid b {display:block;font-size:calc(13px*var(--fs,1));font-weight:700;color:#fff;line-height:1.3}
     #wxTodayPops .wtp-grid .is-wet {background:#2f8ee066}
     #wxTodayPops .wtp-grid .is-wet b {color:#a9dcff}
     #wxTodayPops .wtp-grid .is-past {opacity:.45}
@@ -1248,8 +1262,8 @@
     #tomorrowMiniBox {display:flex;align-items:center;gap:5px 10px;width:100%;font-size:13px}
     #tomorrowMiniBox .wx-pop {font-weight:500;color:var(--mute);margin-left:auto}
     #tomorrowMiniBox::after {margin-left:0}
-    #wxTomorrow .wx-more {font-size:14px}
-    #wxTomorrowSource {font-size:12px;margin-top:6px}
+    #wxTomorrow .wx-more {font-size:calc(14px*var(--fs,1))}
+    #wxTomorrowSource {font-size:calc(12px*var(--fs,1));margin-top:6px}
     #nowCard #jmaWarningBox {margin:0 calc(-1 * var(--pad));padding:0 var(--pad);color:var(--mute);background:var(--soft)}
     #jmaWarningBox > summary {font-size:13px;min-height:44px;padding:9px 0}
     #jmaWarningBadges {display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center}
@@ -1265,22 +1279,22 @@
     #wxToday .wx-more > :first-child {margin-top:0}
     /* 天気タブ視認性・整理（v22.90） */
     .wx-unit {font-size:0.78em;font-weight:500;opacity:0.78;margin-left:2px}
-    #wxNowGust {font-size:12px;font-weight:600;color:#fde68a;margin-left:4px}
+    #wxNowGust {font-size:calc(12px*var(--fs,1));font-weight:600;color:#fde68a;margin-left:4px}
     #wxNowGust[hidden] {display:none!important}
     #wxSkyRainChip {display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 10px;min-height:32px;border-radius:9999px;background:rgba(6,33,59,0.78);border:1px solid rgba(125,211,252,0.65);color:#e0f2fe;font-size:12px;font-weight:650;text-align:left;max-width:100%;line-height:1.3;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background-color .15s}
     #wxSkyRainChip:hover {background:rgba(3,105,161,0.85)}
     #wxSkyRainChip[hidden] {display:none!important}
-    #wxSkyRainChip .wx-rc-go {font-size:11px;color:#7dd3fc;white-space:nowrap;flex-shrink:0}
-    .wx-site-strip {display:flex;align-items:center;gap:8px;width:calc(100% + 2 * var(--pad));margin:0 calc(-1 * var(--pad));padding:8px var(--pad);min-height:40px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;font-size:13px;cursor:pointer;transition:background-color .15s}
+    #wxSkyRainChip .wx-rc-go {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));color:#7dd3fc;white-space:nowrap;flex-shrink:0}
+    .wx-site-strip {display:flex;align-items:center;gap:8px;width:calc(100% + 2 * var(--pad));margin:0 calc(-1 * var(--pad));padding:8px var(--pad);min-height:40px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;font-size:calc(13px*var(--fs,1));cursor:pointer;transition:background-color .15s}
     .wx-site-strip[hidden] {display:none!important}
     .wx-site-strip:hover {background:var(--soft)}
     .wx-site-strip[data-status="caution"] {background:rgba(245,158,11,0.10);box-shadow:inset 4px 0 0 #d97706}
     html.dark .wx-site-strip[data-status="caution"] {background:rgba(245,158,11,0.14);box-shadow:inset 4px 0 0 #fbbf24}
     .wx-site-strip[data-status="stop"] {background:rgba(225,29,72,0.10);box-shadow:inset 4px 0 0 #e11d48}
     html.dark .wx-site-strip[data-status="stop"] {background:rgba(225,29,72,0.18);box-shadow:inset 4px 0 0 #fb7185}
-    .wx-site-strip .wss-label {font-size:11.5px;font-weight:700;color:var(--mute);white-space:nowrap;flex-shrink:0}
-    .wx-site-strip .wss-text {flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--ink)}
-    .wx-site-strip .wss-go {font-size:12px;font-weight:650;color:var(--sea);white-space:nowrap;flex-shrink:0;margin-left:auto}
+    .wx-site-strip .wss-label {font-size:calc(max(11.5px,var(--fmin,0px))*var(--fs,1));font-weight:700;color:var(--mute);white-space:nowrap;flex-shrink:0}
+    .wx-site-strip .wss-text {flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12.5px*var(--fs,1));color:var(--ink)}
+    .wx-site-strip .wss-go {font-size:calc(12px*var(--fs,1));font-weight:650;color:var(--sea);white-space:nowrap;flex-shrink:0;margin-left:auto}
     #nowCard #jmaWarningBox[data-state="none"] {background:transparent;opacity:0.85}
     #nowCard #jmaWarningBox[data-state="none"] > summary {min-height:36px;padding:6px 0;font-size:12px}
     #todayAlerts[data-calm="true"] {padding:6px var(--pad)}
@@ -1300,7 +1314,7 @@
     .r-ext-links {display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:2px}
     .r-ext-links .r-ext-cap {font-size:11px;color:var(--mute);font-weight:600;margin-right:2px}
     .wx-sub-fold {margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
-    .wx-sub-fold > summary {cursor:pointer;user-select:none;font-size:12px;font-weight:650;color:var(--sea);min-height:36px;display:inline-flex;align-items:center;gap:6px}
+    .wx-sub-fold > summary {cursor:pointer;user-select:none;font-size:calc(12px*var(--fs,1));font-weight:650;color:var(--sea);min-height:36px;display:inline-flex;align-items:center;gap:6px}
     .card.is-folded .fold-sum {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;line-height:1.45}
     /* その他5タブ改善（v22.91） */
     #tab-road:not(.hidden) {display:flex;flex-direction:column;gap:1.25rem}
@@ -1335,7 +1349,7 @@
     .wxz-actions a,.wxz-actions button {min-height:36px;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--soft);color:var(--ink);display:inline-flex;align-items:center;text-decoration:none}
     .wxz-body {flex:1 1 auto;overflow:auto;background:#fff;padding:6px}
     .wxz-body img {width:100%;height:auto;display:block;min-width:min(680px,100%)}
-    #wxOverviewLead {font-size:13px;line-height:1.6;color:var(--ink);margin-top:2px}
+    #wxOverviewLead {font-size:calc(13px*var(--fs,1));line-height:1.6;color:var(--ink);margin-top:2px}
     #wxOverviewLead[hidden] {display:none!important}
     .obs-tools-bar {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .obs-tools-left {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -1357,8 +1371,8 @@
     @container (max-width:365px) {
       #wxSky .wx-temp {gap:9px}
       #wxSky .wx-temp strong {font-size:clamp(37px,14cqw,50px)}
-      #wxSky .wx-temp sup {font-size:17px}
-      #wxSky #currentCondition,#wxSky #wxFeel {font-size:14px}
+      #wxSky .wx-temp sup {font-size:calc(17px*var(--fs,1))}
+      #wxSky #currentCondition,#wxSky #wxFeel {font-size:calc(14px*var(--fs,1))}
       #wxSky #currentIcon {display:none}
       .wx-now {gap:4px 16px}
     }
@@ -1422,7 +1436,7 @@
     #snowStrip > summary {gap:2px}
     #snowStrip[hidden],#wxSky .wx-now span[hidden] {display:none}
     #wxSky .wx-temp {margin-bottom:10px}
-    #wxSky .wx-now {font-size:14px}
+    #wxSky .wx-now {font-size:calc(14px*var(--fs,1))}
     #snowStrip .acc-grid {flex:1}
     .acc-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center;color:var(--mute);font-size:13px;font-weight:500}
     .acc-grid>span+span {border-left:1px solid var(--line)}
@@ -1458,12 +1472,12 @@
       .acc-grid b small,.acc-periods {font-size:11px}
     }
     /* 24時間予報・昨日同時刻比・雪かきの目安 */
-    #wxCompare {display:flex;flex-wrap:wrap;gap:2px 12px;color:#d2e9fa;font-size:12px;margin-top:6px}
+    #wxCompare {display:flex;flex-wrap:wrap;gap:2px 12px;color:#d2e9fa;font-size:calc(12px*var(--fs,1));margin-top:6px}
     #wxCompare b {color:white;font-weight:650}
-    #wxSun {display:flex;flex-wrap:wrap;gap:2px 14px;color:#d2e9fa;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}
+    #wxSun {display:flex;flex-wrap:wrap;gap:2px 14px;color:#d2e9fa;font-size:calc(12px*var(--fs,1));margin-top:6px;font-variant-numeric:tabular-nums}
     #wxSun b {color:white;font-weight:650;margin-left:2px}
     #wxSun[hidden] {display:none!important}
-    #wxChanges {margin:0 -6px 12px;padding:6px 10px;background:var(--soft);border-radius:9px;font-size:13px;color:var(--ink)}
+    #wxChanges {margin:0 -6px 12px;padding:6px 10px;background:var(--soft);border-radius:9px;font-size:calc(13px*var(--fs,1));color:var(--ink)}
     #wxChanges div {padding:3px 0}
     #wxChanges div::before {content:'›';font-weight:700;color:var(--sea);margin-right:7px}
     #snowPlan>summary {flex-wrap:wrap;gap:4px 10px}
@@ -1729,7 +1743,7 @@
     #dockIcon {flex:none}
     #dockTemp {font-size:16px}
     #dockCity .dock-caret {flex:none}
-    #wxDock #dockAlert {font-size:12px;color:var(--mute);padding:0 9px;min-height:28px;border-radius:9px;position:relative}
+    #wxDock #dockAlert {font-size:calc(12px*var(--fs,1));color:var(--mute);padding:0 9px;min-height:28px;border-radius:9px;position:relative}
     #wxDock #dockAlert::after {content:'';position:absolute;inset:-8px 0}
     .map-wheel-tip {position:absolute;z-index:1000;left:50%;top:50%;transform:translate(-50%,-50%);background:#0b1a2ee0;color:#fff;font-size:13px;font-weight:700;padding:8px 14px;border-radius:10px;pointer-events:none;white-space:nowrap}
     #wxDock #dockAlert[data-state=warning] {background:#ad2042;color:#fff}
@@ -1884,9 +1898,9 @@
     #wxOverviewAi{margin:0;padding:8px 10px;border-radius:10px;background:var(--soft);border-left:4px solid #0ea5e9}
     #wxOverviewAi[hidden]{display:none}
     #wxOverviewAi ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
-    #wxOverviewAi li{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:700;line-height:1.5}
-    #wxOverviewAi li b{flex:0 0 auto;min-width:3.6em;padding:1px 6px;border-radius:999px;background:#0ea5e9;color:#fff;font-size:11px;text-align:center}
-    #wxOverviewAi p{margin:4px 0 0;font-size:11px;color:var(--mute)}
+    #wxOverviewAi li{display:flex;gap:8px;align-items:baseline;font-size:calc(14px*var(--fs,1));font-weight:700;line-height:1.5}
+    #wxOverviewAi li b{flex:0 0 auto;min-width:3.6em;padding:1px 6px;border-radius:999px;background:#0ea5e9;color:#fff;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));text-align:center}
+    #wxOverviewAi p{margin:4px 0 0;font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1));color:var(--mute)}
     #prStory{margin:4px 0 0;font-size:13px;font-weight:700;line-height:1.5;color:var(--pr-text)}
     #prStory[hidden]{display:none}
     #wbnAcc table{width:100%;border-collapse:collapse;font-size:12px}
@@ -1931,7 +1945,7 @@
     #pastBoard header{position:sticky;top:0;background:var(--wb-card);border-bottom:1px solid var(--line);padding:9px 12px;z-index:3}
     .pb-body{padding:12px}
     .pb-body>.pb-row,#pbResult,#pastBoard details{margin-bottom:10px}
-    #pastBoard :is(button,input,select),.pb-open,#obsMeasure select,#snowHub button{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:40px;padding:5px 9px;font-size:13px;font-weight:650;max-width:100%}
+    #pastBoard :is(button,input,select),.pb-open,#obsMeasure select,#snowHub button{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:40px;padding:5px 9px;font-size:calc(13px*var(--fs,1));font-weight:650;max-width:100%}
     #pastBoard select{max-width:175px}
     #pastBoard button:disabled,#snowHub button:disabled{opacity:.55}
     #pastBoard a,.pb-open,#pastBoard summary{color:var(--sea);cursor:pointer}
@@ -1956,9 +1970,9 @@
     #pbGrid .pb-act{display:block;margin:1px auto 0;width:max-content;padding:0 4px;border-radius:5px;font-size:10px;line-height:1.5;font-style:normal;font-weight:700;text-decoration:none;background:var(--wb-card);color:var(--ink);border:1px solid var(--line)}
     #pbGrid .pb-act[data-act=stop]{background:#be123c;color:#fff;border-color:#be123c}
     #pbPrev,#pbNext{width:40px}
-    #pastBoard :is(details,#pbStatus),#snowHub small,#wxNotices small{font-size:12px;line-height:1.65;color:var(--mute)}
+    #pastBoard :is(details,#pbStatus),#snowHub small,#wxNotices small{font-size:calc(12px*var(--fs,1));line-height:1.65;color:var(--mute)}
     #pbStatus{margin-bottom:8px;color:var(--wb-late)}
-    #pbStats,#pbDetail,.sh-box,#wxNotices{padding:10px;margin:10px 0;background:var(--soft);border-radius:12px;line-height:1.7;font-size:13px;color:var(--ink)}
+    #pbStats,#pbDetail,.sh-box,#wxNotices{padding:10px;margin:10px 0;background:var(--soft);border-radius:12px;line-height:1.7;font-size:calc(13px*var(--fs,1));color:var(--ink)}
     #pbStats,#pbDetail dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
     #pbStats span,#pbDetail dt{color:var(--mute);font-size:12px}
     #pbStats b{display:block;color:var(--ink);font-size:15px}
@@ -2590,21 +2604,21 @@
       border-radius: 9999px;
     }
     /* ===== 見やすさ・押しやすさ（v22.60） ===== */
-    .site-sync {padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;line-height:1.6;color:var(--ink)}
-    .site-dlg {width:min(94vw,460px);max-height:92vh;overflow:auto;padding:14px 18px 18px;border:1px solid var(--line);border-radius:20px;background:var(--wb-card);color:var(--ink);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+    .site-sync {padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:calc(12.5px*var(--fs,1));line-height:1.6;color:var(--ink)}
+    .site-dlg {width:min(94vw,460px);max-height:92vh;overflow:auto;padding:14px 18px 18px;border:1px solid var(--line);border-radius:20px;background:var(--wb-card);color:var(--ink);font-size:calc(14px*var(--fs,1));line-height:1.65;overflow-wrap:anywhere}
     .site-dlg::backdrop {background:#031026bc}
     .site-dlg [hidden] {display:none!important}
     .site-dlg-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
-    .site-dlg-head h2 {font-size:17px;font-weight:700}
+    .site-dlg-head h2 {font-size:calc(17px*var(--fs,1));font-weight:700}
     .site-dlg button {min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:11px;font-weight:650;cursor:pointer}
     .site-dlg-head button {min-width:44px;border:0}
     .site-dlg button.main {background:#0369a1;border-color:#0369a1;color:#fff}
     .site-dlg > label,.site-dlg form > label {display:block;margin-top:6px;font-weight:600}
-    .site-dlg input[type=text] {width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:16px}
+    .site-dlg input[type=text] {width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:calc(16px*var(--fs,1))}
     .site-dlg > .site-dlg-check {display:flex;align-items:center;gap:10px;min-height:44px}
     .site-dlg-check input {width:20px;height:20px;flex:none}
     .site-dlg p {margin:6px 0}
-    .site-dlg ul {margin:4px 0;padding-left:1.3em;list-style:disc;font-size:13px}
+    .site-dlg ul {margin:4px 0;padding-left:1.3em;list-style:disc;font-size:calc(13px*var(--fs,1))}
     .site-dlg summary {min-height:32px;cursor:pointer}
     #editMsg[data-bad=true] {color:#e11d48}
     html.dark #editMsg[data-bad=true] {color:#fda4af}
@@ -2613,25 +2627,25 @@
     @media(max-width:639px){.site-acts {flex:1 0 100%;justify-content:flex-end}.site-acts > * {min-height:36px;display:inline-flex;align-items:center;padding-left:12px!important;padding-right:12px!important}}
     .site-dlg-btns {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
     .site-dlg-btns button {flex:1 1 auto}
-    .site-dlg-name {font-size:18px;font-weight:700}
-    .site-dlg-note {color:var(--mute);font-size:12px}
+    .site-dlg-name {font-size:calc(18px*var(--fs,1));font-weight:700}
+    .site-dlg-note {color:var(--mute);font-size:calc(12px*var(--fs,1))}
     .site-dlg-same {padding:8px 10px;border-radius:10px;background:var(--soft)}
     .site-dlg a {color:var(--sea);text-decoration:underline}
     #shareQr {max-width:300px;margin:8px auto;background:#fff;border-radius:10px;overflow:hidden}
     #shareQr svg {display:block;width:100%;height:auto}
-    .site-coord-check {display:inline-flex;align-items:center;min-height:36px;color:var(--sea);font-size:12.5px;font-weight:650;text-decoration:underline}
+    .site-coord-check {display:inline-flex;align-items:center;min-height:36px;color:var(--sea);font-size:calc(12.5px*var(--fs,1));font-weight:650;text-decoration:underline}
     .site-coord-check[hidden] {display:none}
-    .site-gmap-help {font-size:12px;line-height:1.7;color:var(--mute)}
+    .site-gmap-help {font-size:calc(12px*var(--fs,1));line-height:1.7;color:var(--mute)}
     .site-gmap-help summary {min-height:32px;padding-top:5px;cursor:pointer;font-weight:600;color:var(--ink)}
     .site-gmap-help ol {margin:2px 0;padding-left:1.5em;list-style:decimal}
     .site-link-form {display:flex;flex-wrap:wrap;gap:8px}
-    .site-link-form label {flex:1 0 100%;font-size:12px;font-weight:600}
-    .site-link-form input {flex:1 1 200px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:16px}
-    .site-link-form button {min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:650}
+    .site-link-form label {flex:1 0 100%;font-size:calc(12px*var(--fs,1));font-weight:600}
+    .site-link-form input {flex:1 1 200px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:calc(16px*var(--fs,1))}
+    .site-link-form button {min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-size:calc(13px*var(--fs,1));font-weight:650}
     .site-sync[hidden],.site-sync [hidden] {display:none}
     .site-sync-row {display:flex;align-items:center;justify-content:space-between;gap:10px}
-    .site-sync-row b {display:block;font-size:13.5px}
-    .site-sync-row span,.site-sync details p {color:var(--mute);font-size:12px}
+    .site-sync-row b {display:block;font-size:calc(13.5px*var(--fs,1))}
+    .site-sync-row span,.site-sync details p {color:var(--mute);font-size:calc(12px*var(--fs,1))}
     .site-sync button {min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-weight:650;white-space:nowrap}
     #siteSyncBtn {background:#0369a1;border-color:#0369a1;color:#fff}
     #siteSyncBtn:disabled {opacity:.6}
@@ -2639,7 +2653,7 @@
     #siteSyncNote[data-bad=true] {background:#ffe4e6;color:#9f1239}
     .site-sync-id {display:flex;flex-wrap:wrap;gap:6px 8px;margin:6px 0}
     .site-sync-id label {flex:1 0 100%;font-weight:600}
-    .site-sync-id input {flex:1 1 200px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:16px}
+    .site-sync-id input {flex:1 1 200px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:calc(16px*var(--fs,1))}
     #siteSyncOrigin {overflow-wrap:anywhere;user-select:all;color:var(--ink)}
     .site-sync summary {min-height:32px;padding:6px 0 0;cursor:pointer;font-weight:600}
     .site-sync details p {margin:4px 0;overflow-wrap:anywhere}
@@ -2647,7 +2661,7 @@
     .site-sync-auto input {width:20px;height:20px;flex:none}
     .site-sync-auto small {display:block;font-weight:400;color:var(--mute)}
     .site-sync-sub {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-    .site-reg > summary {display:flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:650;cursor:pointer;list-style:none}
+    .site-reg > summary {display:flex;align-items:center;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:calc(14px*var(--fs,1));font-weight:650;cursor:pointer;list-style:none}
     .site-reg > summary::-webkit-details-marker {display:none}
     .site-reg > summary::after {content:'';width:7px;height:7px;margin-left:auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px)}
     .site-reg[open] > summary::after {transform:rotate(225deg) translate(-2px,-2px)}
@@ -2655,7 +2669,7 @@
     .links-open {color:#b43403}
     #linksRandomBtn {background:#c2410c}
     #importSettingsTextBtn {background:#047857}
-    #radarCard .text-\[10px\],#siteWorkDays .text-\[10px\],#todayAlerts .ta-src {font-size:11px}
+    #radarCard .text-\[10px\],#siteWorkDays .text-\[10px\],#todayAlerts .ta-src {font-size:calc(max(11px,var(--fmin,0px))*var(--fs,1))}
     html:not(.dark) #dailyForecastList .day-entry[open] summary {color:#075985}
     html:not(.dark) #dailyForecastList .day-entry[open] .day-cols>span:nth-child(4):not([data-temp=missing]) {color:#1d4ed8!important}
     html:not(.dark) #registeredCityList .remove-city-btn,html:not(.dark) #histDayCards .text-rose-600,html:not(.dark) #obsSummaryMax,html:not(.dark) #siteWorkDays .text-rose-600 {color:#be123c}
@@ -4461,51 +4475,9 @@
     <!-- タブ7: 現場（業務用） -->
     <section id="tab-site" class="hidden space-y-5">
       <div class="card p-5 sm:p-6 space-y-4">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現場の登録・切替</span></h2>
-        </div>
-        <div id="siteList" class="space-y-2"></div>
-        <div id="siteSync" class="site-sync" hidden>
-          <div class="site-sync-row"><div><b>☁ 自分のGoogleドライブで同期</b><span id="siteSyncState"></span></div><button type="button" id="siteSyncBtn">はじめる</button></div>
-          <p id="siteSyncNote" role="status" hidden></p>
-          <details id="siteSyncIdBox"><summary>クライアントIDを入力する</summary>
-            <form id="siteSyncIdForm" class="site-sync-id" autocomplete="off"><label for="siteSyncId">クライアントID</label><input id="siteSyncId" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="….apps.googleusercontent.com"><button type="submit">保存</button></form>
-            <p>Google Cloudで自分用に作った番号です。Googleアカウントやパスワード、「シークレット」は入れないでください。IDはこの端末にだけ保存します。PCとスマホの両方で、同じIDを1回ずつ入力してください。</p>
-            <p>Google Cloudの「承認済みのJavaScript生成元」に入れる文字：<b id="siteSyncOrigin"></b></p>
-            <div class="site-sync-sub"><button type="button" id="siteSyncIdDel" hidden>IDをこの端末から消す</button></div>
-          </details>
-          <details><summary>同期の内容と設定</summary>
-            <p>同期するもの：現場名・座標・業務番号、現場だけの基準、標準の基準、選んだ作業、作業と中止の記録。都市の一覧や表示の設定は、端末ごとのままです。</p>
-            <p>保存先は、自分のアカウントのマイドライブです。ほかの人とは共有されません。ボードが触れるのは、ボードが作ったファイルだけです。</p>
-            <p id="siteSyncWho"></p>
-            <label class="site-sync-auto" id="siteSyncAutoRow" hidden><input type="checkbox" id="siteSyncAuto" checked><span>現場タブを開いたときに、自動で同期する<small>Googleの小さな画面が一瞬開くことがあります</small></span></label>
-            <div class="site-sync-sub"><button type="button" id="siteSyncUndo" hidden>同期する前に戻す</button><button type="button" id="siteSyncSwitch" hidden>アカウントを変える</button><button type="button" id="siteSyncStop" hidden>この端末の同期をやめる</button></div>
-          </details>
-        </div>
-        <details id="siteReg" class="site-reg"><summary>＋ 新しい現場を登録する</summary>
-        <div class="space-y-3 pt-3">
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">調査地点の緯度経度を「現場」として登録すると、天気予報・アメダス・警報がその地点で表示されます（このブラウザに保存・設定の引継ぎにも含まれます）。</p>
-        <form id="siteForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-          <input id="siteNameInput" type="text" maxlength="60" placeholder="現場名（例：○○川改修 B-1）" class="sm:col-span-4 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <input id="siteJobInput" type="text" maxlength="30" placeholder="業務番号（任意）" class="sm:col-span-3 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <input id="siteCoordInput" type="text" inputmode="text" placeholder="座標 または Googleマップのリンク" aria-label="座標（緯度, 経度）またはGoogleマップのリンク" class="sm:col-span-5 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <div class="sm:col-span-12 flex items-center gap-2 flex-wrap">
-            <button type="button" id="siteUseGpsBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現在地の座標を入力</span></button>
-            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">＋ 現場を登録</button>
-            <span id="siteFormMsg" class="hidden text-xs"></span>
-            <a id="siteCoordCheck" class="site-coord-check" href="#" target="_blank" rel="noopener noreferrer" hidden>地図で確かめる↗</a>
-          </div>
-        </form>
-        <p class="text-[11px] text-slate-400 dark:text-slate-500">例：<span class="tabular-nums">43.0621, 141.3544</span> ／ <span class="tabular-nums">43°03'43.6" 141°21'15.8"</span> ／ Googleマップ・地理院地図の座標をそのまま貼り付けできます。</p>
-        <details class="site-gmap-help"><summary>Googleマップのリンクで登録する方法</summary><ol><li>Googleマップで地点を押して、ピンを立てる</li><li>「共有」→「リンクをコピー」を押す</li><li>上の座標の欄に貼る（自動で座標に変わります）</li></ol><p>PCでは、地点を右クリックして一番上の数字を押すと、座標そのものをコピーできます。</p></details>
-        <form id="siteLinkForm" class="site-link-form" autocomplete="off"><label for="siteLinkInput">人から送られた現場のリンクで登録する</label><input id="siteLinkInput" type="text" inputmode="url" placeholder="リンクを貼る"><button type="submit">中身を見る</button></form>
-        </div></details>
-      </div>
-
-      <div class="card p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15a9 9 0 0 1 6-9M15 6a9 9 0 0 1 6 9M9 11V4h6v7M2 15h20v4H2Z"/></svg><span id="siteWorkTitle">作業判断</span></h3>
-          <span id="siteWorkSub" class="text-[11px] text-slate-400 dark:text-slate-500"></span>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15a9 9 0 0 1 6-9M15 6a9 9 0 0 1 6 9M9 11V4h6v7M2 15h20v4H2Z"/></svg><span id="siteWorkTitle">作業判断</span></h2>
+          <button type="button" id="siteRegJump" class="site-reg-jump">現場の登録・編集・同期</button>
         </div>
         <section id="siteTimeline" aria-label="時間帯別の作業目安" tabindex="-1" hidden>
           <div id="wxWorkPreview"></div>
@@ -4518,6 +4490,9 @@
           <p class="wx-note" id="wxDailyRisk" style="margin-top:10px;font-weight:700"></p>
           <details id="wxDayChecks" class="wx-day-checks" hidden><summary id="wxDayChecksSum">総合判定の内訳</summary><div id="wxDayChecksBody"></div></details>
           <p class="wx-note" id="siteBestWindow"></p>
+          <div id="wxTrack" class="wx-track" role="group" aria-label="時間を選択"></div>
+          <div id="wxHourDetail" aria-live="polite"></div>
+          <div id="siteToday" class="slog site-today"></div>
           <section id="wxWorks" class="wx-works" aria-labelledby="wxWorksTitle" hidden>
             <div class="wx-heading"><b id="wxWorksTitle">作業ごとの目安</b><span id="wxWorksDay"></span></div>
             <div id="wxWorksTable" class="wx-works-scroll"></div>
@@ -4525,8 +4500,6 @@
             <details id="wxWorksPick"><summary>作業を選ぶ</summary><div id="wxWorksChips" class="wx-works-chips" role="group" aria-label="表示する作業"></div></details>
             <details id="wxWorksDiff"><summary>作業ごとに変えている点と根拠</summary><div id="wxWorksDiffBody"></div></details>
           </section>
-          <div id="wxTrack" class="wx-track" role="group" aria-label="時間を選択"></div>
-          <div id="wxHourDetail" aria-live="polite"></div>
           <p class="wx-note">○ 基準内　△ 注意　× 中止検討　？ 判定不能　－ 参考（判定に使わない）。基準の出どころ：法令／通達／指針／ボード独自（法令に数値がないもの）／自分で設定</p>
           <div class="site-draft-row"><button type="button" id="siteDraftBtn" aria-controls="siteDraft">📋 連絡文を作る</button><button type="button" id="siteKyBtn" aria-haspopup="dialog">🦺 KY用の1枚</button><button type="button" id="siteEvidenceBtn" aria-haspopup="dialog">📄 根拠1枚シート</button></div>
           <div id="siteDraft" hidden>
@@ -4535,10 +4508,13 @@
             <div class="site-draft-row"><button type="button" id="siteDraftCopy">コピー</button><span id="siteDraftMsg" role="status"></span></div>
             <p class="wx-note">選んでいる日の判定から作る下書きです。送る前に内容を確かめて直してください。</p>
           </div>
+          <details class="note-details" id="siteNotes"><summary class="note-summary">判定の見方・基準の根拠・データの時刻</summary>
           <p class="wx-note">基準の目安：強風＝10分間平均10m/s以上・大雨＝1回50mm以上・大雪＝1回25cm以上・中震＝震度4以上（昭和34年 基発第101号）、暴風＝瞬間30m/s超（後で点検）、暑さ＝暑さ指数（WBGT）28以上か気温31℃以上（熱中症対策の対象。令和7年6月施行の労働安全衛生規則）、暑さ指数31以上は「危険」（日常生活における熱中症予防指針）。暑さ指数は5〜9月（4・10月は25℃以上の日）だけ表示します。雷と寒さは法令に数値がないため、雷の予想・雷注意報と設定の最低気温で判定します。会社や発注者の基準があればそちらを優先してください。</p>
           <p class="wx-note">時間をタップすると、項目ごとの予報と基準が分かります。時間別は風速・瞬間風速・雨量・気温、総合は日降水量・日降雪量も含みます。欠測時は分かる範囲の警告を優先します。現場の状況も確認してください。</p>
-          <details class="note-details"><summary class="note-summary">データの時刻と単位</summary><p class="wx-note">例として8時台は8〜9時です。風速と気温は8時の予報、雨量・降雪・瞬間風速は9時までの1時間値です。「—」はデータなし。降水量は雪を水に換算した分も含みます。</p></details>
+          <p class="wx-note">例として8時台は8〜9時です。風速と気温は8時の予報、雨量・降雪・瞬間風速は9時までの1時間値です。「—」はデータなし。降水量は雪を水に換算した分も含みます。</p>
+          </details>
         </section>
+        <p id="siteWorkSub" class="text-[11px] text-slate-400 dark:text-slate-500"></p>
         <div id="siteSunBox" class="rounded-xl bg-slate-50 dark:bg-[#0d1d34] border border-slate-200/70 dark:border-slate-700/60 px-4 py-3"></div>
         <div class="space-y-2">
           <p class="text-xs font-bold text-slate-700 dark:text-slate-200">作業可否の目安（<span id="siteWorkHours">8〜17時</span>）</p>
@@ -4588,6 +4564,48 @@
         <div id="frostSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
         <div id="frostChartBox" class="met-plot" hidden></div>
         <p id="frostNote" class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed"></p>
+      </div>
+
+      <div class="card p-5 sm:p-6 space-y-4" id="siteRegCard">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5"><svg class="wb-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現場の登録・切替</span></h3>
+        </div>
+        <div id="siteList" class="space-y-2"></div>
+        <div id="siteSync" class="site-sync" hidden>
+          <div class="site-sync-row"><div><b>☁ 自分のGoogleドライブで同期</b><span id="siteSyncState"></span></div><button type="button" id="siteSyncBtn">はじめる</button></div>
+          <p id="siteSyncNote" role="status" hidden></p>
+          <details id="siteSyncIdBox"><summary>クライアントIDを入力する</summary>
+            <form id="siteSyncIdForm" class="site-sync-id" autocomplete="off"><label for="siteSyncId">クライアントID</label><input id="siteSyncId" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="….apps.googleusercontent.com"><button type="submit">保存</button></form>
+            <p>Google Cloudで自分用に作った番号です。Googleアカウントやパスワード、「シークレット」は入れないでください。IDはこの端末にだけ保存します。PCとスマホの両方で、同じIDを1回ずつ入力してください。</p>
+            <p>Google Cloudの「承認済みのJavaScript生成元」に入れる文字：<b id="siteSyncOrigin"></b></p>
+            <div class="site-sync-sub"><button type="button" id="siteSyncIdDel" hidden>IDをこの端末から消す</button></div>
+          </details>
+          <details><summary>同期の内容と設定</summary>
+            <p>同期するもの：現場名・座標・業務番号、現場だけの基準、標準の基準、選んだ作業、作業と中止の記録。都市の一覧や表示の設定は、端末ごとのままです。</p>
+            <p>保存先は、自分のアカウントのマイドライブです。ほかの人とは共有されません。ボードが触れるのは、ボードが作ったファイルだけです。</p>
+            <p id="siteSyncWho"></p>
+            <label class="site-sync-auto" id="siteSyncAutoRow" hidden><input type="checkbox" id="siteSyncAuto" checked><span>現場タブを開いたときに、自動で同期する<small>Googleの小さな画面が一瞬開くことがあります</small></span></label>
+            <div class="site-sync-sub"><button type="button" id="siteSyncUndo" hidden>同期する前に戻す</button><button type="button" id="siteSyncSwitch" hidden>アカウントを変える</button><button type="button" id="siteSyncStop" hidden>この端末の同期をやめる</button></div>
+          </details>
+        </div>
+        <details id="siteReg" class="site-reg"><summary>＋ 新しい現場を登録する</summary>
+        <div class="space-y-3 pt-3">
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">調査地点の緯度経度を「現場」として登録すると、天気予報・アメダス・警報がその地点で表示されます（このブラウザに保存・設定の引継ぎにも含まれます）。</p>
+        <form id="siteForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="siteNameInput" type="text" maxlength="60" placeholder="現場名（例：○○川改修 B-1）" class="sm:col-span-4 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input id="siteJobInput" type="text" maxlength="30" placeholder="業務番号（任意）" class="sm:col-span-3 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input id="siteCoordInput" type="text" inputmode="text" placeholder="座標 または Googleマップのリンク" aria-label="座標（緯度, 経度）またはGoogleマップのリンク" class="sm:col-span-5 px-3 py-2 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <div class="sm:col-span-12 flex items-center gap-2 flex-wrap">
+            <button type="button" id="siteUseGpsBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition"><svg class="wb-line-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12ZM9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg><span>現在地の座標を入力</span></button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition">＋ 現場を登録</button>
+            <span id="siteFormMsg" class="hidden text-xs"></span>
+            <a id="siteCoordCheck" class="site-coord-check" href="#" target="_blank" rel="noopener noreferrer" hidden>地図で確かめる↗</a>
+          </div>
+        </form>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500">例：<span class="tabular-nums">43.0621, 141.3544</span> ／ <span class="tabular-nums">43°03'43.6" 141°21'15.8"</span> ／ Googleマップ・地理院地図の座標をそのまま貼り付けできます。</p>
+        <details class="site-gmap-help"><summary>Googleマップのリンクで登録する方法</summary><ol><li>Googleマップで地点を押して、ピンを立てる</li><li>「共有」→「リンクをコピー」を押す</li><li>上の座標の欄に貼る（自動で座標に変わります）</li></ol><p>PCでは、地点を右クリックして一番上の数字を押すと、座標そのものをコピーできます。</p></details>
+        <form id="siteLinkForm" class="site-link-form" autocomplete="off"><label for="siteLinkInput">人から送られた現場のリンクで登録する</label><input id="siteLinkInput" type="text" inputmode="url" placeholder="リンクを貼る"><button type="submit">中身を見る</button></form>
+        </div></details>
       </div>
     </section>
 
@@ -4849,7 +4867,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.94 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.95 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -6873,15 +6891,13 @@
       document.querySelectorAll('#mainTabsNav .tab-btn').forEach((btn) => {
         if (btn.dataset.navHide !== 'true') return;
         const lv = tabStatusDots[btn.dataset.tab];
-        if (lv === 'high') rank = Math.max(rank, 2);
-        else if (lv === 'mid') rank = Math.max(rank, 1);
+        rank = Math.max(rank, { high: 3, mid: 2, unknown: 1 }[lv] || 0);
       });
-      if (rank === 2) moreBtn.dataset.statusDot = 'high';
-      else if (rank === 1) moreBtn.dataset.statusDot = 'mid';
+      if (rank) moreBtn.dataset.statusDot = ['', 'unknown', 'mid', 'high'][rank];
       else delete moreBtn.dataset.statusDot;
     }
     function setTabStatusDot(tab, level) {
-      const lv = (level === 'high' || level === 'mid') ? level : '';
+      const lv = ['high', 'mid', 'unknown'].includes(level) ? level : ''; // unknown＝値が読めず判定できない（灰色の「？」）
       if (lv) tabStatusDots[tab] = lv;
       else delete tabStatusDots[tab];
       const btn = document.querySelector(`#mainTabsNav .tab-btn[data-tab="${tab}"]`);
@@ -11863,8 +11879,17 @@
       return `<span class="${cls}" aria-label="最大震度${escapeHtml(txt)}"><span class="quake-scale-lbl">震度</span><span class="quake-scale-val${wide}">${escapeHtml(txt)}</span></span>`;
     }
 
+    // 現場の市町村名（北見市北見・札幌市 など、予報区の名前）と、震度の観測点の名前（北見市常呂町・札幌北区太平・十勝清水町南４条）を突き合わせる
+    function quakeMuniHit(addr, muniName) {
+      const base = (String(muniName || '').match(/^.+?市/) || String(muniName || '').match(/^.+?[町村]/) || [''])[0];
+      if (!base) return false;
+      const i = addr.indexOf(base), head = addr.slice(0, Math.max(0, i));
+      if (i === 0 || (i >= 2 && !/[市町村区]/.test(head))) return true;
+      return base.endsWith('市') && new RegExp(`^${base.slice(0, -1)}[^市町村]{1,3}区`).test(addr);
+    }
     function quakeCityPointHit(point, city, selPref) {
       if (!point || point.pref !== selPref) return false;
+      if (city?.kind === 'site') return quakeMuniHit(String(point.addr || ''), city.muniName);
       const cName = (city && city.name) || '';
       if (!cName) return false;
       if (cName === selPref) return true;
@@ -14292,7 +14317,7 @@
 
       el.dataset.level = level;
       el.innerHTML = `<span class="road-cond-pill">${escapeHtml(pill)}</span><span class="road-cond-text">${escapeHtml(msg)}</span><span class="road-cond-meta">${escapeHtml(metaParts.join(' ・ '))}</span>`;
-      setTabStatusDot('road', level === 'high' ? 'high' : level === 'mid' ? 'mid' : '');
+      setTabStatusDot('road', level === 'ok' ? '' : level);
     }
 
     function renderRoadSection() {
@@ -16316,7 +16341,7 @@
       if (!listEl) return;
       const sites = cities.filter((c) => c.kind === 'site');
       if (sites.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 dark:text-slate-500">まだ現場は登録されていません。下の「＋ 新しい現場を登録する」から、現場名と座標を入れて登録できます。</p>';
+        listEl.innerHTML = '<p class="text-xs text-slate-400 dark:text-slate-500">まだ現場は登録されていません。「＋ 新しい現場を登録する」から、現場名と座標を入れて登録できます。</p>';
         return;
       }
       listEl.innerHTML = '';
@@ -17883,7 +17908,7 @@
         strip.innerHTML = `<span class="wss-label">🏗️ ${escapeHtml(wxDayNames[r.dayIdx])}の現場</span>${wxBadge(r.status)}<span class="wss-text">${escapeHtml(text + partial)}</span><span class="wss-go">現場へ ›</span>`;
         strip.hidden = false;
       }
-      setTabStatusDot('site', r.status === 'stop' ? 'high' : r.status === 'caution' ? 'mid' : '');
+      setTabStatusDot('site', { stop: 'high', caution: 'mid', unknown: 'unknown' }[r.status] || '');
       if (activeTab !== 'site') wxLoadSiteJma().then((ok) => { const x = weatherDataByCity[selectedCityId]; if (ok && x) runRenderStep('現在の天気', () => renderCurrentCard(getSelectedCity(), x, { skipJmaWarning: true })); }).catch(() => {});
     }
 
@@ -18371,6 +18396,15 @@
       if (r.staleAt) lines.push(`※${fmtClock(new Date(r.staleAt))}時点の予報によります。`);
       return lines.join('\n');
     }
+    // 時間ごとの内訳の表：畳んだ状態から始め、開け閉めはこの端末に覚える
+    function wxHourOpen(set) {
+      try {
+        if (set !== undefined) { localStorage.setItem('wb_hour_open_v1', set ? '1' : '0'); return set; }
+        const v = localStorage.getItem('wb_hour_open_v1');
+        if (v) return v === '1';
+      } catch (e) { /* noop */ }
+      return false;
+    }
     function renderTimeline(data) {
       // 一覧で先に読んだ警報・暑さ指数があれば引き継ぐ（現場を切り替えた直後に、警報が抜けた判定を出さない）
       const sb = siteBoard[selectedCityId];
@@ -18424,9 +18458,11 @@
         const ng = checks.filter((x) => x.level === 'stop' || x.level === 'caution');
         detail.innerHTML = `<div class="wx-heading"><b>${wxDayNames[day]}　${s.hour}時〜${s.hour+1}時</b>${wxBadge(s.status)}</div>
           <p class="wx-check-lead">${ng.length ? `基準に当たった項目：${ng.map((x) => `${escapeHtml(x.label)}（${WX_CHECK_MARK[x.level][1]}）`).join('・')}` : s.status === 'unknown' ? '欠測の項目があるため、判定できません。' : '判定する項目はすべて基準内です。'}</p>
+          <details class="wx-hour-more"${wxHourOpen() ? ' open' : ''}><summary>項目ごとの予報と基準</summary>
           ${wxCheckTable(checks)}
           <p class="wx-check-foot">${escapeHtml(wxThresholdOrigin(th))}。<button type="button" class="wx-th-link">基準を変える</button><button type="button" class="wx-th-link wx-th-all" aria-expanded="false">基準の一覧</button></p>
-          ${s.wbgtSrc ? `<p class="wx-check-foot">${wxWbgtCredit(s.wbgtSrc)}</p>` : ''}`;
+          ${s.wbgtSrc ? `<p class="wx-check-foot">${wxWbgtCredit(s.wbgtSrc)}</p>` : ''}</details>`;
+        detail.querySelector('.wx-hour-more').addEventListener('toggle', (e) => wxHourOpen(e.currentTarget.open));
         detail.querySelector('.wx-th-link').addEventListener('click', wxOpenThresholds);
         detail.querySelector('.wx-th-all').addEventListener('click', (e) => wxShowThresholdList(e.currentTarget));
       }
@@ -18532,6 +18568,10 @@
         wxWbgt = keep.wbgt;
       }
     }
+    wxEl('siteRegJump')?.addEventListener('click', () => {
+      if (!cities.some((c) => c.kind === 'site')) wxEl('siteReg').open = true;
+      wxEl('siteRegCard').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
     function renderSiteBoard() {
       const now = new Date();
       document.querySelectorAll('#siteList .site-days').forEach((el) => {
@@ -18730,11 +18770,12 @@
       return { head, rows, title };
     }
     function renderSiteLog() {
-      const body = document.getElementById('siteLogBody');
-      if (!body) return;
+      const body = document.getElementById('siteLogBody'), top = document.getElementById('siteToday');
+      if (!body || !top) return;
       if (!body.dataset.wired) {
         body.dataset.wired = '1';
-        body.addEventListener('click', async (e) => {
+        const onBoth = (type, fn) => [body, top].forEach((el) => el.addEventListener(type, fn));
+        onBoth('click', async (e) => {
           const b = e.target.closest('[data-act]');
           if (!b) return;
           const cid = selectedCityId, gg = siteLog[cid], act = b.dataset.act;
@@ -18746,8 +18787,9 @@
             try { await navigator.clipboard.writeText(ta.value); m.textContent = 'コピーしました'; } catch (er) { ta.select(); m.textContent = '選択しました。長押しでコピーしてください'; }
             return;
           }
-          if (act === 'start' || act === 'save') {
-            const start = slogDate(wxEl('slogStart').value), end = slogDate(wxEl('slogEnd').value);
+          if (act === 'start' || act === 'save' || act === 'start-today') {
+            const quick = act === 'start-today';
+            const start = quick ? slogToday() : slogDate(wxEl('slogStart').value), end = quick ? '' : slogDate(wxEl('slogEnd').value);
             if (!start || (end && end < start)) { b.textContent = '日付を確かめてください'; return; }
             const c = getSelectedCity();
             let station = gg?.station || null;
@@ -18783,7 +18825,7 @@
           saveSiteLog();
           renderSiteLog();
         });
-        body.addEventListener('change', (e) => {
+        onBoth('change', (e) => {
           const el = e.target, d = el.dataset.day, f2 = el.dataset.f, gg = siteLog[selectedCityId];
           if (!d || !f2 || !gg) return;
           const rec = gg.days[d] || (gg.days[d] = { act: '', reason: '', memo: '', fc: '', fcWhy: '' });
@@ -18794,11 +18836,12 @@
         });
       }
       const city = getSelectedCity();
-      if (!city) { body.innerHTML = ''; return; }
+      if (!city) { body.innerHTML = top.innerHTML = ''; return; }
       const g = siteLog[city.id];
       const today = slogToday();
       wxEl('siteLogSub').textContent = g ? `${g.start}〜${g.end || '記録中'}` : '';
       if (!g) {
+        top.innerHTML = city.kind === 'site' ? '<div class="slog-today"><b>作業の記録</b><div class="slog-quick"><button type="button" class="slog-btn" data-act="start-today">今日から記録を始める</button></div></div>' : '';
         body.innerHTML = `<p class="slog-help">「${escapeHtml(city.name)}」の調査期間を決めると、毎日の天気（近くのアメダスの観測値）と、作業・中止・休みの記録を残します。期間をまとめた表は、報告書の「調査期間中の気象」や、天候による休工日の説明に使えます。</p>
           <div class="slog-form"><label>開始日<input type="date" id="slogStart" value="${today}" max="${today}"></label><label>終了日（任意）<input type="date" id="slogEnd"></label><button type="button" class="slog-btn slog-main" data-act="start">記録を始める</button></div>
           <p class="slog-help">観測値は、裏方が毎時記録している地点の分だけ残ります。直近70日より前の値は、その地点を記録していた期間だけです。</p>`;
@@ -18825,12 +18868,12 @@
       const f = (x, u) => Number.isFinite(x) ? `${x}${u}` : '—';
       const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
       const reasonsTxt = Object.entries(st.reasons).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}${v}日`).join('・');
+      top.innerHTML = inPeriod ? `<div class="slog-today"><b>今日（${md(today)}）の作業</b>${t.fc ? `<span class="slog-fc" data-level="${t.fc}">予報 ${fcName[t.fc]}${t.fcWhy ? ' ' + escapeHtml(t.fcWhy) : ''}</span>` : ''}
+          <div class="slog-quick">${Object.entries(SLOG_ACTS).map(([k, v]) => `<button type="button" class="slog-btn${t.act === k ? ' is-on' : ''}" data-act="quick" data-v="${k}" aria-pressed="${t.act === k}">${v}${k === 'work' ? 'した' : ''}</button>`).join('')}
+          <select data-day="${today}" data-f="reason" aria-label="今日の理由">${reasonOpts(t.reason)}</select></div></div>` : '';
       body.innerHTML = `
         <div class="slog-head"><span>期間 <b>${g.start}〜${g.end || '（終了日なし）'}</b></span><span>観測地点 <b>アメダス ${escapeHtml(g.station?.name || '未定')}</b></span><button type="button" class="slog-btn" data-act="edit">期間を変える</button></div>
         <div class="slog-edit" hidden><label>開始日<input type="date" id="slogStart" value="${g.start}"></label><label>終了日（任意）<input type="date" id="slogEnd" value="${g.end}"></label><button type="button" class="slog-btn slog-main" data-act="save">保存</button></div>
-        ${inPeriod ? `<div class="slog-today"><b>今日（${md(today)}）の作業</b>${t.fc ? `<span class="slog-fc" data-level="${t.fc}">予報 ${fcName[t.fc]}${t.fcWhy ? ' ' + escapeHtml(t.fcWhy) : ''}</span>` : ''}
-          <div class="slog-quick">${Object.entries(SLOG_ACTS).map(([k, v]) => `<button type="button" class="slog-btn${t.act === k ? ' is-on' : ''}" data-act="quick" data-v="${k}" aria-pressed="${t.act === k}">${v}${k === 'work' ? 'した' : ''}</button>`).join('')}
-          <select data-day="${today}" data-f="reason" aria-label="今日の理由">${reasonOpts(t.reason)}</select></div></div>` : ''}
         <div class="slog-sum">
           <div><span>日数</span><b>${st.n}日</b><small>作業 ${st.work}・中止 ${st.stop}・休み ${st.off}・未入力 ${st.none}</small></div>
           <div><span>中止の理由</span><b>${st.stop ? `${st.stop}日` : 'なし'}</b><small>${escapeHtml(reasonsTxt) || '—'}</small></div>
@@ -19886,6 +19929,9 @@
       wxEl('siteSyncBtn').disabled = syncBusy;
       wxEl('siteSyncBtn').textContent = syncBusy ? '同期中…' : syncState?.last ? '同期する' : 'はじめる';
       wxEl('siteSyncState').textContent = d ? `最終同期 ${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}${n ? `・未同期 ${n}件` : ''}` : syncClientId ? 'PCとスマホで、現場と基準をそろえます' : 'はじめに、自分で作ったクライアントIDを入力します';
+      const jump = wxEl('siteRegJump'), hasSite = cities.some((c) => c.kind === 'site');
+      jump.textContent = syncNote?.bad ? '⚠ 同期を確かめる' : hasSite ? '現場の登録・編集・同期' : '＋ 現場を登録';
+      jump.dataset.bad = String(!!syncNote?.bad);
       const note = wxEl('siteSyncNote');
       note.hidden = !syncNote;
       note.dataset.bad = String(!!syncNote?.bad);
@@ -20146,6 +20192,7 @@
       const data = weatherDataByCity[city.id];
       if (!data) {
         wxEl('siteTimeline').hidden = true;
+        if (wxOffline) setTabStatusDot('site', 'unknown');
         wxEl('reportText').value = '';
         wxEl('reportNote').replaceChildren();
         wxEl('siteWorkSub').textContent = '判定不能';
@@ -23148,7 +23195,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.94';
+    const BOARD_VERSION = 'v22.95';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
