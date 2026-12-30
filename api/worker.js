@@ -44,8 +44,37 @@ export class Store extends DurableObject {
 const store = (env) => env.STORE.get(env.STORE.idFromName("main"));
 
 // ---------------- helpers ----------------
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Board-Key", "Access-Control-Max-Age": "86400" };
-const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS, ...extra } });
+const DEFAULT_ORIGIN = "https://montajun-coder.github.io";
+const ALLOWED_ORIGINS = new Set([DEFAULT_ORIGIN]);
+const LOCAL_ORIGIN_RE = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/;
+function allowedOrigin(origin) {
+  if (!origin) return "";
+  return ALLOWED_ORIGINS.has(origin) || LOCAL_ORIGIN_RE.test(origin) ? origin : "";
+}
+function corsHeaders(request) {
+  const origin = request?.headers?.get("Origin") || "";
+  const allow = allowedOrigin(origin) || DEFAULT_ORIGIN;
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-Board-Key",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+}
+const jsonFor = (request) => (data, status = 200, extra = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(request), ...extra } });
+function pushUrl(rec, tab) {
+  const base = rec?.page || "https://montajun-coder.github.io/weather-board/";
+  if (!tab) return base;
+  try {
+    const u = new URL(base);
+    u.searchParams.set("tab", tab);
+    return u.toString();
+  } catch (e) {
+    return base;
+  }
+}
 function jstParts(t) {
   const d = new Date((t || Date.now()) + JST);
   const iso = d.toISOString();
@@ -273,9 +302,10 @@ async function checkWarnings(st, subs, env = {}) {
         title: `${top.level >= 4 ? "🟣" : top.level >= 3 ? "🔴" : "🟡"} ${where}：${added.map((w) => w.name).join("・")}`,
         body: `発表中：${now.map((w) => w.name).join("・")}`,
         tag: "warn", urgent: top.level >= 3,
+        url: pushUrl(rec, "forecast"),
       }, env);
     } else if (hadWarning && !hasWarning) {
-      await sendPush(st, key.slice(4), rec, { title: `✅ ${where}：警報は解除されました`, body: now.length ? `発表中：${now.map((w) => w.name).join("・")}` : "発表中の警報・注意報はありません", tag: "warn" }, env);
+      await sendPush(st, key.slice(4), rec, { title: `✅ ${where}：警報は解除されました`, body: now.length ? `発表中：${now.map((w) => w.name).join("・")}` : "発表中の警報・注意報はありません", tag: "warn", url: pushUrl(rec, "forecast") }, env);
     }
     if (!rec.dead) await st.patchSub(key, rec.updated, { warnState: nextWarn });
   }
@@ -304,6 +334,7 @@ async function checkQuakes(st, subs, env = {}) {
         title: `🌏 地震 最大震度${shindoLabel(q.maxi)}（${q.anm || "震源不明"}）`,
         body: [here ? `${rec.place.areaLabel || rec.place.name}：震度${shindoLabel(here)}` : `${rec.place.areaLabel || rec.place.name} の震度は未発表`, q.mag ? `M${q.mag}` : ""].filter(Boolean).join("・"),
         tag: "quake-" + q.eid, urgent: shindoRank(here || p.maxi) >= shindoRank("4"),
+        url: pushUrl(rec, "quake"),
       }, env);
     }
   }
@@ -344,7 +375,7 @@ async function morningMessage(rec, warnReports) {
     const w = activeWarnings(warnReports, p);
     if (w.length) lines.push("⚠ " + w.map((x) => x.name).join("・"));
   }
-  return { title: `☀ ${p.areaLabel || p.name} 今日の天気${tArea?.area?.name ? `（気温は${tArea.area.name}）` : ""}`, body: lines.filter(Boolean).join("\n") || "予報を取得できませんでした", tag: "morning" };
+  return { title: `☀ ${p.areaLabel || p.name} 今日の天気${tArea?.area?.name ? `（気温は${tArea.area.name}）` : ""}`, body: lines.filter(Boolean).join("\n") || "予報を取得できませんでした", tag: "morning", url: pushUrl(rec, "forecast") };
 }
 async function checkMorning(st, subs, t, env = {}) {
   const now = jstParts(t);
@@ -667,7 +698,7 @@ function siteMessage(rec, p, warns, quake = "") {
     warns.length ? `発表中：${warns.map((w) => w.name).join("・")}` : "",
     "参考の目安です。最終判断は気象庁の発表と現地で。",
   ].filter(Boolean).join("\n");
-  return { title: `🏗 明日${mo}/${dd}の現場：${head}（${rec.place.areaLabel || rec.place.name}）`, body, tag: "site" };
+  return { title: `🏗 明日${mo}/${dd}の現場：${head}（${rec.place.areaLabel || rec.place.name}）`, body, tag: "site", url: pushUrl(rec, "site") };
 }
 async function checkSite(st, subs, t, env = {}) {
   const now = jstParts(t);
@@ -746,6 +777,7 @@ async function checkSnow(st, subs, t, env = {}) {
           p.peak > 0 ? `降雪のピーク ${p.peakAt}時台（毎時${p.peak}cm）` : "",
           [p.seven !== null ? `明朝7時 ${Math.round(p.seven * 10) / 10}℃` : "", q].filter(Boolean).join("・")].filter(Boolean).join("\n"),
         tag: "snow",
+        url: pushUrl(rec, "forecast"),
       }, env);
     } catch (e) {}
   }
@@ -1095,10 +1127,10 @@ async function checkHighway(st, subs, env = {}) {
     try {
       if (added.length) {
         const labels = [...new Set(added.map(([, e]) => e.label))].join("・");
-        await sendPush(st, key.slice(4), rec, { title: `🚧 高速道路：${labels}`, body: added.slice(0, 4).map(([, e]) => hwLine(e)).join("\n") + (added.length > 4 ? `\nほか${added.length - 4}件` : ""), tag: "hw", urgent: true }, env);
+        await sendPush(st, key.slice(4), rec, { title: `🚧 高速道路：${labels}`, body: added.slice(0, 4).map(([, e]) => hwLine(e)).join("\n") + (added.length > 4 ? `\nほか${added.length - 4}件` : ""), tag: "hw", urgent: true, url: pushUrl(rec, "road") }, env);
       }
       if (!rec.dead && cleared.length) {
-        await sendPush(st, key.slice(4), rec, { title: "✅ 高速道路：解除", body: cleared.slice(0, 4).map((k) => info[k] || k.split("#")[1]).join("\n") + (cleared.length > 4 ? `\nほか${cleared.length - 4}件` : ""), tag: "hw-clear" }, env);
+        await sendPush(st, key.slice(4), rec, { title: "✅ 高速道路：解除", body: cleared.slice(0, 4).map((k) => info[k] || k.split("#")[1]).join("\n") + (cleared.length > 4 ? `\nほか${cleared.length - 4}件` : ""), tag: "hw-clear", url: pushUrl(rec, "road") }, env);
       }
     } catch (e) {}
     if (rec.dead) continue;
@@ -1615,7 +1647,8 @@ function isValidPushEndpoint(raw) {
 // ---------------- HTTP ----------------
 async function handle(request, env) {
   const url = new URL(request.url);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request) });
+  const json = jsonFor(request);
   const st = store(env);
   const p = url.pathname;
   if (p === "/" || p === "/api") {
@@ -1651,6 +1684,10 @@ async function handle(request, env) {
   }
   if (p === "/api/relay-status") return json({ ok: true, targets: relayTargets(env) }, 200, { "Cache-Control": "no-store" });
   if (p === "/api/ai-sample") {
+    if (request.method !== "POST") return json({ ok: false, error: "Method Not Allowed" }, 405, { "Cache-Control": "no-store" });
+    if (!env.HIGHWAY_KEY || !sameKey(request.headers.get("X-Board-Key"), env.HIGHWAY_KEY)) {
+      return json({ ok: false, denied: true, error: "認証が必要です" }, 403, { "Cache-Control": "no-store" });
+    }
     const k = url.searchParams.get("kind");
     return json(k === "ky" ? await kySuggest(st, env, AI_SAMPLE.ky) : await siteReport(st, env, { ...AI_SAMPLE.report, kind: k === "delay" ? "delay" : "report" }), 200, { "Cache-Control": "no-store" });
   }
@@ -1677,6 +1714,10 @@ async function handle(request, env) {
     return json({ ok: true, id, recording: !!stations[id], since: (await st.get("since")) || null, days: await amedasHistory(st, id, days) }, 200, { "Cache-Control": "public, max-age=300" });
   }
   if (request.method !== "POST") return json({ ok: false, error: "Not Found" }, 404);
+  const reqOrigin = request.headers.get("Origin");
+  if (reqOrigin && !allowedOrigin(reqOrigin)) {
+    return json({ ok: false, error: "許可されていない送信元です" }, 403, { "Cache-Control": "no-store" });
+  }
   let body;
   try { body = await request.json(); } catch (e) { return json({ ok: false, error: "送信データが読めません" }, 400); }
   if (p === "/api/site-report") return json(await siteReport(st, env, body || {}), 200, { "Cache-Control": "no-store" });
@@ -1758,7 +1799,7 @@ async function handle(request, env) {
 export default {
   async fetch(request, env) {
     try { return await handle(request, env); }
-    catch (e) { return json({ ok: false, error: String(e && e.message || e) }, 500); }
+    catch (e) { return jsonFor(request)({ ok: false, error: String(e && e.message || e) }, 500); }
   },
   async scheduled(event, env, ctx) {
     const st = store(env);

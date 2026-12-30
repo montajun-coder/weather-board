@@ -8,7 +8,7 @@
    - キャッシュ名は SW_VERSION から一元的に決まる。ライブラリやアイコンを差し替えたら
      SW_VERSION を上げる（例: 'v2' -> 'v3'）こと。activate 時に旧世代の wb-* キャッシュは
      すべて削除されるので、古いファイルが端末に残り続けることはない。 */
-const SW_VERSION = 'v5';
+const SW_VERSION = 'v6';
 const NET_TIMEOUT_MS = 4000;
 const SHELL_CACHE = `wb-shell-${SW_VERSION}`;
 const LIB_CACHE = `wb-libs-${SW_VERSION}`;
@@ -117,10 +117,18 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || self.registration.scope;
+  let targetTab = '';
+  try { targetTab = new URL(url, self.registration.scope).searchParams.get('tab') || ''; } catch (e) {}
   event.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const hit = list.find((c) => c.url.startsWith(self.registration.scope));
-    if (hit) { await hit.focus(); return; }
+    if (hit) {
+      await hit.focus();
+      if (targetTab) {
+        try { hit.postMessage({ type: 'wb-open-tab', tab: targetTab, url }); } catch (e) {}
+      }
+      return;
+    }
     await self.clients.openWindow(url);
   })());
 });
