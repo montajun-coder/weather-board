@@ -920,10 +920,10 @@
       #siteTimeline {scroll-margin-top:12px}
     }
     @media(min-width:640px) and (max-width:1023px) and (orientation:landscape) {
-      #mainTabsNav {grid-template-columns:repeat(7,minmax(0,1fr))}
+      #mainTabsNav {grid-template-columns:repeat(8,minmax(0,1fr))}
       #mainTabsNav .tab-label-long {display:none}
       #mainTabsNav .tab-label-short {display:inline}
-      #mainTabsNav button {font-size:12px;padding:10px 2px;gap:4px}
+      #mainTabsNav button {font-size:12px;padding:10px 2px;gap:3px;white-space:nowrap}
     }
     #wxTrack {position:relative}
     #appContainer #siteTimeline[hidden], #wxHourDetail[hidden] {display:none}
@@ -996,7 +996,7 @@
     /* ===== 見た目の決まり（v22.26）=====
        文字：見出し17px／本文14px／注記12px（表の小さな見出しも11px以上）
        色：最高気温＝赤、最低気温＝青（気象庁の表示と同じ）、降水確率50%以上＝青、注意＝橙〜赤、出典タグ＝気象庁は青地・モデルは点線 */
-    :root {--t-max:#d03a2f;--t-min:#1f68c9;--fs-title:17px;--fs-body:14px;--fs-note:12px}
+    :root {--t-max:#d03a2f;--t-min:#1f68c9;--fs-title:calc(17px * var(--fs, 1));--fs-body:calc(14px * var(--fs, 1));--fs-note:calc(12px * var(--fs, 1))}
     html.dark {--t-max:#ff9aa8;--t-min:#7cc8ff}
     /* 枠の見出しをそろえる */
     #radarCard .r-heading h3,#dayBoard .day-title h3,#hourlyCard h3,#dayPanel .dp-header h3,#conditionDetailCard > h3 {
@@ -1122,9 +1122,9 @@
     @media (min-width:640px) {
       #updateToast {bottom:18px}
     }
-    html.font-lg {font-size:112%}
-    /* 文字大きめ（v22.95）：現場タブはpx指定の文字が多く、上の指定だけでは大きくならないので、倍率を掛ける */
-    html.font-lg #tab-site,html.font-lg dialog {--fs:1.16}
+    html.font-lg {font-size:112%;--fs:1.16}
+    /* 文字大きめ（v22.96）：全体の--fsを拡大しつつ、PCの最大幅が広がりすぎないよう固定 */
+    html.font-lg:not(.simple-mode) #appContainer {max-width:1280px}
     #tab-site {--fmin:12px}
     #tab-site .text-\[10px\],#tab-site .text-\[11px\] {font-size:calc(12px*var(--fs,1))!important}
     #tab-site .note-summary,#tab-site .slog-table small {font-size:calc(12px*var(--fs,1))}
@@ -2584,7 +2584,7 @@
       #mainTabsNav { grid-template-columns: repeat(8, minmax(0, 1fr)); }
     }
     @media (max-width: 639px) {
-      #mainTabsNav .tab-btn { font-size: 9.5px; }
+      #mainTabsNav .tab-btn { font-size: 10.5px; }
     }
     .hist-mode-btn[aria-pressed="true"] {
       background: #0369a1;
@@ -3081,7 +3081,7 @@
         <p id="errorMessage" class="text-rose-700 dark:text-rose-300 mt-0.5">ネットワーク接続またはAPIの状態を確認してください。</p>
       </div>
       <button id="retryBtn" type="button"
-        class="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-rose-600 text-white hover:bg-rose-700 transition self-start sm:self-auto">
+        class="px-3.5 py-1.5 rounded-lg text-sm font-medium bg-rose-600 text-white hover:bg-rose-700 transition self-start sm:self-auto whitespace-nowrap shrink-0">
         再試行
       </button>
     </div>
@@ -4867,7 +4867,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.95 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.96 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -23193,10 +23193,22 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (ev) => {
+        const data = ev && ev.data;
+        if (!data || data.type !== 'wb-open-tab') return;
+        const validTabs = ['forecast', 'wxmap', 'observations', 'history', 'moon', 'quake', 'road', 'site'];
+        const tab = validTabs.includes(data.tab) ? data.tab : '';
+        if (!tab) return;
+        if (simpleMode && tab !== 'forecast' && typeof applySimpleMode === 'function') applySimpleMode(false);
+        setActiveTab(tab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.95';
+    const BOARD_VERSION = 'v22.96';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
