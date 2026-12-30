@@ -163,14 +163,21 @@ async function sendPush(st, id, rec, msg, env = {}) {
   box.unshift({ ...msg, url: msg.url || rec.page || "https://montajun-coder.github.io/weather-board/", ts: Date.now() });
   await st.put("msg:" + id, box.slice(0, 5));
   const keys = await vapidKeys(st);
-  const res = await fetch(rec.sub.endpoint, {
-    method: "POST",
-    headers: { Authorization: await vapidHeader(rec.sub.endpoint, keys), TTL: "21600", Urgency: msg.urgent ? "high" : "normal", "Content-Length": "0" },
-  });
-  const dead = res.status === 404 || res.status === 410;
-  if (dead) { rec.dead = true; await st.del("sub:" + id); await st.del("msg:" + id); }
+  let status = 0, dead = false;
+  try {
+    const res = await fetch(rec.sub.endpoint, {
+      method: "POST",
+      headers: { Authorization: await vapidHeader(rec.sub.endpoint, keys), TTL: "21600", Urgency: msg.urgent ? "high" : "normal", "Content-Length": "0" },
+      signal: AbortSignal.timeout(10000),
+    });
+    status = res.status;
+    dead = status === 404 || status === 410;
+    if (dead) { rec.dead = true; await st.del("sub:" + id); await st.del("msg:" + id); }
+  } catch (e) {
+    status = 0;
+  }
   const rel = rec.prefs?.relay ? await relay(msg, msg.url || rec.page, env, rec.relayUrls || {}).catch(() => null) : null;
-  return { status: res.status, relay: rel, dead };
+  return { status, relay: rel, dead };
 }
 
 function cleanPlace(p) {
@@ -296,17 +303,19 @@ async function checkWarnings(st, subs, env = {}) {
     const hadWarning = before.codes.some((c) => (WARN_CODES[c] || [0, 2])[1] >= 3);
     const hasWarning = now.some((w) => w.level >= 3);
     const where = rec.place.areaLabel || rec.place.name;
-    if (added.length) {
-      const top = added[0];
-      await sendPush(st, key.slice(4), rec, {
-        title: `${top.level >= 4 ? "🟣" : top.level >= 3 ? "🔴" : "🟡"} ${where}：${added.map((w) => w.name).join("・")}`,
-        body: `発表中：${now.map((w) => w.name).join("・")}`,
-        tag: "warn", urgent: top.level >= 3,
-        url: pushUrl(rec, "forecast"),
-      }, env);
-    } else if (hadWarning && !hasWarning) {
-      await sendPush(st, key.slice(4), rec, { title: `✅ ${where}：警報は解除されました`, body: now.length ? `発表中：${now.map((w) => w.name).join("・")}` : "発表中の警報・注意報はありません", tag: "warn", url: pushUrl(rec, "forecast") }, env);
-    }
+    try {
+      if (added.length) {
+        const top = added[0];
+        await sendPush(st, key.slice(4), rec, {
+          title: `${top.level >= 4 ? "🟣" : top.level >= 3 ? "🔴" : "🟡"} ${where}：${added.map((w) => w.name).join("・")}`,
+          body: `発表中：${now.map((w) => w.name).join("・")}`,
+          tag: "warn", urgent: top.level >= 3,
+          url: pushUrl(rec, "forecast"),
+        }, env);
+      } else if (hadWarning && !hasWarning) {
+        await sendPush(st, key.slice(4), rec, { title: `✅ ${where}：警報は解除されました`, body: now.length ? `発表中：${now.map((w) => w.name).join("・")}` : "発表中の警報・注意報はありません", tag: "warn", url: pushUrl(rec, "forecast") }, env);
+      }
+    } catch (e) {}
     if (!rec.dead) await st.patchSub(key, rec.updated, { warnState: nextWarn });
   }
 }
@@ -330,12 +339,14 @@ async function checkQuakes(st, subs, env = {}) {
       const here = quakeHere(q, rec.place.areaCode);
       const hit = (here && shindoRank(here) >= shindoRank(rec.prefs.quakeMin)) || shindoRank(p.maxi) >= shindoRank("5-");
       if (!hit) continue;
-      await sendPush(st, key.slice(4), rec, {
-        title: `🌏 地震 最大震度${shindoLabel(q.maxi)}（${q.anm || "震源不明"}）`,
-        body: [here ? `${rec.place.areaLabel || rec.place.name}：震度${shindoLabel(here)}` : `${rec.place.areaLabel || rec.place.name} の震度は未発表`, q.mag ? `M${q.mag}` : ""].filter(Boolean).join("・"),
-        tag: "quake-" + q.eid, urgent: shindoRank(here || p.maxi) >= shindoRank("4"),
-        url: pushUrl(rec, "quake"),
-      }, env);
+      try {
+        await sendPush(st, key.slice(4), rec, {
+          title: `🌏 地震 最大震度${shindoLabel(q.maxi)}（${q.anm || "震源不明"}）`,
+          body: [here ? `${rec.place.areaLabel || rec.place.name}：震度${shindoLabel(here)}` : `${rec.place.areaLabel || rec.place.name} の震度は未発表`, q.mag ? `M${q.mag}` : ""].filter(Boolean).join("・"),
+          tag: "quake-" + q.eid, urgent: shindoRank(here || p.maxi) >= shindoRank("4"),
+          url: pushUrl(rec, "quake"),
+        }, env);
+      } catch (e) {}
     }
   }
 }
@@ -1791,7 +1802,8 @@ async function handle(request, env) {
       msg.title = "🔔 テスト通知：" + msg.title.replace(/^☀\s*/, "");
     } catch (e) { msg = { title: "🔔 テスト通知", body: "通知は届いています（予報の取得には失敗しました）", tag: "test" }; }
     const { status, relay: rel } = await sendPush(st, id, rec, msg, env);
-    return json({ ok: status >= 200 && status < 300, status, relay: rel, error: status >= 300 ? `通知サービスが受け付けませんでした（HTTP ${status}）` : "" });
+    const err = status === 0 ? "通知サービスへ接続できませんでした（時間切れまたは通信エラー）" : status >= 300 ? `通知サービスが受け付けませんでした（HTTP ${status}）` : "";
+    return json({ ok: status >= 200 && status < 300, status, relay: rel, error: err });
   }
   return json({ ok: false, error: "Not Found" }, 404);
 }

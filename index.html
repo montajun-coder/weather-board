@@ -1125,6 +1125,11 @@
     html.font-lg {font-size:112%;--fs:1.16}
     /* 文字大きめ（v22.96）：全体の--fsを拡大しつつ、PCの最大幅が広がりすぎないよう固定 */
     html.font-lg:not(.simple-mode) #appContainer {max-width:1280px}
+    @media (min-width:1024px) {
+      html.font-lg #mainTabsNav .tab-label-long {display:none}
+      html.font-lg #mainTabsNav .tab-label-short {display:inline}
+      html.font-lg #mainTabsNav .tab-btn {white-space:nowrap}
+    }
     #tab-site {--fmin:12px}
     #tab-site .text-\[10px\],#tab-site .text-\[11px\] {font-size:calc(12px*var(--fs,1))!important}
     #tab-site .note-summary,#tab-site .slog-table small {font-size:calc(12px*var(--fs,1))}
@@ -2651,6 +2656,7 @@
     #siteSyncBtn:disabled {opacity:.6}
     #siteSyncNote {margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--soft);overflow-wrap:anywhere}
     #siteSyncNote[data-bad=true] {background:#ffe4e6;color:#9f1239}
+    html.dark #siteSyncNote[data-bad=true] {background:rgba(159,18,57,0.28);color:#fda4af}
     .site-sync-id {display:flex;flex-wrap:wrap;gap:6px 8px;margin:6px 0}
     .site-sync-id label {flex:1 0 100%;font-weight:600}
     .site-sync-id input {flex:1 1 200px;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:calc(16px*var(--fs,1))}
@@ -4867,7 +4873,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.96 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.97 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -13916,6 +13922,7 @@
     function startRadarPlayInterval() {
       if (radarPlayTimer) clearInterval(radarPlayTimer);
       radarPlayTimer = setInterval(() => {
+        if (document.hidden) return;
         radarFrameIdx = (radarFrameIdx + 1) % radarFrames.length;
         showRadarFrame(radarFrameIdx);
       }, radarSpeedMs);
@@ -14493,6 +14500,7 @@
           stopWxmapPlay();
           return;
         }
+        if (document.hidden) return;
         const nextIdx = (wxmapIdx + 1) % wxmapFrames.length;
         showWxmapFrame(nextIdx);
       }, stepMs);
@@ -20201,6 +20209,10 @@
           ? '予報データを取得できませんでした。上の「再試行」を押すか、しばらくしてから開き直してください。'
           : '気象データを取得しています...';
         document.getElementById('siteWorkDays').innerHTML = '';
+        const frostSummary = document.getElementById('frostSummary');
+        if (frostSummary) {
+          frostSummary.innerHTML = `<p class="col-span-2 sm:col-span-4 text-xs text-slate-500 dark:text-slate-400">${wxOffline ? '気象データを取得できないため、積算寒度を表示できません。' : '気象データを取得しています...'}</p>`;
+        }
         return;
       }
       runRenderStep('日没まで', () => renderSiteSun(city, data));
@@ -23208,7 +23220,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.96';
+    const BOARD_VERSION = 'v22.97';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
