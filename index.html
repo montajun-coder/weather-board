@@ -1891,6 +1891,13 @@
     #wbExtra{display:grid;gap:10px;font-size:14px;line-height:1.7}
     #wbHitokoto{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--soft);border-left:4px solid #0ea5e9;line-height:1.65}
     #wbHitokotoText{margin:0;font-weight:700;font-size:15px}
+    #wbHitokotoText:empty,#wbOutlook[hidden]{display:none}
+    #wbHitokotoText:not(:empty) + #wbOutlook{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+    #wbOutlookList{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+    #wbOutlookList li{display:flex;align-items:baseline;gap:8px;font-size:14px;line-height:1.55}
+    #wbOutlookList b{flex:none;padding:0 8px;border-radius:999px;background:#0369a1;color:#fff;font-size:12px;line-height:1.7}
+    #wbOutlookMore{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;width:100%;min-height:36px;margin-top:2px;padding:0;border:0;background:none;text-align:left;font-size:12px;color:var(--mute)}
+    #wbOutlookMore b{color:var(--sea);font-weight:700}
     .wbx-cap{margin:0 0 2px;font-size:12px;font-weight:800;color:var(--mute)}
     .wbx-cap small{margin-left:8px;font-weight:600}
     .wbx-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -3206,7 +3213,8 @@
           </div>
         </details>
         <div id="wxNotices" hidden aria-live="polite"></div>
-        <div id="wbHitokoto" hidden><p class="wbx-cap">💬 今日のひとこと<small id="wbHitokotoMeta"></small></p><p id="wbHitokotoText"></p></div>
+        <div id="wbHitokoto" hidden><p class="wbx-cap"><span id="wbHitokotoCap">💬 今日のひとこと</span><small id="wbHitokotoMeta"></small></p><p id="wbHitokotoText"></p>
+          <div id="wbOutlook" hidden><ul id="wbOutlookList"></ul><button type="button" id="wbOutlookMore"><span id="wbOutlookMeta"></span><b>天気概況の全文 ›</b></button></div></div>
         <div id="todayAlerts" hidden aria-live="polite"></div>
         <button type="button" id="wxSiteStrip" class="wx-site-strip simple-hide" hidden></button>
         <details id="snowStrip" class="wx-fold" hidden>
@@ -4873,7 +4881,7 @@
       <p>
         ※ページ読み込み時および更新ボタン押下時にAPIから自動取得します（気象データは5分間キャッシュ）。最新の防災・警報情報は気象庁の公式発表をご確認ください。
       </p>
-      <p id="versionInfo">ボード v22.97 ・ SW 確認中…</p>
+      <p id="versionInfo">ボード v22.98 ・ SW 確認中…</p>
     </footer>
   </div>
 
@@ -23220,7 +23228,7 @@
 
     // バージョン表示（フッター）：ボードの版数と、配信中の sw.js から読んだ SW の世代を表示する。
     // 更新が反映されたかは、この SW 世代が上がっているかで確認できる。
-    const BOARD_VERSION = 'v22.97';
+    const BOARD_VERSION = 'v22.98';
     (function showVersion() {
       const el = document.getElementById('versionInfo');
       if (!el) return;
@@ -24669,7 +24677,7 @@ wbnRelayNote();
       const inJp = isInJapanBounds(city.lat, city.lon);
       box.hidden = !inJp;
       // 地点が変わったら、前の地点の文はすぐ消す（次の文が届くまで残さない）
-      if (wbxState.city !== city.id) { wbxState.city = city.id; hk.hidden = true; tr.querySelector('.wbx-alert')?.remove(); }
+      if (wbxState.city !== city.id) { wbxState.city = city.id; wbxState.outlook = null; hk.hidden = true; tr.querySelector('.wbx-alert')?.remove(); }
       if (!inJp) { hk.hidden = true; return; }
       // 交通（高速道路は常に表示）
       let place = null, warnNames = [];
@@ -24694,8 +24702,18 @@ wbnRelayNote();
       tr.innerHTML = html;
       if (wbxHwKey()) wbxHighway().then((r) => { const el = wxEl('wbxHwBody'); if (el && seq === wbxState.seq) el.innerHTML = wbxHwHtml(r); });
       if (opt.jr) wbxTraffic().then((t) => { const el = wxEl('wbxJrBody'); if (el && seq === wbxState.seq) el.innerHTML = t && t.ok ? wbxJrHtml(t.jr) : '<p class="wbx-note">運行状況を取得できませんでした</p>'; });
-      // 今日のひとこと
-      if (!opt.hitokoto || !place) { hk.hidden = true; return; }
+      // 今日のひとことと、天気概況の要点（v22.98）。同じ枠に出し、ひとことがあるときは、重なる「今日」の行を省く
+      if (!place || (!opt.hitokoto && opt.overview === false)) { hk.hidden = true; return; }
+      let said = false, outlook = wbxState.outlook || null; // 読み直しのときは、次が届くまで前の要点を残す
+      const draw = () => {
+        if (seq !== wbxState.seq) return;
+        const n = wbxOutlookShow(outlook, said);
+        wxEl('wbHitokotoCap').textContent = said ? '💬 今日のひとこと' : '💬 天気概況の要点';
+        if (!said) { wxEl('wbHitokotoText').textContent = ''; wxEl('wbHitokotoMeta').textContent = ''; }
+        hk.hidden = !said && !n;
+      };
+      if (opt.overview !== false) fetchT(`${WB_API}/api/overview?office=${place.officeCode}`, {}, 45000).then((x) => x.json()).catch(() => null).then((o) => { outlook = o; if (seq === wbxState.seq) wbxState.outlook = o; if (!opt.hitokoto || said || said === null) draw(); });
+      if (!opt.hitokoto) return;
       // 地点の名前は送らない。区域名が分からず現場の名前で代用されているときは「この地域」に置きかえる（v22.75）
       const label = city.kind === 'site' && place.areaLabel === city.name ? 'この地域' : place.areaLabel;
       const q = new URLSearchParams({ office: place.officeCode, area: place.areaCode, item: place.itemKey, c10: place.c10Code, amedas: place.amedas, label });
@@ -24703,16 +24721,36 @@ wbnRelayNote();
       if (seq !== wbxState.seq) return;
       const st = wxEl('wbxStatus');
       if (!r || !r.ok) {
-        hk.hidden = true;
+        said = null; // ひとことは出せない：概況の要点だけを出す
         if (st) st.textContent = r && r.setup ? '今日のひとこと：AI のキーがまだ裏方に設定されていません。' : r && r.limit ? '今日のひとこと：今日の AI の上限に達しました。明日また表示します。' : '';
+        draw();
         return;
       }
       wxEl('wbHitokotoText').textContent = r.text;
       const at = new Date(r.at);
       wxEl('wbHitokotoMeta').textContent = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')} 作成・AI（気象庁の発表から${r.checked ? '・数字照合済み' : ''}）`;
-      hk.hidden = false;
+      said = true;
+      draw();
       if (st) st.textContent = '';
     }
+    // 天気概況の要点を並べ、出した行数を返す
+    function wbxOutlookShow(r, said) {
+      const box = wxEl('wbOutlook');
+      const lines = r && r.ok && Array.isArray(r.lines) ? wxOverviewDays(r.lines, r.report).filter((l) => !said || !/^今日/.test(l.when)) : [];
+      box.hidden = !lines.length;
+      wxEl('wbOutlookList').replaceChildren(...lines.map((l) => {
+        const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('span');
+        b.textContent = l.when; t.textContent = l.text; li.append(b, t);
+        return li;
+      }));
+      const m = String(r?.report || '').match(/-(\d\d)-(\d\d)T(\d\d:\d\d)/);
+      wxEl('wbOutlookMeta').textContent = m ? `${r.office || '気象台'} ${Number(m[1])}/${Number(m[2])} ${m[3]}発表の概況から・AI` : '';
+      return lines.length;
+    }
+    wxEl('wbOutlookMore').addEventListener('click', () => {
+      setActiveTab('wxmap');
+      setTimeout(() => wxEl('wxOverviewDetails').closest('.rounded-xl').scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
+    });
     (function wbxSetup() {
       const opt = wbxLoad();
       wxEl('wbxHitokoto').checked = opt.hitokoto;
